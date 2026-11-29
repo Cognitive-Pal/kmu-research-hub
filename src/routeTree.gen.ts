@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as FirstSignInRouteImport } from './routes/first-sign-in'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
@@ -20,6 +21,8 @@ import { Route as AppKmuRouteImport } from './routes/_app/kmu'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppSupervisorRouteImport } from './routes/_app/supervisor'
 import { Route as DevGalleryRouteImport } from './routes/dev/gallery'
+import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as OnboardingProfileRouteImport } from './routes/onboarding/profile'
 import { Route as RegisterIndexRouteImport } from './routes/register/index'
 import { Route as RegisterAcademicRouteImport } from './routes/register/academic'
 import { Route as RegisterDoneRouteImport } from './routes/register/done'
@@ -34,6 +37,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FirstSignInRoute = FirstSignInRouteImport.update({
+  id: '/first-sign-in',
+  path: '/first-sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -81,6 +89,16 @@ const DevGalleryRoute = DevGalleryRouteImport.update({
   path: '/dev/gallery',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InviteTokenRoute = InviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingProfileRoute = OnboardingProfileRouteImport.update({
+  id: '/onboarding/profile',
+  path: '/onboarding/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RegisterIndexRoute = RegisterIndexRouteImport.update({
   id: '/register/',
   path: '/register/',
@@ -114,6 +132,7 @@ const ApiFilesKindRoute = ApiFilesKindRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/first-sign-in': typeof FirstSignInRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
@@ -123,6 +142,8 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AppProfileRoute
   '/supervisor': typeof AppSupervisorRoute
   '/dev/gallery': typeof DevGalleryRoute
+  '/invite/$token': typeof InviteTokenRoute
+  '/onboarding/profile': typeof OnboardingProfileRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
   '/register/': typeof RegisterIndexRoute
@@ -132,6 +153,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/first-sign-in': typeof FirstSignInRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
@@ -140,6 +162,8 @@ export interface FileRoutesByTo {
   '/profile': typeof AppProfileRoute
   '/supervisor': typeof AppSupervisorRoute
   '/dev/gallery': typeof DevGalleryRoute
+  '/invite/$token': typeof InviteTokenRoute
+  '/onboarding/profile': typeof OnboardingProfileRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
   '/register': typeof RegisterIndexRoute
@@ -151,6 +175,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
+  '/first-sign-in': typeof FirstSignInRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
@@ -160,6 +185,8 @@ export interface FileRoutesById {
   '/_app/profile': typeof AppProfileRoute
   '/_app/supervisor': typeof AppSupervisorRoute
   '/dev/gallery': typeof DevGalleryRoute
+  '/invite/$token': typeof InviteTokenRoute
+  '/onboarding/profile': typeof OnboardingProfileRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
   '/register/': typeof RegisterIndexRoute
@@ -171,6 +198,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/first-sign-in'
     | '/forgot-password'
     | '/reset-password'
     | '/sign-in'
@@ -180,6 +208,8 @@ export interface FileRouteTypes {
     | '/profile'
     | '/supervisor'
     | '/dev/gallery'
+    | '/invite/$token'
+    | '/onboarding/profile'
     | '/register/academic'
     | '/register/done'
     | '/register/'
@@ -189,6 +219,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/first-sign-in'
     | '/forgot-password'
     | '/reset-password'
     | '/sign-in'
@@ -197,6 +228,8 @@ export interface FileRouteTypes {
     | '/profile'
     | '/supervisor'
     | '/dev/gallery'
+    | '/invite/$token'
+    | '/onboarding/profile'
     | '/register/academic'
     | '/register/done'
     | '/register'
@@ -207,6 +240,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_app'
+    | '/first-sign-in'
     | '/forgot-password'
     | '/reset-password'
     | '/sign-in'
@@ -216,6 +250,8 @@ export interface FileRouteTypes {
     | '/_app/profile'
     | '/_app/supervisor'
     | '/dev/gallery'
+    | '/invite/$token'
+    | '/onboarding/profile'
     | '/register/academic'
     | '/register/done'
     | '/register/'
@@ -227,10 +263,13 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
+  FirstSignInRoute: typeof FirstSignInRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignInRoute: typeof SignInRoute
   DevGalleryRoute: typeof DevGalleryRoute
+  InviteTokenRoute: typeof InviteTokenRoute
+  OnboardingProfileRoute: typeof OnboardingProfileRoute
   RegisterAcademicRoute: typeof RegisterAcademicRoute
   RegisterDoneRoute: typeof RegisterDoneRoute
   RegisterIndexRoute: typeof RegisterIndexRoute
@@ -251,6 +290,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/first-sign-in': {
+      id: '/first-sign-in'
+      path: '/first-sign-in'
+      fullPath: '/first-sign-in'
+      preLoaderRoute: typeof FirstSignInRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -314,6 +360,20 @@ declare module '@tanstack/react-router' {
       path: '/dev/gallery'
       fullPath: '/dev/gallery'
       preLoaderRoute: typeof DevGalleryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invite/$token': {
+      id: '/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/profile': {
+      id: '/onboarding/profile'
+      path: '/onboarding/profile'
+      fullPath: '/onboarding/profile'
+      preLoaderRoute: typeof OnboardingProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register/': {
@@ -396,10 +456,13 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
+  FirstSignInRoute: FirstSignInRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignInRoute: SignInRoute,
   DevGalleryRoute: DevGalleryRoute,
+  InviteTokenRoute: InviteTokenRoute,
+  OnboardingProfileRoute: OnboardingProfileRoute,
   RegisterAcademicRoute: RegisterAcademicRoute,
   RegisterDoneRoute: RegisterDoneRoute,
   RegisterIndexRoute: RegisterIndexRoute,

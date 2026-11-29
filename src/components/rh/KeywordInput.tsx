@@ -29,7 +29,7 @@ export function KeywordInput({
     setDraft("")
   }
   return (
-    <div className="rh-kw" id={id}>
+    <div className="rh-kw">
       {list.map((k) => (
         <span className="rh-tag" key={k}>
           {k}
@@ -44,6 +44,7 @@ export function KeywordInput({
       ))}
       {list.length < max ? (
         <input
+          id={id}
           value={draft}
           placeholder={
             list.length

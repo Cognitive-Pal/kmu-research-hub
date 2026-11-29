@@ -31,6 +31,17 @@ function Home() {
         <div className="auth-form app-page__narrow">
           <h1 className="auth-h">Assalam-o-Alaikum, {firstName}</h1>
           {hasRole(session, "student") ? <StudentStatus /> : null}
+          {hasRole(session, "supervisor") ? (
+            <Panel title="Your supervisor profile">
+              <p className="auth-small">
+                Students read it when they choose a supervisor. Supervision
+                requests open here soon.
+              </p>
+              <Button size="sm" link={{ to: "/onboarding/profile" }}>
+                Edit my profile
+              </Button>
+            </Panel>
+          ) : null}
         </div>
       </main>
     </>

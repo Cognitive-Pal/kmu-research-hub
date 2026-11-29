@@ -172,6 +172,9 @@ export function neonAuth(cfg: NeonAuthConfig): AuthPort {
         newPassword,
         revokeOtherSessions: true,
       })
+      // Better Auth answers a wrong current password with 400.
+      if (error?.status === 400)
+        throw new AppError("VALIDATION", "Email or password is incorrect.")
       fail(error, "Password not changed. Try again.")
     },
     admin: {

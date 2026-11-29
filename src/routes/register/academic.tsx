@@ -65,7 +65,7 @@ function RegisterAcademic() {
     setNotice(null)
     try {
       const { limited } = await saveAcademicFn({ data: r.input })
-      await qc.invalidateQueries({ queryKey: ["session"] })
+      await qc.refetchQueries({ queryKey: ["session"] })
       await navigate({ to: "/register/done", search: { limited } })
     } catch (err) {
       const issues = isAppError(err) ? err.issues : {}

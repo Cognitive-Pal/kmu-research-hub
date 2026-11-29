@@ -56,7 +56,7 @@ function Profile() {
     try {
       await saveAcademicFn({ data: r.input })
       await Promise.all([
-        qc.invalidateQueries({ queryKey: ["session"] }),
+        qc.refetchQueries({ queryKey: ["session"] }),
         qc.invalidateQueries({ queryKey: registrationKeys.myDetails }),
         qc.invalidateQueries({ queryKey: registrationKeys.home }),
       ])

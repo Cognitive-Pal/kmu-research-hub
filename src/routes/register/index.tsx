@@ -41,7 +41,7 @@ function RegisterAccount() {
     setBusy(true)
     try {
       await registerFn({ data: r.data })
-      await qc.invalidateQueries({ queryKey: ["session"] })
+      await qc.refetchQueries({ queryKey: ["session"] })
       await navigate({ to: "/register/academic" })
     } catch (err) {
       if (isAppError(err)) {

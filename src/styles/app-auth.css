@@ -384,3 +384,63 @@
     width: 100%;
   }
 }
+
+/* Supervisor profile with the live card students see (ScreenSupervisorInvite frame 3). */
+.prof {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 32px;
+  align-items: start;
+}
+.prof-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.seen {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: sticky;
+  top: 24px;
+}
+.seen-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.seen-card .exp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.seen-bio {
+  font-size: 13.5px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.seen-card .places {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--ink-muted);
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.seen-card .places b {
+  color: var(--ink);
+  font-weight: 600;
+}
+@media (max-width: 900px) {
+  .prof {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .seen {
+    position: static;
+  }
+}

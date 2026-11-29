@@ -6,6 +6,7 @@ import { Button, Field, Notice, TextInput } from "@/components/rh"
 import { AuthLayout } from "@/components/app/auth-layout"
 import { PasswordInput } from "@/components/app/password-input"
 import { signInFn } from "@/features/auth/auth.functions"
+import { rememberOneTimePassword } from "@/features/auth/one-time-password"
 import { isAppError } from "@/lib/app-error"
 
 export const Route = createFileRoute("/sign-in")({
@@ -24,17 +25,19 @@ function SignIn() {
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
+    const password = String(f.get("password"))
     setBusy(true)
     setError(null)
     try {
       const r = await signInFn({
         data: {
           email: String(f.get("email")),
-          password: String(f.get("password")),
+          password,
           next,
         },
       })
-      await qc.invalidateQueries({ queryKey: ["session"] })
+      if (r.to === "/first-sign-in") rememberOneTimePassword(password)
+      await qc.refetchQueries({ queryKey: ["session"] })
       await navigate({ href: r.to })
     } catch (err) {
       setError(isAppError(err) ? err.message : "Sign-in failed. Try again.")
