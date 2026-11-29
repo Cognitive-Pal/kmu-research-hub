@@ -1,0 +1,85 @@
+import { z } from "zod"
+
+export const PROGRAM_LEVELS = [
+  "undergraduate",
+  "ms_mphil",
+  "phd",
+  "diploma",
+] as const
+export type ProgramLevel = (typeof PROGRAM_LEVELS)[number]
+
+/** Pakistani mobile numbers, stored as 11 digits starting 03. */
+export function normaliseMobile(v: string): string | null {
+  let d = v.replace(/\D/g, "")
+  if (d.startsWith("92") && d.length === 12) d = "0" + d.slice(2)
+  return /^03\d{9}$/.test(d) ? d : null
+}
+
+export const formatMobile = (d: string) => `${d.slice(0, 4)}-${d.slice(4)}`
+
+export const accountInput = z
+  .object({
+    fullName: z
+      .string()
+      .trim()
+      .min(2, "Enter your full name as on your student card.")
+      .max(120),
+    email: z.email("Enter a valid email address.").max(254),
+    password: z.string().min(8, "Use at least 8 characters.").max(128),
+  })
+  .refine(
+    (v) =>
+      ![v.email.toLowerCase(), v.fullName.toLowerCase()].includes(
+        v.password.toLowerCase()
+      ),
+    {
+      path: ["password"],
+      message: "Do not use your email or name as the password.",
+    }
+  )
+export type AccountInput = z.infer<typeof accountInput>
+
+export const academicInput = z
+  .object({
+    instituteId: z.string().min(1, "Choose your institute."),
+    otherInstituteName: z.string().trim().max(200).optional(),
+    otherInstituteCity: z.string().trim().max(80).optional(),
+    programId: z.string().min(1, "Choose your program."),
+    otherProgramName: z.string().trim().max(200).optional(),
+    programLevel: z.enum(PROGRAM_LEVELS).optional(),
+    semester: z.coerce.number().int().min(1).max(10),
+    enrollmentNo: z
+      .string()
+      .trim()
+      .min(3, "Enter your enrollment number.")
+      .max(40),
+    registrationNo: z
+      .string()
+      .trim()
+      .min(3, "Enter your registration number.")
+      .max(40),
+    mobile: z
+      .string()
+      .refine(
+        (v) => normaliseMobile(v) !== null,
+        "Enter a mobile number like 0312-4567890."
+      ),
+    batch: z.string().trim().min(4, "Choose your batch.").max(40),
+    cardPhotoFileId: z.string().max(64).optional(),
+  })
+  .superRefine((v, ctx) => {
+    const issue = (path: string, message: string) =>
+      ctx.addIssue({ code: "custom", path: [path], message })
+    if (v.instituteId === "other") {
+      if (!v.otherInstituteName)
+        issue("otherInstituteName", "Enter the full name of your institute.")
+      if (!v.otherInstituteCity) issue("otherInstituteCity", "Enter the city.")
+      if (v.programId !== "other") issue("programId", "Type your program name.")
+    }
+    if (v.programId === "other") {
+      if (!v.otherProgramName)
+        issue("otherProgramName", "Enter your program name.")
+      if (!v.programLevel) issue("programLevel", "Choose the program level.")
+    }
+  })
+export type AcademicInput = z.infer<typeof academicInput>

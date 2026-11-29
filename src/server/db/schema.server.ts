@@ -11,6 +11,7 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core"
+import { PROGRAM_LEVELS } from "@/domain/students"
 
 const ts = (name: string) =>
   timestamp(name, { withTimezone: true, mode: "date" })
@@ -26,12 +27,7 @@ export const instituteStage = pgEnum("institute_stage", [
   "suspended",
   "declined",
 ])
-export const programLevel = pgEnum("program_level", [
-  "undergraduate",
-  "ms_mphil",
-  "phd",
-  "diploma",
-])
+export const programLevel = pgEnum("program_level", PROGRAM_LEVELS)
 export const role = pgEnum("role", [
   "kmu_admin",
   "institute_admin",

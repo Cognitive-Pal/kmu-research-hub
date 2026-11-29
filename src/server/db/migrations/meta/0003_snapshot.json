@@ -403,12 +403,8 @@
           "name": "invitations_user_id_profiles_id_fk",
           "tableFrom": "invitations",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -596,12 +592,8 @@
           "name": "memberships_user_id_profiles_id_fk",
           "tableFrom": "memberships",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -609,12 +601,8 @@
           "name": "memberships_institute_id_institutes_id_fk",
           "tableFrom": "memberships",
           "tableTo": "institutes",
-          "columnsFrom": [
-            "institute_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["institute_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -805,12 +793,8 @@
           "name": "programs_institute_id_institutes_id_fk",
           "tableFrom": "programs",
           "tableTo": "institutes",
-          "columnsFrom": [
-            "institute_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["institute_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1022,12 +1006,8 @@
           "name": "students_user_id_profiles_id_fk",
           "tableFrom": "students",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1035,12 +1015,8 @@
           "name": "students_institute_id_institutes_id_fk",
           "tableFrom": "students",
           "tableTo": "institutes",
-          "columnsFrom": [
-            "institute_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["institute_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1048,12 +1024,8 @@
           "name": "students_program_id_programs_id_fk",
           "tableFrom": "students",
           "tableTo": "programs",
-          "columnsFrom": [
-            "program_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["program_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1153,12 +1125,8 @@
           "name": "supervisors_user_id_profiles_id_fk",
           "tableFrom": "supervisors",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1166,12 +1134,8 @@
           "name": "supervisors_institute_id_institutes_id_fk",
           "tableFrom": "supervisors",
           "tableTo": "institutes",
-          "columnsFrom": [
-            "institute_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["institute_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1230,40 +1194,22 @@
     "public.added_via": {
       "name": "added_via",
       "schema": "public",
-      "values": [
-        "self",
-        "slip",
-        "invitation",
-        "bootstrap"
-      ]
+      "values": ["self", "slip", "invitation", "bootstrap"]
     },
     "public.file_kind": {
       "name": "file_kind",
       "schema": "public",
-      "values": [
-        "thesis_pdf",
-        "authorisation_letter",
-        "student_card"
-      ]
+      "values": ["thesis_pdf", "authorisation_letter", "student_card"]
     },
     "public.institute_stage": {
       "name": "institute_stage",
       "schema": "public",
-      "values": [
-        "requested",
-        "setting_up",
-        "live",
-        "suspended",
-        "declined"
-      ]
+      "values": ["requested", "setting_up", "live", "suspended", "declined"]
     },
     "public.institute_status": {
       "name": "institute_status",
       "schema": "public",
-      "values": [
-        "constituent",
-        "affiliated"
-      ]
+      "values": ["constituent", "affiliated"]
     },
     "public.invitation_purpose": {
       "name": "invitation_purpose",
@@ -1278,20 +1224,12 @@
     "public.membership_status": {
       "name": "membership_status",
       "schema": "public",
-      "values": [
-        "active",
-        "deactivated"
-      ]
+      "values": ["active", "deactivated"]
     },
     "public.program_level": {
       "name": "program_level",
       "schema": "public",
-      "values": [
-        "undergraduate",
-        "ms_mphil",
-        "phd",
-        "diploma"
-      ]
+      "values": ["undergraduate", "ms_mphil", "phd", "diploma"]
     },
     "public.role": {
       "name": "role",
