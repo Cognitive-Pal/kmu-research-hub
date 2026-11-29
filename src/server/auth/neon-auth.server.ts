@@ -124,10 +124,11 @@ export function neonAuth(cfg: NeonAuthConfig): AuthPort {
       return u ? { id: u.id, name: u.name || u.email, email: u.email } : null
     },
     async signIn(email, password) {
-      fail(
-        (await req().signIn.email({ email, password })).error,
-        "Sign-in failed. Try again."
-      )
+      const { data, error } = await req().signIn.email({ email, password })
+      fail(error, "Sign-in failed. Try again.")
+      if (!data) throw new AppError("INTERNAL", "Sign-in failed. Try again.")
+      const u = data.user
+      return { id: u.id, name: u.name || u.email, email: u.email }
     },
     async signUp(name, email, password) {
       const { data, error } = await req().signUp.email({
@@ -149,14 +150,21 @@ export function neonAuth(cfg: NeonAuthConfig): AuthPort {
     async requestPasswordReset(email, redirectPath) {
       // Always succeeds for the caller, so the form never reveals which emails have accounts.
       await req()
-        .requestPasswordReset({ email, redirectTo: redirectPath })
+        .requestPasswordReset({
+          email,
+          // The auth service sits on another domain, so the link must name ours in full.
+          redirectTo: new URL(redirectPath, cfg.origin).href,
+        })
         .catch(() => undefined)
     },
     async resetPassword(token, newPassword) {
-      fail(
-        (await req().resetPassword({ token, newPassword })).error,
-        "This link has expired. Ask for a new one."
-      )
+      // A bad or used token comes back as 400 or 401; to the person it is the same expired link.
+      const { error } = await req().resetPassword({ token, newPassword })
+      if (error)
+        throw new AppError(
+          "VALIDATION",
+          "This link has expired. Ask for a new one."
+        )
     },
     async changeOwnPassword(currentPassword, newPassword) {
       const { error } = await req().changePassword({

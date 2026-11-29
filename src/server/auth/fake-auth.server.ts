@@ -40,6 +40,7 @@ export function fakeAuth() {
       if (!u || u.password !== password || u.banned)
         throw new AppError("VALIDATION", "Email or password is incorrect.")
       signedIn = u.id
+      return { id: u.id, name: u.name, email: u.email }
     },
     async signUp(name, email, password) {
       const userId = create(name, email, password)

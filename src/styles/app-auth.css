@@ -1,0 +1,207 @@
+/* Sign-in and registration pages. Ported from the AUTH block in design/research-hub-ds/screens/ScreenRegisterWeb.html. */
+.auth {
+  display: grid;
+  grid-template-columns: 420px minmax(0, 1fr);
+  min-height: 100dvh;
+  background: var(--canvas);
+}
+.auth-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 32px 40px;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+.auth-pitch {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.auth-quote {
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  font-size: 27px;
+  line-height: 35px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.auth-foot {
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+.auth-top {
+  display: none;
+}
+.auth-main {
+  display: flex;
+  justify-content: center;
+  padding: 56px 48px;
+}
+.auth-card {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.auth-card--wide {
+  max-width: 640px;
+}
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.auth-h {
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.auth-sub {
+  font-size: 14.5px;
+  line-height: 22px;
+  color: var(--ink-muted);
+  margin-top: -12px;
+}
+.auth-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 4px;
+}
+.auth-small {
+  font-size: 13.5px;
+  color: var(--ink-muted);
+}
+.auth-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+.auth-or::before,
+.auth-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.auth-link {
+  font-size: 13px;
+  font-weight: 500;
+}
+.mailbox {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.pw {
+  position: relative;
+}
+.pw .rh-input {
+  padding-right: 72px;
+}
+.pw button {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--binding);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.pw button:hover {
+  background: var(--surface-sunken);
+}
+
+.rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  margin-top: -8px;
+}
+.rules span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.rules .rh-icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.2;
+}
+.rules .ok {
+  color: var(--binding);
+}
+
+.bigic {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.bigic .rh-icon {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2;
+}
+.bigic--ok {
+  background: var(--binding-soft);
+  color: var(--binding);
+}
+.bigic--wait {
+  background: var(--review-soft);
+  color: var(--review);
+}
+.bigic--mail {
+  background: var(--surface-sunken);
+  color: var(--ink);
+}
+
+/* Phones: no side panel; the top bar carries the wordmark (ScreenRegisterPhone). */
+@media (max-width: 900px) {
+  .auth {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .auth-side {
+    display: none;
+  }
+  .auth-top {
+    display: block;
+  }
+  .auth-main {
+    padding: 16px 16px 32px;
+  }
+  .auth-card,
+  .auth-form {
+    gap: 16px;
+  }
+  .auth-h {
+    font-size: 20px;
+    line-height: 26px;
+  }
+  .auth-sub {
+    font-size: 13.5px;
+    line-height: 20px;
+    margin-top: -8px;
+  }
+}

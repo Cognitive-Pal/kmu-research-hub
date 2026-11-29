@@ -1,0 +1,94 @@
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router"
+import { useQueryClient } from "@tanstack/react-query"
+import { useState } from "react"
+import { z } from "zod"
+import { Button, Field, Notice, TextInput } from "@/components/rh"
+import { AuthLayout } from "@/components/app/auth-layout"
+import { PasswordInput } from "@/components/app/password-input"
+import { signInFn } from "@/features/auth/auth.functions"
+import { isAppError } from "@/lib/app-error"
+
+export const Route = createFileRoute("/sign-in")({
+  validateSearch: z.object({ next: z.string().optional().catch(undefined) }),
+  head: () => ({ meta: [{ title: "Sign in · Research Hub" }] }),
+  component: SignIn,
+})
+
+function SignIn() {
+  const { next } = Route.useSearch()
+  const navigate = useNavigate()
+  const qc = useQueryClient()
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const f = new FormData(e.currentTarget)
+    setBusy(true)
+    setError(null)
+    try {
+      const r = await signInFn({
+        data: {
+          email: String(f.get("email")),
+          password: String(f.get("password")),
+          next,
+        },
+      })
+      await qc.invalidateQueries({ queryKey: ["session"] })
+      await navigate({ href: r.to })
+    } catch (err) {
+      setError(isAppError(err) ? err.message : "Sign-in failed. Try again.")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <AuthLayout pitch="Every idea checked. Every thesis kept.">
+      <h1 className="auth-h">Sign in</h1>
+      <p className="auth-sub">
+        Use the email you registered or were invited with.
+      </p>
+      <form onSubmit={onSubmit} className="auth-form" noValidate>
+        <Field label="Email" htmlFor="email">
+          <TextInput
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="username"
+            required
+          />
+        </Field>
+        <Field error={error} htmlFor="password">
+          <div className="rh-field__top">
+            <label className="rh-field__label" htmlFor="password">
+              Password
+            </label>
+            <Link to="/forgot-password" className="auth-link">
+              Forgot password?
+            </Link>
+          </div>
+          <PasswordInput
+            id="password"
+            name="password"
+            autoComplete="current-password"
+            required
+            invalid={!!error}
+            aria-describedby={error ? "password-err" : undefined}
+          />
+        </Field>
+        <Button variant="primary" size="lg" block type="submit" loading={busy}>
+          Sign in
+        </Button>
+      </form>
+      <div className="auth-or">or</div>
+      <p className="auth-small">
+        New student? <a href="/register">Create an account</a>. Supervisors and
+        admins get their account from their institute.
+      </p>
+      <Notice tone="info" icon="library">
+        You can search the library without signing in.
+      </Notice>
+    </AuthLayout>
+  )
+}

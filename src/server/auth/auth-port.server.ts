@@ -2,7 +2,8 @@ export type SessionUser = { id: string; name: string; email: string }
 
 export interface AuthPort {
   currentUser: () => Promise<SessionUser | null>
-  signIn: (email: string, password: string) => Promise<void>
+  /** Sets the session cookie on the response and returns the user, since this request carries no session yet. */
+  signIn: (email: string, password: string) => Promise<SessionUser>
   signUp: (
     name: string,
     email: string,
