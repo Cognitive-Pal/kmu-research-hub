@@ -99,6 +99,7 @@ describe("core schema", () => {
       id: "usr_1",
       fullName: "Kashif Mehmood",
       email: "kashif@example.com",
+      addedVia: "self",
     })
     await testDb().execute(
       sql`insert into memberships (id, user_id, role, institute_id, status, created_at) values ('mem_1','usr_1','kmu_admin',null,'active',now())`

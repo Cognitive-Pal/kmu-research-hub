@@ -3,9 +3,17 @@ import { memberships, profiles } from "../db/schema.server"
 import type { Executor } from "../db/client.server"
 import type { Role } from "@/domain/authz"
 
+export type AddedVia = (typeof profiles.$inferSelect)["addedVia"]
+
 export async function upsertProfile(
   ex: Executor,
-  p: { id: string; fullName: string; email: string; mobile?: string | null }
+  p: {
+    id: string
+    fullName: string
+    email: string
+    mobile?: string | null
+    addedVia: AddedVia
+  }
 ) {
   const at = new Date()
   await ex
@@ -42,10 +50,20 @@ export async function getMemberships(
     .where(eq(memberships.userId, userId))
 }
 
-/** Plan 02 replaces this with a query on profiles.must_change_password. */
-export function getMustChangePassword(
-  _ex: Executor,
-  _userId: string
-): Promise<boolean> {
-  return Promise.resolve(false)
+export async function getMustChangePassword(
+  ex: Executor,
+  userId: string
+): Promise<{ mustChange: boolean; expired: boolean }> {
+  const [p] = await ex
+    .select({
+      mustChange: profiles.mustChangePassword,
+      expiresAt: profiles.oneTimeExpiresAt,
+    })
+    .from(profiles)
+    .where(eq(profiles.id, userId))
+  if (!p?.mustChange) return { mustChange: false, expired: false }
+  return {
+    mustChange: true,
+    expired: !p.expiresAt || p.expiresAt.getTime() < Date.now(),
+  }
 }

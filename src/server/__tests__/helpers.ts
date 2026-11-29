@@ -1,18 +1,34 @@
+import { fakeEmbedder } from "@/server/ai/fake-embedder.server"
 import { fakeAuth } from "@/server/auth/fake-auth.server"
+import { testDb } from "@/server/db/test-db.server"
+import { memoryMailer } from "@/server/mail/memory-mailer.server"
 import { setTestPorts } from "@/server/ports.server"
+import { memoryStorage } from "@/server/storage/memory-storage.server"
+import type { Deps } from "@/server/deps.server"
 import type { Ports } from "@/server/ports.server"
 
-/** Installs in-memory ports for one test and returns the fakes to drive and inspect. */
-export function testPorts(overrides: Partial<Ports> = {}) {
+/** In-memory ports plus the test database, with the fakes returned to drive and inspect. */
+export function testDeps(overrides: Partial<Ports> = {}) {
   const auth = fakeAuth()
-  // Storage, mailer and embedder fakes arrive with plan 01 Task 9.
-  setTestPorts({
+  const mailer = memoryMailer()
+  const storage = memoryStorage()
+  const sentJobs: Array<string> = []
+  const ports: Ports = {
     auth: auth.port,
-    storage: {} as never,
-    mailer: {} as never,
-    embedder: {} as never,
-    jobs: { send: async () => {} },
+    mailer,
+    storage,
+    embedder: fakeEmbedder(),
+    jobs: { send: async (ids) => void sentJobs.push(...ids) },
+    now: () => new Date(),
     ...overrides,
-  })
-  return { auth }
+  }
+  const deps: Deps = { db: testDb(), ports }
+  return { deps, auth, mailer, storage, sentJobs }
+}
+
+/** Installs in-memory ports for code that reads getPorts() (loadViewer, middleware). */
+export function testPorts(overrides: Partial<Ports> = {}) {
+  const t = testDeps(overrides)
+  setTestPorts(t.deps.ports)
+  return t
 }

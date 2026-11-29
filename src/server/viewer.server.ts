@@ -7,7 +7,7 @@ export async function loadViewer(): Promise<Viewer | null> {
   const user = await getPorts().auth.currentUser()
   if (!user) return null
   const db = getDb()
-  const [ms, mustChange] = await Promise.all([
+  const [ms, oneTime] = await Promise.all([
     getMemberships(db, user.id),
     getMustChangePassword(db, user.id),
   ])
@@ -18,6 +18,7 @@ export async function loadViewer(): Promise<Viewer | null> {
     memberships: ms
       .filter((m) => m.status === "active")
       .map(({ role, instituteId }) => ({ role, instituteId })),
-    mustChangePassword: mustChange,
+    mustChangePassword: oneTime.mustChange,
+    slipExpired: oneTime.expired,
   }
 }

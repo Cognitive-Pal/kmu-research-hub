@@ -40,6 +40,7 @@ describe("loadViewer", () => {
       id: userId,
       fullName: "Kashif Mehmood",
       email: "kashif@example.com",
+      addedVia: "self",
     })
     await testDb()
       .insert(memberships)

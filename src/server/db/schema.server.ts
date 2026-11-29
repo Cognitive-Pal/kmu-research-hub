@@ -43,6 +43,18 @@ export const membershipStatus = pgEnum("membership_status", [
   "active",
   "deactivated",
 ])
+export const addedVia = pgEnum("added_via", [
+  "self",
+  "slip",
+  "invitation",
+  "bootstrap",
+])
+export const invitationPurpose = pgEnum("invitation_purpose", [
+  "supervisor",
+  "institute_admin",
+  "kmu_admin",
+  "external_cosupervisor",
+])
 
 export const institutes = pgTable(
   "institutes",
@@ -93,6 +105,13 @@ export const profiles = pgTable(
     fullName: text("full_name").notNull(),
     email: text("email").notNull(),
     mobile: text("mobile"),
+    /** Set while the person signs in with a one-time password from a slip. */
+    mustChangePassword: boolean("must_change_password")
+      .notNull()
+      .default(false),
+    oneTimeExpiresAt: ts("one_time_expires_at"),
+    firstSignInAt: ts("first_sign_in_at"),
+    addedVia: addedVia("added_via").notNull(),
     createdAt: ts("created_at").notNull(),
     updatedAt: ts("updated_at").notNull(),
   },
@@ -228,3 +247,86 @@ export const files = pgTable("files", {
   uploadedBy: text("uploaded_by"),
   createdAt: ts("created_at").notNull(),
 })
+
+export const supervisors = pgTable(
+  "supervisors",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => profiles.id),
+    instituteId: text("institute_id")
+      .notNull()
+      .references(() => institutes.id),
+    designation: text("designation").notNull(),
+    expertise: text("expertise")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    bio: text("bio"),
+    placesPerSession: integer("places_per_session").notNull().default(8),
+    profileCompletedAt: ts("profile_completed_at"),
+    deactivatedAt: ts("deactivated_at"),
+    createdAt: ts("created_at").notNull(),
+    updatedAt: ts("updated_at").notNull(),
+  },
+  (t) => [index("supervisors_inst_idx").on(t.instituteId)]
+)
+
+export const students = pgTable(
+  "students",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => profiles.id),
+    instituteId: text("institute_id").references(() => institutes.id),
+    otherInstituteName: text("other_institute_name"),
+    otherInstituteCity: text("other_institute_city"),
+    programId: text("program_id").references(() => programs.id),
+    otherProgramName: text("other_program_name"),
+    programLevel: programLevel("program_level"),
+    semester: integer("semester"),
+    enrollmentNo: text("enrollment_no"),
+    registrationNo: text("registration_no"),
+    batch: text("batch"),
+    cardPhotoFileId: text("card_photo_file_id"),
+    detailsCompletedAt: ts("details_completed_at"),
+    /** Set the first time any supervisor confirms this student; from then on the student cannot edit their details. */
+    firstConfirmedAt: ts("first_confirmed_at"),
+    firstConfirmedBy: text("first_confirmed_by"),
+    createdAt: ts("created_at").notNull(),
+    updatedAt: ts("updated_at").notNull(),
+  },
+  (t) => [
+    // NULLs are distinct in Postgres, so students without details never collide.
+    uniqueIndex("students_inst_enrollment_uq").on(
+      t.instituteId,
+      t.enrollmentNo
+    ),
+    index("students_other_inst_idx")
+      .on(sql`lower(${t.otherInstituteName})`)
+      .where(sql`${t.instituteId} is null`),
+  ]
+)
+
+export const invitations = pgTable(
+  "invitations",
+  {
+    id: text("id").primaryKey(),
+    /** HMAC-SHA-256 of the emailed token; the token itself is never stored. */
+    tokenHash: text("token_hash").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => profiles.id),
+    purpose: invitationPurpose("purpose").notNull(),
+    instituteId: text("institute_id"),
+    expiresAt: ts("expires_at").notNull(),
+    usedAt: ts("used_at"),
+    revokedAt: ts("revoked_at"),
+    createdBy: text("created_by").notNull(),
+    createdAt: ts("created_at").notNull(),
+  },
+  (t) => [
+    uniqueIndex("invitations_token_uq").on(t.tokenHash),
+    index("invitations_user_idx").on(t.userId),
+  ]
+)
