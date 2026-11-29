@@ -4,7 +4,7 @@ import type { AuthPort } from "./auth/auth-port.server"
 export interface StoragePort {
   put: (
     key: string,
-    body: ArrayBuffer | Uint8Array | ReadableStream,
+    body: ArrayBuffer | Uint8Array<ArrayBuffer> | ReadableStream,
     contentType: string
   ) => Promise<void>
   get: (key: string) => Promise<Response | null>
