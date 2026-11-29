@@ -1,0 +1,59 @@
+import { Icon } from "./Icon"
+import { cx } from "./cx"
+import type { ReactNode } from "react"
+
+export type FieldProps = {
+  label?: ReactNode
+  htmlFor?: string
+  hint?: ReactNode
+  error?: ReactNode
+  count?: ReactNode
+  optional?: boolean
+  className?: string
+  children: ReactNode
+}
+
+/** Label, control, then either the error or the hint. Ids `<htmlFor>-err` / `-hint` are for aria-describedby. */
+export function Field({
+  label,
+  htmlFor,
+  hint,
+  error,
+  count,
+  optional,
+  className,
+  children,
+}: FieldProps) {
+  return (
+    <div className={cx("rh-field", className)}>
+      {label || count ? (
+        <div className="rh-field__top">
+          <label className="rh-field__label" htmlFor={htmlFor}>
+            {label}
+            {optional ? (
+              <span className="rh-field__opt"> (optional)</span>
+            ) : null}
+          </label>
+          {count ? <span className="rh-field__count">{count}</span> : null}
+        </div>
+      ) : null}
+      {children}
+      {error ? (
+        <p
+          className="rh-field__error"
+          id={htmlFor ? `${htmlFor}-err` : undefined}
+        >
+          <Icon name="alert" />
+          {error}
+        </p>
+      ) : hint ? (
+        <p
+          className="rh-field__hint"
+          id={htmlFor ? `${htmlFor}-hint` : undefined}
+        >
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  )
+}

@@ -6,3 +6,16 @@
 @import "@fontsource/ibm-plex-mono/500.css";
 @import "./tokens.css";
 @import "./rh.css";
+
+/* Base UI portals the dialog to <body>: pin its viewport over the page. rh.css draws the scrim. */
+.rh-dialog-viewport {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow-y: auto;
+}
+
+/* The design system lays the request footer out for desktop; let it wrap on phones. */
+.rh-req__foot {
+  flex-wrap: wrap;
+}

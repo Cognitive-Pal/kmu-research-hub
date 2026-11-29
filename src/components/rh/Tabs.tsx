@@ -1,0 +1,32 @@
+import { Tabs as BaseTabs } from "@base-ui/react/tabs"
+import { cx } from "./cx"
+
+export type TabsProps = {
+  items: Array<{ id: string; label: string; count?: number }>
+  /** With `onChange` the parent owns the selection; without it this is the starting tab. */
+  active?: string
+  onChange?: (id: string) => void
+  className?: string
+}
+
+/** A tab strip with arrow-key navigation. Panels are up to the screen. */
+export function Tabs({ items, active, onChange, className }: TabsProps) {
+  return (
+    <BaseTabs.Root
+      value={onChange ? active : undefined}
+      defaultValue={active ?? items[0]?.id}
+      onValueChange={(id: string) => onChange?.(id)}
+    >
+      <BaseTabs.List className={cx("rh-tabs", className)}>
+        {items.map((t) => (
+          <BaseTabs.Tab key={t.id} value={t.id} className="rh-tab">
+            {t.label}
+            {t.count !== undefined ? (
+              <span className="rh-count">{t.count}</span>
+            ) : null}
+          </BaseTabs.Tab>
+        ))}
+      </BaseTabs.List>
+    </BaseTabs.Root>
+  )
+}
