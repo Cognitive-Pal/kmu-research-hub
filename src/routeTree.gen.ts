@@ -14,12 +14,17 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppHomeRouteImport } from './routes/_app/home'
+import { Route as AppKmuRouteImport } from './routes/_app/kmu'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
+import { Route as AppSupervisorRouteImport } from './routes/_app/supervisor'
 import { Route as DevGalleryRouteImport } from './routes/dev/gallery'
 import { Route as RegisterIndexRouteImport } from './routes/register/index'
 import { Route as RegisterAcademicRouteImport } from './routes/register/academic'
 import { Route as RegisterDoneRouteImport } from './routes/register/done'
+import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
+import { Route as AppAdminSupervisorsRouteImport } from './routes/_app/admin/supervisors'
 import { Route as ApiFilesKindRouteImport } from './routes/api/files.$kind'
 
 const IndexRoute = IndexRouteImport.update({
@@ -46,14 +51,29 @@ const SignInRoute = SignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppAdminRoute = AppAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppHomeRoute = AppHomeRouteImport.update({
   id: '/home',
   path: '/home',
   getParentRoute: () => AppRoute,
 } as any)
+const AppKmuRoute = AppKmuRouteImport.update({
+  id: '/kmu',
+  path: '/kmu',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppProfileRoute = AppProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSupervisorRoute = AppSupervisorRouteImport.update({
+  id: '/supervisor',
+  path: '/supervisor',
   getParentRoute: () => AppRoute,
 } as any)
 const DevGalleryRoute = DevGalleryRouteImport.update({
@@ -76,6 +96,16 @@ const RegisterDoneRoute = RegisterDoneRouteImport.update({
   path: '/register/done',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminSupervisorsRoute = AppAdminSupervisorsRouteImport.update({
+  id: '/supervisors',
+  path: '/supervisors',
+  getParentRoute: () => AppAdminRoute,
+} as any)
 const ApiFilesKindRoute = ApiFilesKindRouteImport.update({
   id: '/api/files/$kind',
   path: '/api/files/$kind',
@@ -87,13 +117,18 @@ export interface FileRoutesByFullPath {
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
+  '/admin': typeof AppAdminRouteWithChildren
   '/home': typeof AppHomeRoute
+  '/kmu': typeof AppKmuRoute
   '/profile': typeof AppProfileRoute
+  '/supervisor': typeof AppSupervisorRoute
   '/dev/gallery': typeof DevGalleryRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
   '/register/': typeof RegisterIndexRoute
+  '/admin/supervisors': typeof AppAdminSupervisorsRoute
   '/api/files/$kind': typeof ApiFilesKindRoute
+  '/admin/': typeof AppAdminIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -101,12 +136,16 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/home': typeof AppHomeRoute
+  '/kmu': typeof AppKmuRoute
   '/profile': typeof AppProfileRoute
+  '/supervisor': typeof AppSupervisorRoute
   '/dev/gallery': typeof DevGalleryRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
   '/register': typeof RegisterIndexRoute
+  '/admin/supervisors': typeof AppAdminSupervisorsRoute
   '/api/files/$kind': typeof ApiFilesKindRoute
+  '/admin': typeof AppAdminIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -115,13 +154,18 @@ export interface FileRoutesById {
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
+  '/_app/admin': typeof AppAdminRouteWithChildren
   '/_app/home': typeof AppHomeRoute
+  '/_app/kmu': typeof AppKmuRoute
   '/_app/profile': typeof AppProfileRoute
+  '/_app/supervisor': typeof AppSupervisorRoute
   '/dev/gallery': typeof DevGalleryRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
   '/register/': typeof RegisterIndexRoute
+  '/_app/admin/supervisors': typeof AppAdminSupervisorsRoute
   '/api/files/$kind': typeof ApiFilesKindRoute
+  '/_app/admin/': typeof AppAdminIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -130,13 +174,18 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/reset-password'
     | '/sign-in'
+    | '/admin'
     | '/home'
+    | '/kmu'
     | '/profile'
+    | '/supervisor'
     | '/dev/gallery'
     | '/register/academic'
     | '/register/done'
     | '/register/'
+    | '/admin/supervisors'
     | '/api/files/$kind'
+    | '/admin/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -144,12 +193,16 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sign-in'
     | '/home'
+    | '/kmu'
     | '/profile'
+    | '/supervisor'
     | '/dev/gallery'
     | '/register/academic'
     | '/register/done'
     | '/register'
+    | '/admin/supervisors'
     | '/api/files/$kind'
+    | '/admin'
   id:
     | '__root__'
     | '/'
@@ -157,13 +210,18 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/reset-password'
     | '/sign-in'
+    | '/_app/admin'
     | '/_app/home'
+    | '/_app/kmu'
     | '/_app/profile'
+    | '/_app/supervisor'
     | '/dev/gallery'
     | '/register/academic'
     | '/register/done'
     | '/register/'
+    | '/_app/admin/supervisors'
     | '/api/files/$kind'
+    | '/_app/admin/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -216,6 +274,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/admin': {
+      id: '/_app/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AppAdminRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/home': {
       id: '/_app/home'
       path: '/home'
@@ -223,11 +288,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppHomeRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/kmu': {
+      id: '/_app/kmu'
+      path: '/kmu'
+      fullPath: '/kmu'
+      preLoaderRoute: typeof AppKmuRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/profile': {
       id: '/_app/profile'
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof AppProfileRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/supervisor': {
+      id: '/_app/supervisor'
+      path: '/supervisor'
+      fullPath: '/supervisor'
+      preLoaderRoute: typeof AppSupervisorRouteImport
       parentRoute: typeof AppRoute
     }
     '/dev/gallery': {
@@ -258,6 +337,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterDoneRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/admin/': {
+      id: '/_app/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AppAdminIndexRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/supervisors': {
+      id: '/_app/admin/supervisors'
+      path: '/supervisors'
+      fullPath: '/admin/supervisors'
+      preLoaderRoute: typeof AppAdminSupervisorsRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
     '/api/files/$kind': {
       id: '/api/files/$kind'
       path: '/api/files/$kind'
@@ -268,14 +361,34 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppAdminRouteChildren {
+  AppAdminSupervisorsRoute: typeof AppAdminSupervisorsRoute
+  AppAdminIndexRoute: typeof AppAdminIndexRoute
+}
+
+const AppAdminRouteChildren: AppAdminRouteChildren = {
+  AppAdminSupervisorsRoute: AppAdminSupervisorsRoute,
+  AppAdminIndexRoute: AppAdminIndexRoute,
+}
+
+const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
+  AppAdminRouteChildren,
+)
+
 interface AppRouteChildren {
+  AppAdminRoute: typeof AppAdminRouteWithChildren
   AppHomeRoute: typeof AppHomeRoute
+  AppKmuRoute: typeof AppKmuRoute
   AppProfileRoute: typeof AppProfileRoute
+  AppSupervisorRoute: typeof AppSupervisorRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAdminRoute: AppAdminRouteWithChildren,
   AppHomeRoute: AppHomeRoute,
+  AppKmuRoute: AppKmuRoute,
   AppProfileRoute: AppProfileRoute,
+  AppSupervisorRoute: AppSupervisorRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

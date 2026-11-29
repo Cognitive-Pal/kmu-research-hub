@@ -1,0 +1,336 @@
+/* Staff pages. Ported from design/research-hub-ds/screens/ScreenSupervisorAdd.html. */
+.rh-shell {
+  min-height: 100dvh;
+}
+.rh-dialog--md {
+  max-width: 560px;
+}
+.rh-dialog--lg {
+  max-width: 760px;
+}
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.acc-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.acc-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.acc-tools .rh-search {
+  width: 280px;
+}
+.acc-count {
+  font-size: 13.5px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.acc-t td {
+  vertical-align: middle;
+}
+.acc-t .how {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.acc-t .how .rh-icon {
+  width: 15px;
+  height: 15px;
+}
+.acc-t .sub {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin-top: 3px;
+  white-space: nowrap;
+}
+.acc-t .wait {
+  font-variant-numeric: tabular-nums;
+  font-size: 13.5px;
+}
+.acc-t .wait--late {
+  color: var(--review);
+  font-weight: 600;
+}
+.acc-t .act {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.choice-set {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.choice--stack {
+  grid-template-columns: 1fr;
+}
+.choice label {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  background: var(--surface);
+}
+.choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.choice label:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.choice label[data-on="true"] {
+  border-color: var(--binding);
+  box-shadow: 0 0 0 1px var(--binding);
+  background: var(--binding-soft);
+}
+.choice b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.choice span {
+  display: block;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+.choice .radio {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+  margin-top: 1px;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+}
+.choice label[data-on="true"] .radio {
+  border-color: var(--binding);
+}
+.choice label[data-on="true"] .radio::after {
+  content: "";
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--binding);
+}
+
+.muted-s {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+.muted-s b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.done-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.done-h .rh-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--binding);
+  stroke-width: 2;
+}
+.done-h b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.bulk-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bulk-sum b {
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.bulk-sum span {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+label.drop {
+  cursor: pointer;
+}
+label.drop:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.drop__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.slip {
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--surface);
+}
+.slip__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.slip__top > span {
+  font-size: 12px;
+  color: var(--ink-muted);
+  text-align: right;
+  line-height: 17px;
+}
+.slip dl {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 10px 16px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  align-items: baseline;
+}
+.slip dt {
+  color: var(--ink-muted);
+}
+.slip dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.slip .otp {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.slip__foot {
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--ink-muted);
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.row-menu-pos {
+  z-index: 60;
+}
+.row-menu {
+  min-width: 200px;
+  padding: 4px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-overlay);
+}
+.row-menu__item {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  cursor: pointer;
+  outline: none;
+}
+.row-menu__item[data-highlighted] {
+  background: var(--surface-sunken);
+}
+
+/* Staff pages are designed at 1280 px; on a phone the sidebar becomes a top strip. */
+@media (max-width: 900px) {
+  .rh-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rh-side {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .rh-side__brand {
+    padding: 0;
+    margin-right: auto;
+  }
+  .rh-side__label {
+    display: none;
+  }
+  .rh-nav {
+    flex-direction: row;
+  }
+  .rh-side__foot {
+    margin-top: 0;
+    padding: 0;
+    border-top: 0;
+  }
+  .rh-side__foot .rh-person__txt {
+    display: none;
+  }
+  .rh-content {
+    padding: 16px 16px 32px;
+  }
+  .acc-tools {
+    flex-wrap: wrap;
+  }
+  .acc-tools .rh-search {
+    width: 100%;
+  }
+  .choice {
+    grid-template-columns: 1fr;
+  }
+  .slip dl {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .slip dd + dt {
+    margin-top: 8px;
+  }
+}

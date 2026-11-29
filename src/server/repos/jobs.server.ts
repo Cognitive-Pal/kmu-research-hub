@@ -54,10 +54,11 @@ export function claimPending(
     .for("update", { skipLocked: true })
 }
 
+/** A done job keeps no payload: emails carry invitation links and personal details. */
 export async function markDone(ex: Executor, id: string): Promise<void> {
   await ex
     .update(jobsOutbox)
-    .set({ doneAt: new Date(), lastError: null })
+    .set({ doneAt: new Date(), lastError: null, payload: {} })
     .where(eq(jobsOutbox.id, id))
 }
 

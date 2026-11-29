@@ -64,6 +64,8 @@ describe("signIn", () => {
     expect(await signIn(t.deps, "asma@example.com", password)).toEqual({
       to: "/supervisor",
     })
+    const [p] = await testDb().select().from(profiles)
+    expect(p!.lastSignInAt).toBeInstanceOf(Date)
   })
 
   it("refuses a wrong password", async () => {

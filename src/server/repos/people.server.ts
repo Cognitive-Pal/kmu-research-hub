@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, ne, sql } from "drizzle-orm"
 import { newId } from "@/domain/ids"
 import { memberships, profiles } from "../db/schema.server"
 import type { Executor } from "../db/client.server"
@@ -77,7 +77,15 @@ export async function getProfile(ex: Executor, userId: string) {
 /** Inserts the profile; does nothing if it exists (safe to retry after a half-finished sign-up). */
 export async function insertProfile(
   ex: Executor,
-  p: { id: string; fullName: string; email: string; addedVia: AddedVia }
+  p: {
+    id: string
+    fullName: string
+    email: string
+    addedVia: AddedVia
+    mobile?: string | null
+    mustChangePassword?: boolean
+    oneTimeExpiresAt?: Date | null
+  }
 ) {
   const at = new Date()
   await ex
@@ -118,4 +126,101 @@ export async function setMembershipInstitute(
     .update(memberships)
     .set({ instituteId })
     .where(and(eq(memberships.userId, userId), eq(memberships.role, role)))
+}
+
+export async function profileIdByEmail(
+  ex: Executor,
+  email: string
+): Promise<string | undefined> {
+  const [p] = await ex
+    .select({ id: profiles.id })
+    .from(profiles)
+    .where(sql`lower(${profiles.email}) = ${email.toLowerCase()}`)
+  return p?.id
+}
+
+/** A new slip: the one-time password is in use until it expires or is replaced. */
+export async function setOneTimePassword(
+  ex: Executor,
+  userId: string,
+  expiresAt: Date
+) {
+  await ex
+    .update(profiles)
+    .set({
+      mustChangePassword: true,
+      oneTimeExpiresAt: expiresAt,
+      updatedAt: new Date(),
+    })
+    .where(eq(profiles.id, userId))
+}
+
+export async function clearOneTimePassword(ex: Executor, userId: string) {
+  await ex
+    .update(profiles)
+    .set({
+      mustChangePassword: false,
+      oneTimeExpiresAt: null,
+      updatedAt: new Date(),
+    })
+    .where(eq(profiles.id, userId))
+}
+
+/** The person chose their own password: first sign-in done (kept if already set). */
+export async function markPasswordChosen(ex: Executor, userId: string) {
+  const at = new Date()
+  await ex
+    .update(profiles)
+    .set({
+      mustChangePassword: false,
+      oneTimeExpiresAt: null,
+      firstSignInAt: sql`coalesce(${profiles.firstSignInAt}, ${at})`,
+      lastSignInAt: at,
+      updatedAt: at,
+    })
+    .where(eq(profiles.id, userId))
+}
+
+export async function touchLastSignIn(ex: Executor, userId: string) {
+  await ex
+    .update(profiles)
+    .set({ lastSignInAt: new Date() })
+    .where(eq(profiles.id, userId))
+}
+
+export async function setMembershipStatus(
+  ex: Executor,
+  m: { userId: string; role: Role; instituteId: string },
+  status: "active" | "deactivated"
+) {
+  await ex
+    .update(memberships)
+    .set({ status })
+    .where(
+      and(
+        eq(memberships.userId, m.userId),
+        eq(memberships.role, m.role),
+        eq(memberships.instituteId, m.instituteId)
+      )
+    )
+}
+
+/** Whether the person still holds another active membership besides the given role. */
+export async function hasOtherActiveMembership(
+  ex: Executor,
+  userId: string,
+  role: Role
+): Promise<boolean> {
+  const [m] = await ex
+    .select({ id: memberships.id })
+    .from(memberships)
+    .where(
+      and(
+        eq(memberships.userId, userId),
+        eq(memberships.status, "active"),
+        ne(memberships.role, role)
+      )
+    )
+    .limit(1)
+  return Boolean(m)
 }

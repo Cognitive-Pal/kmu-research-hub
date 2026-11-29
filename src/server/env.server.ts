@@ -31,8 +31,12 @@ function loadDotEnv() {
   }
 }
 
+/** What services need for links and token hashes; DB tests set these two and nothing else. */
+const appSchema = schema.pick({ APP_ORIGIN: true, TOKEN_PEPPER: true })
+
 let full: ServerEnv | undefined
 let db: z.infer<typeof dbSchema> | undefined
+let app: z.infer<typeof appSchema> | undefined
 
 export function serverEnv(): ServerEnv {
   if (full) return full
@@ -49,4 +53,10 @@ export function dbEnv() {
   if (db) return db
   if (!process.env.DATABASE_URL) loadDotEnv()
   return (db = dbSchema.parse(process.env))
+}
+
+export function appEnv() {
+  if (app) return app
+  if (!process.env.TOKEN_PEPPER) loadDotEnv()
+  return (app = appSchema.parse(process.env))
 }

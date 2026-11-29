@@ -1,5 +1,6 @@
 import { homePathFor } from "@/domain/home"
 import { AppError } from "@/lib/app-error"
+import { touchLastSignIn } from "../repos/people.server"
 import { viewerFor } from "../viewer.server"
 import type { Deps } from "../deps.server"
 
@@ -20,5 +21,6 @@ export async function signIn(
       "This sign-in slip has expired. Ask your institute admin for a new one."
     )
   }
+  await touchLastSignIn(deps.db, user.id)
   return { to: homePathFor(viewer) }
 }

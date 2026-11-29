@@ -107,6 +107,7 @@ export const profiles = pgTable(
       .default(false),
     oneTimeExpiresAt: ts("one_time_expires_at"),
     firstSignInAt: ts("first_sign_in_at"),
+    lastSignInAt: ts("last_sign_in_at"),
     addedVia: addedVia("added_via").notNull(),
     createdAt: ts("created_at").notNull(),
     updatedAt: ts("updated_at").notNull(),

@@ -8,6 +8,8 @@
 @import "./rh.css";
 @import "./app-auth.css";
 @import "./app-page.css";
+@import "./app-admin.css";
+@import "./print-slips.css";
 
 /* Base UI portals the dialog to <body>: pin its viewport over the page. rh.css draws the scrim. */
 .rh-dialog-viewport {
@@ -20,4 +22,9 @@
 /* The design system lays the request footer out for desktop; let it wrap on phones. */
 .rh-req__foot {
   flex-wrap: wrap;
+}
+
+/* Screen-reader text is absolutely placed: keep it inside the table's scroll box. */
+.rh-tablewrap {
+  position: relative;
 }

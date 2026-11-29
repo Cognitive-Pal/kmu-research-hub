@@ -29,6 +29,13 @@
       "when": 1795953541435,
       "tag": "0003_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795959890594,
+      "tag": "0004_profiles_last_sign_in",
+      "breakpoints": true
     }
   ]
 }

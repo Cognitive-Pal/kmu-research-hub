@@ -1,5 +1,6 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog"
 import { Button } from "./Button"
+import { cx } from "./cx"
 import type { ReactNode } from "react"
 
 export type DialogProps = {
@@ -7,6 +8,8 @@ export type DialogProps = {
   onOpenChange: (open: boolean) => void
   title: string
   actions?: ReactNode
+  /** md fits a two-column form, lg a table such as column matching. */
+  size?: "sm" | "md" | "lg"
   children?: ReactNode
 }
 
@@ -16,6 +19,7 @@ export function Dialog({
   onOpenChange,
   title,
   actions,
+  size = "sm",
   children,
 }: DialogProps) {
   return (
@@ -25,7 +29,7 @@ export function Dialog({
     >
       <BaseDialog.Portal>
         <BaseDialog.Viewport className="rh-dialog-scrim rh-dialog-viewport">
-          <BaseDialog.Popup className="rh-dialog">
+          <BaseDialog.Popup className={cx("rh-dialog", `rh-dialog--${size}`)}>
             <div className="rh-dialog__head">
               <BaseDialog.Title className="rh-dialog__title">
                 {title}
