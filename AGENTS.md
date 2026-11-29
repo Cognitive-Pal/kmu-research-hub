@@ -5,6 +5,7 @@ Research registry for Khyber Medical University. TanStack Start (React 19, SSR) 
 ## Commands
 
 - Setup: `cp .env.example .env`, fill in the values, then `bun install --frozen-lockfile && bun run db:up && bun run db:migrate`.
+- `.env.local` holds the Neon `dev` branch values from `neon env pull`, and Bun auto-loads it over `.env`. The migrate scripts pass `--env-file=.env` so they only ever touch local Postgres.
 - `bun run dev` serves the app on `:3000` inside the Workers runtime (Cloudflare Vite plugin). On Workers the DB comes from the `HYPERDRIVE` binding; locally that binding uses `localConnectionString` in `wrangler.jsonc` (the dev Postgres).
 - Deploy: `bun run deploy:preview` (Neon `dev` branch) and `bun run deploy:production`. Worker entry is `src/server.ts` (`fetch`, `queue`, `scheduled`). Run `bun run cf-typegen` after changing bindings in `wrangler.jsonc`.
 - Every commit must pass: `bun run typecheck`, `bun run lint`, `bun run test`, `bun run test:db`.
