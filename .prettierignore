@@ -4,3 +4,6 @@ dist/
 .wrangler/
 bun.lock
 worker-configuration.d.ts
+# Generated from tokens.json, and a byte-for-byte port of the design system CSS (diff it against bundle.css).
+src/styles/tokens.css
+src/styles/rh.css
