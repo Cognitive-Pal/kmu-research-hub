@@ -1,0 +1,29 @@
+export type SessionUser = { id: string; name: string; email: string }
+
+export interface AuthPort {
+  currentUser: () => Promise<SessionUser | null>
+  signIn: (email: string, password: string) => Promise<void>
+  signUp: (
+    name: string,
+    email: string,
+    password: string
+  ) => Promise<{ userId: string }>
+  signOut: () => Promise<void>
+  requestPasswordReset: (email: string, redirectPath: string) => Promise<void>
+  resetPassword: (token: string, newPassword: string) => Promise<void>
+  changeOwnPassword: (
+    currentPassword: string,
+    newPassword: string
+  ) => Promise<void>
+  admin: {
+    createUser: (input: {
+      name: string
+      email: string
+      password: string
+    }) => Promise<{ userId: string }>
+    setUserPassword: (userId: string, newPassword: string) => Promise<void>
+    banUser: (userId: string, reason: string) => Promise<void>
+    unbanUser: (userId: string) => Promise<void>
+    revokeSessions: (userId: string) => Promise<void>
+  }
+}

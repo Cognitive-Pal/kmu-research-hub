@@ -22,7 +22,7 @@ Research registry for Khyber Medical University. TanStack Start (React 19, SSR) 
 
 ## Architecture boundaries
 
-- `src/domain/`: pure logic (zod schemas, normalisers, scoring, Research ID formatting, rules). No React, browser APIs, `pg`/Drizzle, `node:*`, or imports from `features/`, `server/` or `lib/`.
+- `src/domain/`: pure logic (zod schemas, normalisers, scoring, Research ID formatting, rules). No React, browser APIs, `pg`/Drizzle, `node:*`, or imports from `features/`, `server/` or `lib/` (the one exception is `AppError` from `@/lib/app-error`, so rules can throw `FORBIDDEN`).
 - `src/server/**`: server-only, every file named `*.server.ts`. Only these files (plus `src/server.ts`, `scripts/` and `drizzle.config.ts`) may import `pg`, Drizzle or `node:*`. All SQL lives in `src/server/repos/`. Repos take an `Executor` (db or transaction). Services in `src/server/services/` own transactions.
 - `src/features/<area>/`: `*.functions.ts` (thin `createServerFn`: zod validator, then one service call), `*.queries.ts` (key factory + `queryOptions`), `*.mutations.ts` (hooks). ESLint blocks server imports elsewhere in `features/`.
 - `src/routes/`: thin route files.

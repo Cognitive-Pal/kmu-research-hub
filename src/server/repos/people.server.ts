@@ -41,3 +41,11 @@ export async function getMemberships(
     .from(memberships)
     .where(eq(memberships.userId, userId))
 }
+
+/** Plan 02 replaces this with a query on profiles.must_change_password. */
+export function getMustChangePassword(
+  _ex: Executor,
+  _userId: string
+): Promise<boolean> {
+  return Promise.resolve(false)
+}

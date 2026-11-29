@@ -1,0 +1,64 @@
+import { workerScope } from "./scope.server"
+import type { AuthPort } from "./auth/auth-port.server"
+
+export interface StoragePort {
+  put: (
+    key: string,
+    body: ArrayBuffer | Uint8Array | ReadableStream,
+    contentType: string
+  ) => Promise<void>
+  get: (key: string) => Promise<Response | null>
+  delete: (key: string) => Promise<void>
+  presignGet: (
+    key: string,
+    opts: { expiresIn: number; fileName: string }
+  ) => Promise<string>
+}
+export interface MailerPort {
+  send: (m: {
+    to: string
+    subject: string
+    text: string
+    html?: string
+  }) => Promise<void>
+}
+export interface EmbedderPort {
+  embed: (texts: Array<string>) => Promise<Array<Array<number>>>
+}
+export interface JobSender {
+  send: (jobIds: Array<string>) => Promise<void>
+}
+export type Ports = {
+  auth: AuthPort
+  storage: StoragePort
+  mailer: MailerPort
+  embedder: EmbedderPort
+  jobs: JobSender
+  now: () => Date
+}
+
+let testPorts: Partial<Ports> | undefined
+export function setTestPorts(p: Partial<Ports> | undefined) {
+  testPorts = p
+}
+
+/** Ports for this invocation: the Worker scope's, with any test overrides on top. */
+export function getPorts(): Ports {
+  const merged: Partial<Ports> = {
+    ...workerScope.getStore()?.ports,
+    ...testPorts,
+  }
+  const { auth, storage, mailer, embedder, jobs } = merged
+  if (!auth || !storage || !mailer || !embedder || !jobs)
+    throw new Error(
+      "Ports are not set: run inside the Worker scope or call setTestPorts()."
+    )
+  return {
+    auth,
+    storage,
+    mailer,
+    embedder,
+    jobs,
+    now: merged.now ?? (() => new Date()),
+  }
+}
