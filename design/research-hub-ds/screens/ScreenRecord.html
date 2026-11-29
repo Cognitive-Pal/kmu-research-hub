@@ -1,0 +1,77 @@
+<!-- @dsCard group="Screens" height=1180 width=1280 page subtitle="Research record page with Research ID stamp" -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ScreenRecord</title>
+<style>
+  html, body { background: var(--canvas); }
+  #root { width: 1280px; min-height: 1180px; }
+  #root > .rh-shell { min-height: inherit; }
+
+  .rec { max-width: 1200px; padding: 28px 40px 56px; display: flex; flex-direction: column; gap: 28px; }
+  .rec-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 64px; align-items: start; }
+  .rec-main { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+  .rec-kicker { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--ink-muted); }
+  .rec-title { font-family: var(--font-serif); font-size: 36px; line-height: 42px; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; max-width: 34ch; }
+  .rec-people { font-size: 15px; color: var(--ink); }
+  .rec-people span { color: var(--ink-muted); }
+  .rec-kw { display: flex; gap: 6px; flex-wrap: wrap; }
+  .rec-h { font-size: 17px; line-height: 24px; font-weight: 600; margin-top: 10px; }
+  .rec-abs { display: flex; flex-direction: column; gap: 12px; max-width: 68ch; font-size: 16px; line-height: 26px; }
+  .rec-abs b { font-weight: 600; }
+  .rec-side { display: flex; flex-direction: column; gap: 24px; position: sticky; top: 24px; }
+  .rec-side .rh-rid--lg { align-self: flex-start; }
+  .rec-cite { font-size: 13px; line-height: 20px; color: var(--ink-muted); padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+  .rec-cite b { color: var(--ink); font-weight: 600; display: block; margin-bottom: 4px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .rec-related { border-top: 1px solid var(--line); padding-top: 28px; }
+  .rec-related ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin-top: 16px; }
+  .rec-related li { display: flex; flex-direction: column; gap: 8px; }
+  .rec-related a { font-family: var(--font-serif); font-size: 16px; line-height: 23px; font-weight: 500; color: var(--ink); }
+
+</style>
+</head>
+<body>
+<div id="root" class="rh"></div>
+<script>
+  var R = window.ResearchHub, h = React.createElement;
+
+  ReactDOM.createRoot(document.getElementById("root")).render(
+    h("div", null,
+      h(R.PublicHeader, null),
+      h("div", { className: "rec" },
+        h("nav", { className: "rh-crumbs", "aria-label": "Breadcrumb" }, h("a", { href: "#" }, "Library"), h(R.Icon, { name: "chevron-right" }), h("a", { href: "#" }, "IPMR"), h(R.Icon, { name: "chevron-right" }), h("b", null, "Doctor of Physical Therapy")),
+        h("div", { className: "rec-grid" },
+          h("article", { className: "rec-main" },
+            h("div", { className: "rec-kicker" }, h(R.StatusBadge, { status: "completed" }), h("span", null, "Approved 14 March 2020 · Defended 22 January 2021")),
+            h("h1", { className: "rec-title" }, "Reliability of the Urdu version of the Oswestry Disability Index in patients with chronic low back pain"),
+            h("p", { className: "rec-people" }, "Hira Shah", h("span", null, " · Supervised by "), "Dr. Farah Naz"),
+            h("div", { className: "rec-kw" }, ["low back pain", "Oswestry Disability Index", "Urdu", "cross-cultural adaptation", "reliability"].map(function (k) { return h("span", { key: k, className: "rh-tag rh-tag--static" }, k); })),
+            h("h2", { className: "rec-h" }, "Abstract"),
+            h("div", { className: "rec-abs" },
+              h("p", null, h("b", null, "Background. "), "The Oswestry Disability Index is the most used measure of disability in low back pain, but no validated Urdu version existed for patients in Khyber Pakhtunkhwa."),
+              h("p", null, h("b", null, "Methods. "), "The index was translated and back-translated following Beaton's guidelines, reviewed by an expert committee and pre-tested on 30 patients. 120 patients with chronic low back pain completed it twice, seven days apart, at three physiotherapy departments in Peshawar."),
+              h("p", null, h("b", null, "Results. "), "Internal consistency was high (Cronbach's alpha 0.89) and test-retest reliability was excellent (ICC 0.92, 95% CI 0.88 to 0.95)."),
+              h("p", null, h("b", null, "Conclusion. "), "The Urdu Oswestry Disability Index is reliable for clinical use and research with Urdu-speaking patients.")),
+            h(R.Notice, { tone: "info", icon: "lock", title: "The full thesis is available to KMU students and staff", action: h(R.Button, { variant: "primary", size: "sm" }, "Sign in to read") }, "142 pages · PDF · 3.1 MB")),
+          h("aside", { className: "rec-side" },
+            h(R.ResearchId, { value: "IPMR-DPT-2020-018", size: "lg" }),
+            h(R.MetaList, { stacked: true, items: [
+              { label: "Program", value: "Doctor of Physical Therapy" },
+              { label: "Institute", value: "Institute of Physical Medicine and Rehabilitation, Peshawar" },
+              { label: "Supervisor", value: h(R.Person, { name: "Dr. Farah Naz", sub: "Assistant Professor" }) },
+              { label: "Study design", value: "Cross-sectional validation study" },
+              { label: "Participants", value: "120 patients" } ] }),
+            h("div", { className: "rec-cite" }, h("b", null, "Cite this thesis"), "Shah H. Reliability of the Urdu version of the Oswestry Disability Index in patients with chronic low back pain [DPT thesis]. Peshawar: Khyber Medical University; 2021."))),
+        h("section", { className: "rec-related" },
+          h("h2", { className: "rh-panel__title" }, "Related research"),
+          h("ul", null,
+            [["Validity of the Urdu Neck Disability Index in patients with mechanical neck pain", "IPMR-DPT-2022-009", "2022"],
+             ["Cross-cultural adaptation of the Lower Extremity Functional Scale into Urdu", "IPMR-MSPT-2023-002", "2023"],
+             ["Effect of core stability exercises on chronic non-specific low back pain among nurses", "IPMR-DPT-2021-012", "2021"]].map(function (r) {
+              return h("li", { key: r[1] }, h("a", { href: "#" }, r[0]), h("span", { className: "rh-match__meta" }, h(R.ResearchId, { value: r[1], plain: true }), h("span", null, r[2])));
+            }))))));
+
+</script>
+</body>
+</html>

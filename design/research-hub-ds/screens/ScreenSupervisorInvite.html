@@ -1,0 +1,204 @@
+<!-- @dsCard group="Screens" height=2560 width=1280 page subtitle="Supervisor added by invitation email: set password and profile" -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ScreenSupervisorInvite</title>
+<style>
+  html, body { background: var(--canvas); }
+  #root { width: 1280px; min-height: 2560px; }
+  #root > .rh-shell { min-height: inherit; }
+
+  .flow { display: flex; flex-direction: column; gap: 56px; padding: 40px 40px 56px; }
+  .fr { display: flex; flex-direction: column; gap: 14px; }
+  .fr-cap { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; align-items: start; max-width: 860px; }
+  .fr-num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line-strong); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .fr-cap div b { display: block; font-size: 15px; line-height: 22px; font-weight: 600; }
+  .fr-cap div span { display: block; font-size: 13.5px; line-height: 20px; color: var(--ink-muted); }
+  .fr-row { display: flex; gap: 32px; align-items: flex-start; flex-wrap: wrap; }
+
+  .bw { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--canvas); }
+  .bw-bar { height: 36px; display: flex; align-items: center; gap: 16px; padding: 0 14px; background: var(--surface-sunken); border-bottom: 1px solid var(--line); }
+  .bw-dots { display: flex; gap: 6px; }
+  .bw-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: block; }
+  .bw-url { flex: 1; max-width: 420px; height: 22px; border-radius: 4px; background: var(--surface); border: 1px solid var(--line); font-size: 12px; line-height: 20px; color: var(--ink-muted); padding: 0 10px; font-family: var(--font-mono); }
+  .bw-body { position: relative; overflow: hidden; }
+
+  .auth { display: grid; grid-template-columns: 420px minmax(0, 1fr); height: 100%; }
+  .auth-side { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding: 32px 40px; background: var(--surface); border-right: 1px solid var(--line); }
+  .auth-pitch { display: flex; flex-direction: column; gap: 28px; }
+  .auth-quote { font-family: var(--font-serif); font-optical-sizing: auto; font-size: 27px; line-height: 35px; font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
+  .auth-foot { font-size: 12.5px; line-height: 18px; color: var(--ink-muted); }
+  .auth-main { display: flex; justify-content: center; padding: 56px 48px; overflow: hidden; }
+  .auth-card { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 20px; }
+  .auth-card--wide { max-width: 640px; }
+  .auth-h { font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; }
+  .auth-sub { font-size: 14.5px; line-height: 22px; color: var(--ink-muted); margin-top: -12px; }
+  .auth-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 4px; }
+  .auth-small { font-size: 13.5px; color: var(--ink-muted); }
+  .auth-or { display: flex; align-items: center; gap: 12px; font-size: 12.5px; color: var(--ink-muted); }
+  .auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+  .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 20px; }
+  .g3w { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px 20px; }
+  .g3o { display: grid; grid-template-columns: 1.6fr 1.25fr 0.75fr; gap: 16px 20px; }
+  .sect { display: flex; flex-direction: column; gap: 16px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .sect-h { display: flex; justify-content: space-between; align-items: baseline; }
+  .sect-h h3 { font-size: 15px; line-height: 22px; font-weight: 600; }
+  .sect-h span { font-size: 12.5px; color: var(--ink-muted); }
+  .pw { position: relative; }
+  .pw .rh-input { padding-right: 72px; }
+  .pw button { position: absolute; right: 6px; top: 6px; height: 32px; padding: 0 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--binding); font-size: 13px; font-weight: 500; cursor: pointer; }
+  .pw button:hover { background: var(--surface-sunken); }
+  .rules { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--ink-muted); }
+  .rules span { display: inline-flex; align-items: center; gap: 5px; }
+  .rules .rh-icon { width: 14px; height: 14px; stroke-width: 2.2; }
+  .rules .ok { color: var(--binding); }
+  .drop { display: flex; align-items: center; gap: 14px; padding: 18px; border: 1.5px dashed var(--line-strong); border-radius: var(--radius-md); background: var(--surface); }
+  .drop__ic { width: 40px; height: 40px; flex: none; border-radius: var(--radius-sm); display: grid; place-items: center; background: var(--surface-sunken); color: var(--ink-muted); }
+  .drop__ic .rh-icon { width: 20px; height: 20px; }
+  .drop b { display: block; font-size: 14px; font-weight: 600; }
+  .drop span { font-size: 12.5px; color: var(--ink-muted); }
+  .drop .rh-btn { margin-left: auto; }
+  .bigic { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; }
+  .bigic .rh-icon { width: 24px; height: 24px; stroke-width: 2; }
+  .bigic--ok { background: var(--binding-soft); color: var(--binding); }
+  .bigic--wait { background: var(--review-soft); color: var(--review); }
+  .bigic--mail { background: var(--surface-sunken); color: var(--ink); }
+  .mailbox { font-family: var(--font-mono); font-size: 14px; font-weight: 500; color: var(--ink); }
+  .can { display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 20px; }
+  .can li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; }
+  .can .rh-icon { width: 18px; height: 18px; stroke-width: 2; margin-top: 1px; }
+  .can .yes { color: var(--binding); }
+  .can .no { color: var(--ink-muted); }
+  .review { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); }
+  .review__h { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+  .review dl { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 10px 16px; padding: 14px 16px; font-size: 14px; line-height: 20px; margin: 0; }
+  .review dt { color: var(--ink-muted); }
+  .review dd { margin: 0; }
+  .timer { font-variant-numeric: tabular-nums; }
+
+  .mail { width: 640px; margin: 32px auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; }
+  .mail-head { padding: 16px 24px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 64px 1fr; gap: 6px 12px; font-size: 13px; line-height: 19px; }
+  .mail-head dt { color: var(--ink-muted); }
+  .mail-head dd { margin: 0; }
+  .mail-body { padding: 28px 32px 32px; display: flex; flex-direction: column; gap: 16px; font-size: 15px; line-height: 24px; }
+  .mail-body .rh-btn { align-self: flex-start; }
+  .mail-foot { padding: 16px 32px; border-top: 1px solid var(--line); font-size: 12.5px; line-height: 18px; color: var(--ink-muted); background: var(--surface-sunken); }
+  .prof { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 32px; align-items: start; }
+  .prof-form { display: flex; flex-direction: column; gap: 18px; }
+  .seen { display: flex; flex-direction: column; gap: 10px; position: sticky; top: 0; }
+  .seen-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .seen-card .exp { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seen-card .places { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-muted); padding-top: 12px; border-top: 1px solid var(--line); }
+  .seen-card .places b { color: var(--ink); font-weight: 600; }
+  .prof-wrap { height: 100%; }
+
+</style>
+</head>
+<body>
+<div id="root" class="rh"></div>
+<script>
+  var R = window.ResearchHub, h = React.createElement;
+
+  function Frame(p) {
+    return h("section", { className: "fr" },
+      h("div", { className: "fr-cap" }, h("span", { className: "fr-num" }, p.num), h("div", null, h("b", null, p.title), h("span", null, p.note))),
+      p.children);
+  }
+  function Browser(p) {
+    return h("div", { className: "bw" },
+      h("div", { className: "bw-bar" }, h("span", { className: "bw-dots" }, h("i"), h("i"), h("i")), h("span", { className: "bw-url" }, p.url)),
+      h("div", { className: "bw-body", style: { height: p.height || 720 } }, p.children));
+  }
+  function Phone(p) {
+    return h("div", { className: "ph-col" },
+      h("div", { className: "ph-cap" }, h("span", { className: "fr-num" }, p.num), h("div", null, h("b", null, p.caption), h("span", null, p.note))),
+      h("div", { className: "ph" },
+        h("div", { className: "ph-status" }, h("span", null, "9:41"), h("i", null)),
+        p.top || null, h("div", { className: "ph-scroll" }, p.children), p.bottom || null));
+  }
+  function Auth(p) {
+    return h("div", { className: "auth" },
+      h("aside", { className: "auth-side" },
+        h(R.Wordmark, null),
+        h("div", { className: "auth-pitch" }, h("p", { className: "auth-quote" }, p.pitch), p.side || null),
+        h("p", { className: "auth-foot" }, "Khyber Medical University. Pilot at IPMR and the Peshawar Institute of Cardiology.")),
+      h("main", { className: "auth-main" }, h("div", { className: "auth-card" + (p.wide ? " auth-card--wide" : "") }, p.children)));
+  }
+  function Password(p) {
+    return h("div", { className: "pw" }, h(R.TextInput, { id: p.id, type: "password", defaultValue: p.value || "", placeholder: p.placeholder, autoComplete: p.auto || "new-password" }), h("button", { type: "button" }, "Show"));
+  }
+  function Rules(p) {
+    return h("div", { className: "rules" }, p.items.map(function (r) {
+      return h("span", { key: r[0], className: r[1] ? "ok" : "" }, h(R.Icon, { name: r[1] ? "check" : "info" }), r[0]);
+    }));
+  }
+  function Drop(p) {
+    return h("div", { className: "drop" },
+      h("span", { className: "drop__ic" }, h(R.Icon, { name: "upload" })),
+      h("div", null, h("b", null, p.title), h("span", null, p.note)),
+      h(R.Button, { size: "sm" }, p.action || "Choose file"));
+  }
+  function Can(p) {
+    return h("ul", { className: "can" }, p.items.map(function (it) {
+      return h("li", { key: it[0] }, h(R.Icon, { name: it[1] ? "check" : "lock", className: it[1] ? "yes" : "no" }), h("span", { style: it[1] ? null : { color: "var(--ink-muted)" } }, it[0]));
+    }));
+  }
+  var REG_STEPS = ["Account", "Academic details", "Verify"];
+  function RegSide(cur) {
+    var labels = [["Account", "Name, email and password"], ["Academic details", "University, program and your numbers"], ["Verify", "We match you with the student list"]];
+    return h(R.JourneyTrack, { steps: labels.map(function (l, i) { return { label: l[0], meta: l[1], state: i < cur ? "done" : i === cur ? "current" : "upcoming" }; }) });
+  }
+
+  var pitch = "Students choose you. You decide who you supervise.";
+  var obSide = function (cur) { return h(R.JourneyTrack, { steps: [{ label: "Set your password", meta: "Your account is ready", state: cur > 0 ? "done" : "current" }, { label: "Your profile", meta: "What students see when they choose", state: cur === 1 ? "current" : "upcoming" }] }); };
+  ReactDOM.createRoot(document.getElementById("root")).render(
+    h("div", { className: "flow" },
+      h(Frame, { num: 1, title: "Invitation email", note: "Sent only when the admin chooses an invitation instead of a sign-in slip. It names the admin, so it is clearly from KMU." },
+        h(Browser, { url: "Email", height: 540 },
+          h("div", { className: "mail" },
+            h("dl", { className: "mail-head" },
+              h("dt", null, "From"), h("dd", null, "Research Hub, Khyber Medical University"),
+              h("dt", null, "To"), h("dd", null, "farah.naz@example.com"),
+              h("dt", null, "Subject"), h("dd", { style: { fontWeight: 600 } }, "You are invited to supervise research on Research Hub")),
+            h("div", { className: "mail-body" },
+              h(R.Wordmark, null),
+              h("p", null, "Assalam-o-Alaikum Dr. Farah Naz,"),
+              h("p", null, "Kashif Mehmood, the IPMR admin, has added you as a supervisor on Research Hub. Students at IPMR can now choose you as their supervisor, and you accept or decline each request."),
+              h(R.Button, { variant: "primary", size: "lg" }, "Set your password"),
+              h("p", { style: { fontSize: 13.5, color: "var(--ink-muted)" } }, "This link works for 7 days. If it expires, ask the IPMR admin to send a new one.")),
+            h("div", { className: "mail-foot" }, "You received this because your email is on the IPMR faculty list. If you are not Dr. Farah Naz, ignore this email; no account is created until the password is set.")))),
+      h(Frame, { num: 2, title: "Set password", note: "The email is fixed: it came from the faculty list. The supervisor only chooses a password." },
+        h(Browser, { url: "/invite/accept", height: 640 },
+          h(Auth, { pitch: pitch, side: obSide(0) },
+            h("div", null, h("h1", { className: "auth-h" }, "Welcome, Dr. Farah Naz")),
+            h("p", { className: "auth-sub" }, "Choose a password to finish setting up your supervisor account."),
+            h(R.Field, { label: "Email", htmlFor: "se", hint: "From the IPMR faculty list. Ask the admin to change it." }, h(R.TextInput, { id: "se", readOnly: true, defaultValue: "farah.naz@example.com" })),
+            h(R.Field, { label: "New password", htmlFor: "np" }, h(Password, { id: "np", value: "lumbar-monsoon-2026" })),
+            h(Rules, { items: [["8 or more characters", true], ["Not your email or name", true]] }),
+            h("div", { className: "auth-actions" }, h("span"), h(R.Button, { variant: "primary", iconRight: "arrow-right" }, "Set password and continue"))))),
+      h(Frame, { num: 3, title: "Your profile", note: "Filled in once. The preview on the right is exactly what students see in the supervisor list." },
+        h(Browser, { url: "/onboarding/profile", height: 780 },
+          h("div", { className: "prof-wrap" },
+            h(Auth, { pitch: pitch, side: obSide(1), wide: true },
+              h("div", null, h("h1", { className: "auth-h" }, "Tell students about your work")),
+              h("p", { className: "auth-sub" }, "Students read this when they choose a supervisor. You can change it later."),
+              h("div", { className: "prof" },
+                h("div", { className: "prof-form" },
+                  h(R.Field, { label: "Designation", htmlFor: "dg", hint: "Institute: IPMR, from the faculty list." }, h(R.Select, { id: "dg", defaultValue: "Assistant Professor", options: ["Lecturer", "Assistant Professor", "Associate Professor", "Professor"] })),
+                  h(R.Field, { label: "Areas of expertise", htmlFor: "ex", count: "3 of 6", hint: "Students search supervisors by these." }, h(R.KeywordInput, { id: "ex", keywords: ["musculoskeletal", "low back pain", "manual therapy"] })),
+                  h(R.Field, { label: "Students per session", htmlFor: "mx", hint: "When full, you are greyed out in the list." }, h(R.Select, { id: "mx", defaultValue: "8", options: ["4", "6", "8", "10", "12"] })),
+                  h(R.Field, { label: "A line about your research", htmlFor: "bio", optional: true }, h(R.TextArea, { id: "bio", rows: 2, defaultValue: "Clinical trials in spinal pain and outcome measures in Urdu." })),
+                  h("div", { className: "auth-actions" }, h(R.Button, { variant: "quiet" }, "Skip for now"), h(R.Button, { variant: "primary" }, "Save and open requests"))),
+                h("div", { className: "seen" },
+                  h("span", { className: "rh-overline" }, "How students see you"),
+                  h("div", { className: "seen-card" },
+                    h(R.Person, { name: "Dr. Farah Naz", sub: "Assistant Professor · IPMR" }),
+                    h("div", { className: "exp" }, ["musculoskeletal", "low back pain", "manual therapy"].map(function (k) { return h("span", { key: k, className: "rh-tag rh-tag--static" }, k); })),
+                    h("p", { style: { fontSize: 13.5, lineHeight: "20px" } }, "Clinical trials in spinal pain and outcome measures in Urdu."),
+                    h("div", { className: "places" }, h("span", null, "Places this session"), h("b", { className: "tnum" }, "8 of 8 open")))))))))));
+
+</script>
+</body>
+</html>

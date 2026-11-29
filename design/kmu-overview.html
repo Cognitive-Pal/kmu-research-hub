@@ -1,0 +1,831 @@
+<title>KMU Research Hub MVP</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column, like a reviewed synopsis; mock screens sit inline as framed specimens. */
+:root {
+  --paper: #f5f7f8;
+  --surface: #ffffff;
+  --ink: #142030;
+  --muted: #5b6979;
+  --line: #dce3e8;
+  --accent: #0d6b60;
+  --accent-soft: #e1f0ec;
+  --ok: #1d7646;
+  --ok-soft: #e3f3ea;
+  --warn: #9a6200;
+  --warn-soft: #fbf0d9;
+  --bad: #b02a21;
+  --bad-soft: #fbe6e3;
+  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f151b; --surface: #161e27; --ink: #e5ecf2; --muted: #97a5b4; --line: #27323e;
+    --accent: #52c3b1; --accent-soft: #123430; --ok: #62c98f; --ok-soft: #133022;
+    --warn: #e2a845; --warn-soft: #34280f; --bad: #f0776c; --bad-soft: #3a1a17;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f151b; --surface: #161e27; --ink: #e5ecf2; --muted: #97a5b4; --line: #27323e;
+  --accent: #52c3b1; --accent-soft: #123430; --ok: #62c98f; --ok-soft: #133022;
+  --warn: #e2a845; --warn-soft: #34280f; --bad: #f0776c; --bad-soft: #3a1a17;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.wrap {
+  max-width: 920px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+}
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.2; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 2.75rem); letter-spacing: -0.01em; }
+h2 { font-size: 1.6rem; }
+h3 { font-size: 1.1rem; font-family: var(--font-body); font-weight: 600; }
+p { margin: 0; max-width: 66ch; }
+.muted { color: var(--muted); }
+.eyebrow { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; color: var(--accent); }
+.mono { font-family: var(--font-mono); font-size: 0.92em; }
+section { display: flex; flex-direction: column; gap: 18px; }
+section > header { display: flex; flex-direction: column; gap: 6px; }
+
+/* Masthead */
+.mast { display: flex; flex-direction: column; gap: 16px; border-bottom: 1px solid var(--line); padding-bottom: 32px; }
+.mast .lede { font-size: 1.15rem; color: var(--ink); max-width: 60ch; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.85rem; color: var(--muted); }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+.pill.draft { background: var(--warn-soft); color: var(--warn); }
+nav.jump { display: flex; flex-wrap: wrap; gap: 6px; }
+nav.jump a { font-size: 0.82rem; color: var(--ink); text-decoration: none; border: 1px solid var(--line); background: var(--surface); padding: 4px 10px; border-radius: 6px; }
+nav.jump a:hover, nav.jump a:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+
+/* Scope */
+.scope { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.box ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.box.in { border-top: 3px solid var(--accent); }
+.box.out { border-top: 3px solid var(--line); }
+.box.out li { color: var(--muted); }
+
+/* Roles */
+.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.role { border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.role .who { font-weight: 600; }
+.role p { font-size: 0.9rem; color: var(--muted); }
+
+/* Flow */
+.flow { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; counter-reset: step; }
+.flow > li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 16px; position: relative; padding-bottom: 22px; }
+.flow > li::before {
+  counter-increment: step; content: counter(step);
+  width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--accent-soft); color: var(--accent);
+  font-weight: 600; font-size: 0.9rem; font-variant-numeric: tabular-nums;
+}
+.flow > li::after { content: ""; position: absolute; left: 15px; top: 36px; bottom: 4px; width: 2px; background: var(--line); }
+.flow > li:last-child::after { display: none; }
+.flow .body { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; min-width: 0; }
+.outcomes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 6px; }
+.out-card { border-radius: 8px; padding: 12px 14px; font-size: 0.88rem; display: flex; flex-direction: column; gap: 4px; }
+.out-card b { font-size: 0.95rem; }
+.out-card.ok { background: var(--ok-soft); color: var(--ink); border-left: 3px solid var(--ok); }
+.out-card.warn { background: var(--warn-soft); color: var(--ink); border-left: 3px solid var(--warn); }
+.out-card.bad { background: var(--bad-soft); color: var(--ink); border-left: 3px solid var(--bad); }
+.out-card .range { font-family: var(--font-mono); font-size: 0.8rem; }
+.out-card.ok .range { color: var(--ok); } .out-card.warn .range { color: var(--warn); } .out-card.bad .range { color: var(--bad); }
+
+/* Layers */
+.layers { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.layer { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.layer .tag { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+.layer .eg { font-size: 0.84rem; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 8px; margin-top: 2px; }
+
+/* Specimen (mock screen) */
+.specimen { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.specimen .chrome { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--paper); font-size: 0.8rem; color: var(--muted); flex-wrap: wrap; }
+.specimen .inner { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.field-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 600; }
+.input-mock { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--paper); font-size: 0.95rem; }
+.verdict { display: flex; gap: 16px; align-items: center; padding: 14px 16px; border-radius: 10px; background: var(--bad-soft); flex-wrap: wrap; }
+.verdict .score { font-family: var(--font-display); font-size: 2.2rem; font-weight: 600; color: var(--bad); line-height: 1; font-variant-numeric: tabular-nums; }
+.verdict .txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 220px; }
+.verdict .txt b { color: var(--bad); }
+.matches { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; min-width: 620px; }
+th { text-align: left; font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); }
+td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bar { display: flex; align-items: center; gap: 8px; }
+.bar span.track { width: 64px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; display: inline-block; }
+.bar span.fill { display: block; height: 100%; border-radius: 3px; }
+.fill.bad { background: var(--bad); } .fill.warn { background: var(--warn); } .fill.ok { background: var(--ok); }
+.overall { font-weight: 600; }
+.overall.bad { color: var(--bad); } .overall.warn { color: var(--warn); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { font: inherit; font-size: 0.85rem; padding: 7px 14px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: default; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.sample-note { font-size: 0.78rem; color: var(--muted); }
+
+/* Research ID */
+.rid { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
+.rid .part { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; background: var(--surface); min-width: 0; }
+.rid .part .v { font-family: var(--font-mono); font-size: 1.25rem; color: var(--accent); }
+.rid .part .k { font-size: 0.78rem; color: var(--muted); }
+.rid .dash { align-self: center; font-family: var(--font-mono); font-size: 1.25rem; color: var(--muted); }
+
+/* Fields */
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+.fld { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--surface); font-size: 0.9rem; min-width: 0; }
+.fld .t { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+.fld.q { border-style: dashed; border-color: var(--warn); }
+.fld.q .t { color: var(--warn); }
+.fld .aka { color: var(--muted); font-size: 0.8rem; }
+
+/* Screens */
+.screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+.screen { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--surface); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.screen .for { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--accent); font-weight: 600; }
+.screen p { font-size: 0.88rem; color: var(--muted); }
+
+/* Code-ish template */
+.template { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.template table { min-width: 760px; font-family: var(--font-mono); font-size: 0.8rem; }
+.template th { font-family: var(--font-body); }
+
+/* Timeline */
+.weeks { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.week { border-left: 3px solid var(--accent); padding: 6px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.week.buffer { border-left-color: var(--line); }
+.week .w { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 600; }
+.week p { font-size: 0.9rem; }
+
+/* Questions */
+.qs { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; counter-reset: q; }
+.qs li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.qs li::before { counter-increment: q; content: "Q" counter(q); font-family: var(--font-mono); font-size: 0.85rem; color: var(--warn); padding-top: 2px; }
+.qs .qbody { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.qs .qbody b { font-weight: 600; }
+.qs .qbody span { font-size: 0.88rem; color: var(--muted); }
+.copyrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.copybtn { font: inherit; font-size: 0.85rem; padding: 7px 14px; border-radius: 7px; border: 1px solid var(--accent); background: var(--accent); color: var(--surface); cursor: pointer; }
+.copybtn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+#copyStatus { font-size: 0.85rem; color: var(--muted); }
+textarea#qText { position: absolute; left: -9999px; }
+
+/* Structure tree */
+.tree { display: flex; flex-direction: column; gap: 6px; }
+.node { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 4px 14px; align-items: baseline; margin-left: calc(var(--l) * 28px); padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.node .nk { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; color: var(--accent); }
+.node b { font-weight: 600; }
+.node .nd { grid-column: 2; font-size: 0.86rem; color: var(--muted); }
+.node.dim { background: transparent; border-style: dashed; }
+@media (max-width: 560px) { .node { grid-template-columns: 1fr; margin-left: calc(var(--l) * 12px); } .node .nd { grid-column: 1; } }
+/* Matrix tables */
+.matrix { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.matrix table { min-width: 760px; }
+.matrix td.y { color: var(--ok); font-weight: 600; }
+.matrix td.p { color: var(--ink); }
+.matrix td.n { color: var(--muted); }
+.matrix th:first-child, .matrix td:first-child { position: sticky; left: 0; background: var(--surface); }
+/* Lifecycle */
+.life { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.life .st { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); font-size: 0.86rem; font-weight: 600; }
+.life .st small { display: block; font-weight: 400; color: var(--muted); font-size: 0.78rem; }
+.life .ar { color: var(--muted); }
+.decided { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.decided li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font-size: 0.92rem; }
+.decided li::before { content: "\2713"; color: var(--ok); font-weight: 700; }
+.decided b { font-weight: 600; }
+
+footer { border-top: 1px solid var(--line); padding-top: 20px; font-size: 0.85rem; color: var(--muted); }
+a { color: var(--accent); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<div class="wrap">
+
+  <header class="mast">
+    <span class="eyebrow">Phase 1 · For review by IPMR, KMU</span>
+    <h1>KMU Research Hub: how the first version works</h1>
+    <p class="lede">The first version does one job well: stop students from repeating research that KMU has already done, and keep every thesis in one searchable library.</p>
+    <div class="meta">
+      <span class="pill draft">Draft, needs KMU sign-off</span>
+      <span>November 2026</span>
+      <span>Pilot: IPMR and PIC</span>
+      <span>Build time after sign-off: 4 to 6 weeks</span>
+    </div>
+    <nav class="jump" aria-label="Sections">
+      <a href="#scope">What's included</a>
+      <a href="#structure">KMU and institutes</a>
+      <a href="#users">Who does what</a>
+      <a href="#institutes">Registering an institute</a>
+      <a href="#supervisors">Supervisors</a>
+      <a href="#verify">Student verification</a>
+      <a href="#groups">Group theses</a>
+      <a href="#journey">Student journey</a>
+      <a href="#check">Duplication check</a>
+      <a href="#id">Research ID</a>
+      <a href="#profile">Student profile</a>
+      <a href="#screens">Screens</a>
+      <a href="#archive">Old theses</a>
+      <a href="#plan">Timeline</a>
+      <a href="#decided">Decided</a>
+      <a href="#questions">Questions for KMU</a>
+    </nav>
+  </header>
+
+  <section id="scope">
+    <header>
+      <span class="eyebrow">Scope</span>
+      <h2>What the first version includes</h2>
+      <p class="muted">The full proposal has 10 modules. We build the core first, get it used in the pilot, then add the rest.</p>
+    </header>
+    <div class="scope">
+      <div class="box in">
+        <h3>In this version</h3>
+        <ul>
+          <li>Student registration and login</li>
+          <li>Title submission with keywords and abstract</li>
+          <li>Automatic duplication check with a similarity %</li>
+          <li>Supervisor permission when a title is too similar</li>
+          <li>Unique Research ID for every approved title</li>
+          <li>Student dashboard showing status</li>
+          <li>Searchable research library, open to the public</li>
+          <li>Admin upload of old theses from Excel</li>
+        </ul>
+      </div>
+      <div class="box out">
+        <h3>Later phases</h3>
+        <ul>
+          <li>7-stage journey tracker (synopsis, ethics, defense)</li>
+          <li>Ethics application and approval numbers</li>
+          <li>Plagiarism check (through KMU's Turnitin)</li>
+          <li>WhatsApp notifications (email comes first)</li>
+          <li>AI assistant: title ideas, gap finder, methods</li>
+          <li>Collaboration hub, tools library, certificates</li>
+          <li>Management analytics and HEC reports</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="structure">
+    <header>
+      <span class="eyebrow">Structure</span>
+      <h2>How KMU, its institutes and programs fit together</h2>
+      <p class="muted">Research Hub is one system for the whole university. Each institute runs its own part of it, and everything meets in one shared library.</p>
+    </header>
+    <div class="tree" role="list">
+      <div class="node" style="--l:0" role="listitem"><span class="nk">University</span><b>Khyber Medical University</b><span class="nd">Run by the KMU admin. Sets the rules every institute follows, approves institutes, sees reports for the whole university.</span></div>
+      <div class="node" style="--l:1" role="listitem"><span class="nk">Institute</span><b>IPMR · Constituent · Peshawar</b><span class="nd">Run by its own institute admin. Has its own faculty, students, programs and Research ID code. This is what the student form calls Department, Department status and Department city.</span></div>
+      <div class="node" style="--l:2" role="listitem"><span class="nk">Program</span><b>DPT · Undergraduate</b><span class="nd">Belongs to one institute. Its code goes in the Research ID. Level: undergraduate, MS/MPhil, PhD or diploma.</span></div>
+      <div class="node" style="--l:3" role="listitem"><span class="nk">Batch</span><b>2021 intake</b><span class="nd">The students who started together. Comes from the student list and helps group students.</span></div>
+      <div class="node" style="--l:4" role="listitem"><span class="nk">People</span><b>Students and supervisors</b><span class="nd">A student belongs to one institute, program and batch. A supervisor has a home institute and can co-supervise anywhere in KMU.</span></div>
+      <div class="node" style="--l:1" role="listitem"><span class="nk">Institute</span><b>PIC · Constituent · Peshawar</b><span class="nd">Same structure, its own admin and code.</span></div>
+      <div class="node dim" style="--l:1" role="listitem"><span class="nk">Institute</span><b>Other KMU institutes and affiliated colleges</b><span class="nd">Join after the pilot through institute registration, below.</span></div>
+    </div>
+    <div class="scope">
+      <div class="box in">
+        <h3>Shared across all of KMU</h3>
+        <ul>
+          <li>The duplication check compares every title with research from every institute, so an IPMR student cannot repeat a PIC thesis.</li>
+          <li>One public library, with a filter by institute.</li>
+          <li>One set of rules: similarity limits, group size, Research ID format.</li>
+          <li>University reports for HEC and audits.</li>
+        </ul>
+      </div>
+      <div class="box in">
+        <h3>Kept within each institute</h3>
+        <ul>
+          <li>Its admin sees and manages only its own people and records.</li>
+          <li>Its own programs, faculty list and student list.</li>
+          <li>Its own Research ID code, so IPMR-DPT-2026-045 and PIC-MSCP-2026-045 never clash.</li>
+          <li>A research belongs to the lead student's institute.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="users">
+    <header>
+      <span class="eyebrow">Roles</span>
+      <h2>Who can do what</h2>
+      <p class="muted">Two kinds of admin: one for the whole university, one per institute. Nobody gets more access than their job needs.</p>
+    </header>
+    <div class="matrix">
+      <table>
+        <thead><tr><th>Task</th><th>KMU admin</th><th>Institute admin</th><th>Supervisor</th><th>Co-supervisor</th><th>Student</th><th>Public</th></tr></thead>
+        <tbody>
+          <tr><td>Search and read the library</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+          <tr><td>How the account is made</td><td class="p">Set up by us</td><td class="p">Invited by KMU</td><td class="p">Added by institute</td><td class="p">Added by main supervisor</td><td class="p">Registers, then verified</td><td class="n">No account</td></tr>
+          <tr><td>Submit a research idea</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="y">Yes</td><td class="n">No</td></tr>
+          <tr><td>Accept students, approve titles</td><td class="n">No</td><td class="n">No</td><td class="y">Own students</td><td class="n">No</td><td class="n">No</td><td class="n">No</td></tr>
+          <tr><td>Read and comment on a research</td><td class="p">Read only</td><td class="p">Read only, own institute</td><td class="y">Own students</td><td class="y">That research</td><td class="y">Own research</td><td class="n">No</td></tr>
+          <tr><td>Verify students, load faculty and student lists</td><td class="p">Any institute</td><td class="y">Own institute</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="n">No</td></tr>
+          <tr><td>Import past theses</td><td class="p">Any institute</td><td class="y">Own institute</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="n">No</td></tr>
+          <tr><td>Approve an outside co-supervisor</td><td class="n">No</td><td class="y">Own institute</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="n">No</td></tr>
+          <tr><td>Register and approve institutes</td><td class="y">Yes</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="n">No</td></tr>
+          <tr><td>Set university-wide rules</td><td class="y">Yes</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="n">No</td></tr>
+          <tr><td>See reports</td><td class="y">All institutes</td><td class="y">Own institute</td><td class="p">Own students</td><td class="n">No</td><td class="n">No</td><td class="n">No</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">One person can hold more than one role, for example a supervisor who is also the institute admin. HOD, Director and Ethics Committee roles come in Phase 2.</p>
+  </section>
+
+  <section id="institutes">
+    <header>
+      <span class="eyebrow">Institutes</span>
+      <h2>Registering an institute</h2>
+      <p class="muted">An institute must exist in Research Hub before its students can register. Adding one is controlled by KMU, because an institute admin can verify students and issue Research IDs.</p>
+    </header>
+    <div class="scope">
+      <div class="box in">
+        <h3>Way 1: KMU adds it</h3>
+        <ul>
+          <li>For constituent institutes such as IPMR and PIC.</li>
+          <li>The KMU admin enters the institute and its focal person.</li>
+          <li>The focal person gets an invitation and becomes the institute admin.</li>
+        </ul>
+      </div>
+      <div class="box in">
+        <h3>Way 2: the institute asks to join</h3>
+        <ul>
+          <li>For affiliated colleges and institutes that join later.</li>
+          <li>Its focal person fills in a request form with an authorisation letter signed by the head of the institute.</li>
+          <li>The KMU admin approves it, asks for changes, or declines it with a reason.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="life" aria-label="Institute stages">
+      <span class="st">Requested<small>Way 2 only</small></span><span class="ar">&rarr;</span>
+      <span class="st">Setting up<small>Approved by KMU</small></span><span class="ar">&rarr;</span>
+      <span class="st">Live<small>Students can register</small></span><span class="ar">&rarr;</span>
+      <span class="st">Suspended<small>Read only, library stays public</small></span>
+    </div>
+    <div class="scope">
+      <div class="box in">
+        <h3>What the request asks for</h3>
+        <ul>
+          <li>Institute name, proposed short code (for example IPMR) and city.</li>
+          <li>Status: constituent or affiliated, with the KMU affiliation notification number for affiliated colleges.</li>
+          <li>Head of the institute: name, designation, email.</li>
+          <li>Focal person who will be the institute admin: name, designation, official email, phone.</li>
+          <li>Programs offered, with level.</li>
+          <li>Authorisation letter on the institute's letterhead, as a PDF.</li>
+        </ul>
+      </div>
+      <div class="box in">
+        <h3>Setting up, before going live</h3>
+        <ul>
+          <li>1. Programs and their codes.</li>
+          <li>2. Faculty list: supervisors are added, with sign-in slips or invitation emails.</li>
+          <li>3. Student list from the exam or registrar section, for verification.</li>
+          <li>4. Past theses (recommended, can come later).</li>
+          <li>5. Go live: the institute appears in the student registration form.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="muted">The short code is checked to be unique and cannot change once the first Research ID uses it.</p>
+    <div class="matrix">
+      <table>
+        <thead><tr><th>Rule</th><th>Decided by</th><th>Value now</th></tr></thead>
+        <tbody>
+          <tr><td>Similarity limits</td><td>KMU, for every institute</td><td>Warning at 50%, blocked at 80%</td></tr>
+          <tr><td>Students per thesis</td><td>KMU</td><td>Up to 20</td></tr>
+          <tr><td>Co-supervisors per thesis</td><td>KMU</td><td>One</td></tr>
+          <tr><td>Supervisor places taken by a group</td><td>KMU</td><td>One per thesis</td></tr>
+          <tr><td>Research ID format</td><td>KMU</td><td>INSTITUTE-PROGRAM-YEAR-NUMBER</td></tr>
+          <tr><td>Who can read full thesis PDFs</td><td>KMU</td><td>Signed-in KMU users</td></tr>
+          <tr><td>Programs and codes</td><td>Each institute</td><td>Set during setup</td></tr>
+          <tr><td>Most students one supervisor can take</td><td>Each institute</td><td>Each supervisor picks up to this number</td></tr>
+          <tr><td>Approving outside co-supervisors</td><td>Each institute</td><td>Institute admin, one by one</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="supervisors">
+    <header>
+      <span class="eyebrow">Supervisors</span>
+      <h2>How supervisors join and get their students</h2>
+      <p class="muted">Supervisors can approve titles, so they do not sign up on their own. The admin adds them, and students choose them.</p>
+    </header>
+    <div class="scope">
+      <div class="box in">
+        <h3>Getting an account</h3>
+        <ul>
+          <li>At pilot start the admin uploads the faculty list from Excel: name, email, designation, expertise.</li>
+          <li>The admin chooses how each supervisor gets in: a printed sign-in slip with a one-time password and no email, or an invitation email with a link.</li>
+          <li>Either way the supervisor sets their own password the first time. The one-time password can only do that, so the admin can never act as the supervisor.</li>
+          <li>New faculty are added one at a time from the Users page.</li>
+          <li>Staff who leave are deactivated. Their past approvals stay on record.</li>
+        </ul>
+      </div>
+      <div class="box in">
+        <h3>Getting students</h3>
+        <ul>
+          <li>The student chooses a supervisor when submitting their idea.</li>
+          <li>The supervisor gets an email and a request on their dashboard.</li>
+          <li>Accept: the student joins "My students". Decline: the student sees the reason and chooses again.</li>
+          <li>A student is never linked to a supervisor until the supervisor accepts.</li>
+          <li>Requests left unanswered for 7 days are flagged to the admin.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="muted">Old theses list the supervisor by name. When that supervisor's account is created, the admin can link those records to it, so their profile shows everything they have supervised.</p>
+    <div class="box in">
+      <h3>Co-supervisor</h3>
+      <ul>
+        <li>One per thesis, added by the main supervisor after accepting the student.</li>
+        <li>From any KMU institute, or from outside KMU (a hospital consultant, a statistician) after the institute admin approves.</li>
+        <li>Reads everything and comments. Accepting students and approving titles stay with the main supervisor.</li>
+        <li>Named on the library record and certificates.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="verify">
+    <header>
+      <span class="eyebrow">Students</span>
+      <h2>How students prove they are enrolled</h2>
+      <p class="muted">Students register themselves. The system checks them against the official student list each institute uploads.</p>
+    </header>
+    <ol class="flow">
+      <li><div class="body"><h3>Register</h3><p class="muted">Account details, then academic details. Only live institutes and their programs appear in the lists.</p></div></li>
+      <li><div class="body"><h3>Confirm email</h3><p class="muted">A link proves the email address is real.</p></div></li>
+      <li><div class="body"><h3>Automatic check</h3><p class="muted">If the enrollment and registration numbers match the institute's student list, the student is verified at once.</p></div></li>
+      <li><div class="body"><h3>Manual check when there is no match</h3><p class="muted">The student fixes a typo or sends a photo of their student card. The institute admin compares the entry with the official record and approves, asks for a fix, or rejects.</p></div></li>
+    </ol>
+    <p class="muted">Until verified, a student can search the library and test titles, but cannot send a title to a supervisor or join a group.</p>
+  </section>
+
+  <section id="groups">
+    <header>
+      <span class="eyebrow">Group theses</span>
+      <h2>One thesis, several students</h2>
+      <p class="muted">Confirmed with IPMR: a thesis can be written by a group of students, up to 20.</p>
+    </header>
+    <div class="scope">
+      <div class="box in">
+        <h3>How a group forms</h3>
+        <ul>
+          <li>One student is the lead author and creates the research.</li>
+          <li>The lead adds co-authors by enrollment number, one at a time or by pasting a list.</li>
+          <li>Each co-author accepts or declines the invitation. Invitations expire after 7 days.</li>
+          <li>Every member must be verified and in no other active research.</li>
+          <li>The research goes to the supervisor once every invited student has joined or been removed.</li>
+        </ul>
+      </div>
+      <div class="box in">
+        <h3>How it works after that</h3>
+        <ul>
+          <li>One title, one similarity check, one Research ID, shared by all.</li>
+          <li>The supervisor accepts the whole group. It takes one place.</li>
+          <li>The lead edits the title and abstract. Co-authors comment and upload. Every change shows who made it.</li>
+          <li>The library shows all authors. Citations list the first six, then "et al.", as medical journals do.</li>
+          <li>Every member gets their own certificate.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="muted">Confirmed with Prof. Sajida Mazhar: students from different programs or batches of the same institute may work on one thesis, and the supervisor sees a note when they do. A student from another institute can join only as an exception approved by both institute admins.</p>
+  </section>
+
+  <section id="journey">
+    <header>
+      <span class="eyebrow">How it works</span>
+      <h2>A student's path through the system</h2>
+    </header>
+    <ol class="flow">
+      <li><div class="body">
+        <h3>Register</h3>
+        <p class="muted">The student creates an account with their institute, program, semester, enrollment and registration numbers, mobile number, CNIC and batch.</p>
+      </div></li>
+      <li><div class="body">
+        <h3>Enter the research idea</h3>
+        <p class="muted">Title, 3 to 6 keywords, and a short abstract. The student chooses their supervisor from the faculty list, which sends that supervisor a request.</p>
+      </div></li>
+      <li><div class="body">
+        <h3>The system checks for duplication</h3>
+        <p class="muted">Within a few seconds it compares the idea with every past and current thesis and shows the closest matches with a similarity %.</p>
+        <div class="outcomes">
+          <div class="out-card ok"><span class="range">Below 50%</span><b>Looks original</b>The student can submit.</div>
+          <div class="out-card warn"><span class="range">50% to 79%</span><b>Similar work exists</b>The student sees the matches and can still submit. The supervisor sees the warning.</div>
+          <div class="out-card bad"><span class="range">80% and above</span><b>Blocked</b>Submission needs written permission from the supervisor.</div>
+        </div>
+      </div></li>
+      <li><div class="body">
+        <h3>The supervisor accepts, then reviews</h3>
+        <p class="muted">The supervisor gets an email and sees the request with the student's details, the title and the similarity report. They accept the student, or decline with a reason so the student can choose someone else. After accepting, they approve the title, ask for a revision with a comment, or reject it.</p>
+      </div></li>
+      <li><div class="body">
+        <h3>Research ID is issued</h3>
+        <p class="muted">On approval the title gets a permanent ID such as <span class="mono">IPMR-DPT-2026-045</span> and is reserved, so the next student who tries the same idea gets matched against it.</p>
+      </div></li>
+      <li><div class="body">
+        <h3>It joins the library</h3>
+        <p class="muted">Approved titles appear in the library. When the thesis is finished, the PDF is attached to the same record.</p>
+      </div></li>
+    </ol>
+  </section>
+
+  <section id="check">
+    <header>
+      <span class="eyebrow">The core feature</span>
+      <h2>How the duplication check decides</h2>
+      <p class="muted">Every new title is checked in three ways. The overall similarity is the highest of the three, so a match is never missed because the wording changed.</p>
+    </header>
+    <div class="layers">
+      <div class="layer">
+        <span class="tag">Layer 1</span><h3>Exact match</h3>
+        <p class="muted">Same title after ignoring capitals, punctuation and extra spaces.</p>
+        <p class="eg">"Effect of Kinesio Taping on Knee Pain" = "effect of kinesio taping on knee pain."</p>
+      </div>
+      <div class="layer">
+        <span class="tag">Layer 2</span><h3>Similar wording</h3>
+        <p class="muted">Catches small changes: spelling, word order, "effect" vs "effects".</p>
+        <p class="eg">"Core stability exercises in low back pain" vs "Core stabilization exercise for low back pain."</p>
+      </div>
+      <div class="layer">
+        <span class="tag">Layer 3</span><h3>Same meaning (AI)</h3>
+        <p class="muted">Compares the meaning of title and abstract, so different words describing the same study still match.</p>
+        <p class="eg">"Neck pain in office workers" vs "Cervical discomfort among bank employees using computers."</p>
+      </div>
+    </div>
+
+    <div class="specimen" role="figure" aria-label="Example similarity report">
+      <div class="chrome"><span>Similarity report · example screen</span><span>Student view</span></div>
+      <div class="inner">
+        <div>
+          <div class="field-label">Proposed title</div>
+          <div class="input-mock">Effects of core stabilization exercise on chronic low back pain in nurses of Peshawar hospitals</div>
+        </div>
+        <div class="verdict">
+          <span class="score">91%</span>
+          <div class="txt">
+            <b>Blocked: very similar research already exists</b>
+            <span class="muted">You can still go ahead if your supervisor gives permission, for example when you study a different population or method.</span>
+          </div>
+        </div>
+        <div class="matches">
+          <table>
+            <thead><tr><th>Closest past research</th><th>Year</th><th>Wording</th><th>Meaning</th><th>Overall</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>Effect of core stability exercises on chronic non-specific low back pain among nurses<br><span class="mono muted">IPMR-DPT-2021-012</span></td>
+                <td class="num">2021</td>
+                <td class="num"><span class="bar"><span class="track"><span class="fill warn" style="width:71%"></span></span>71%</span></td>
+                <td class="num"><span class="bar"><span class="track"><span class="fill bad" style="width:91%"></span></span>91%</span></td>
+                <td class="num overall bad">91%</td>
+              </tr>
+              <tr>
+                <td>Prevalence of low back pain among nurses working in tertiary care hospitals of Peshawar<br><span class="mono muted">IPMR-DPT-2019-030</span></td>
+                <td class="num">2019</td>
+                <td class="num"><span class="bar"><span class="track"><span class="fill ok" style="width:48%"></span></span>48%</span></td>
+                <td class="num"><span class="bar"><span class="track"><span class="fill warn" style="width:64%"></span></span>64%</span></td>
+                <td class="num overall warn">64%</td>
+              </tr>
+              <tr>
+                <td>Comparison of McKenzie and core stability exercises in chronic low back pain<br><span class="mono muted">IPMR-DPT-2023-007</span></td>
+                <td class="num">2023</td>
+                <td class="num"><span class="bar"><span class="track"><span class="fill ok" style="width:39%"></span></span>39%</span></td>
+                <td class="num"><span class="bar"><span class="track"><span class="fill warn" style="width:58%"></span></span>58%</span></td>
+                <td class="num overall warn">58%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="actions">
+          <button class="btn primary" type="button" tabindex="-1">Request supervisor permission</button>
+          <button class="btn" type="button" tabindex="-1">Edit my title</button>
+          <button class="btn" type="button" tabindex="-1">Open the 2021 thesis</button>
+        </div>
+        <p class="sample-note">Example data, made up to show the layout. Not real KMU theses.</p>
+      </div>
+    </div>
+    <p class="muted">The 50% and 80% limits are a starting point. Once real KMU titles are loaded, we test them against known duplicates and adjust them with you before launch.</p>
+  </section>
+
+  <section id="id">
+    <header>
+      <span class="eyebrow">Research ID</span>
+      <h2>One permanent ID per research</h2>
+      <p class="muted">Given when the supervisor approves the title. It never changes and goes on the thesis, the library page and later on certificates.</p>
+    </header>
+    <div class="rid" aria-label="IPMR-DPT-2026-045 broken into parts">
+      <div class="part"><span class="v">IPMR</span><span class="k">Institute</span></div>
+      <span class="dash">-</span>
+      <div class="part"><span class="v">DPT</span><span class="k">Program</span></div>
+      <span class="dash">-</span>
+      <div class="part"><span class="v">2026</span><span class="k">Year of approval</span></div>
+      <span class="dash">-</span>
+      <div class="part"><span class="v">045</span><span class="k">Number in that program and year</span></div>
+    </div>
+  </section>
+
+  <section id="profile">
+    <header>
+      <span class="eyebrow">Registration</span>
+      <h2>What a student fills in</h2>
+      <p class="muted">The fields Prof. Sajida Mazhar asked for, as confirmed with her. Her name for each field is in brackets where the screen uses a clearer label.</p>
+    </header>
+    <div class="fields">
+      <div class="fld"><span>University</span><span class="t">Fixed: KMU</span></div>
+      <div class="fld"><span>Institute <span class="aka">(Department)</span></span><span class="t">List or Other</span></div>
+      <div class="fld"><span>Institute status <span class="aka">(Dept status)</span></span><span class="t">Filled in</span></div>
+      <div class="fld"><span>Institute city <span class="aka">(Dept city)</span></span><span class="t">Filled in</span></div>
+      <div class="fld"><span>Program name</span><span class="t">List or Other</span></div>
+      <div class="fld"><span>Program level</span><span class="t">Filled in</span></div>
+      <div class="fld"><span>Semester</span><span class="t">1 to 10</span></div>
+      <div class="fld"><span>Enrollment number</span><span class="t">Unique</span></div>
+      <div class="fld"><span>Registration number</span><span class="t">Unique</span></div>
+      <div class="fld"><span>Mobile number <span class="aka">(Other 1)</span></span><span class="t">11 digits</span></div>
+      <div class="fld"><span>CNIC or B-Form <span class="aka">(Other 2)</span></span><span class="t">13 digits</span></div>
+      <div class="fld"><span>Batch <span class="aka">(Other 3)</span></span><span class="t">e.g. 2021&ndash;2026</span></div>
+    </div>
+    <p class="muted">Plus full name, email and password. Institute status is Constituent or Affiliated, and comes with the city from the institute's record. Program level comes from the program. The student types only the semester, the two numbers and the three extra details. The CNIC is stored encrypted and only the student's institute admin can see it.</p>
+    <div class="scope" style="margin-top:16px">
+      <div class="box in">
+        <h3>Program not in the list</h3>
+        <ul>
+          <li>The student picks "Other, please specify" and types the program name.</li>
+          <li>The account goes to the institute admin's check list with the reason "Program not in the list".</li>
+          <li>The admin adds the program, or moves the student to the right one. Then the student is verified as usual.</li>
+        </ul>
+      </div>
+      <div class="box in">
+        <h3>Institute not in the list</h3>
+        <ul>
+          <li>The student picks "Other, please specify" and types the institute name and city.</li>
+          <li>The account is made but stays limited: the student can search the library and test titles, not submit.</li>
+          <li>The KMU admin sees which unlisted institutes students are asking for. When that institute joins, its students are matched and emailed.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="screens">
+    <header>
+      <span class="eyebrow">Screens</span>
+      <h2>Pages in the first version</h2>
+      <p class="muted">All pages work on phones as well as computers.</p>
+    </header>
+    <div class="screens">
+      <div class="screen"><span class="for">Everyone</span><h3>Research library</h3><p>Search by title or keyword. Filter by institute, program, year and supervisor.</p></div>
+      <div class="screen"><span class="for">Everyone</span><h3>Research page</h3><p>Title, abstract, keywords, Research ID, year and supervisor. Thesis PDF if KMU allows it.</p></div>
+      <div class="screen"><span class="for">Everyone</span><h3>Register and sign in</h3><p>Student registration with the profile fields above.</p></div>
+      <div class="screen"><span class="for">Student</span><h3>My dashboard</h3><p>My submissions, their status, supervisor comments and Research ID.</p></div>
+      <div class="screen"><span class="for">Student</span><h3>Submit a title</h3><p>Title, keywords and abstract, then the similarity report shown above.</p></div>
+      <div class="screen"><span class="for">Supervisor</span><h3>My students</h3><p>Supervision requests to accept or decline, then titles waiting for review with the similarity report.</p></div>
+      <div class="screen"><span class="for">Institute admin</span><h3>Import old theses</h3><p>Upload an Excel or CSV file, match its columns, preview, then import.</p></div>
+      <div class="screen"><span class="for">Institute admin</span><h3>Setup and programs</h3><p>The setup checklist, programs and codes, the student list for verification.</p></div>
+      <div class="screen"><span class="for">Institute admin</span><h3>Verify students</h3><p>Students who did not match the student list, compared side by side with the official record.</p></div>
+      <div class="screen"><span class="for">KMU admin</span><h3>Institutes</h3><p>Every institute and its stage, requests to review, and university-wide rules.</p></div>
+      <div class="screen"><span class="for">Everyone</span><h3>Register an institute</h3><p>The request form for colleges and institutes that want to join.</p></div>
+      <div class="screen"><span class="for">Institute admin</span><h3>Users</h3><p>Import the faculty list, add supervisors with a sign-in slip or an invitation email, change roles, deactivate accounts.</p></div>
+    </div>
+  </section>
+
+  <section id="archive">
+    <header>
+      <span class="eyebrow">Old theses</span>
+      <h2>Loading the research KMU already has</h2>
+      <p class="muted">The duplication check is only as good as the records behind it. The more past theses we load, the more duplicates it catches. Records can be in any format: we can work from an Excel sheet, a register, or scanned title pages. The easiest starting point is a sheet like this one.</p>
+    </header>
+    <div class="template">
+      <table>
+        <thead><tr><th>title</th><th>year</th><th>institute</th><th>program</th><th>student</th><th>supervisor</th><th>keywords</th><th>abstract</th></tr></thead>
+        <tbody>
+          <tr><td>Effect of core stability exercises on…</td><td>2021</td><td>IPMR</td><td>DPT</td><td>Student name</td><td>Supervisor name</td><td>low back pain; nurses</td><td>Optional</td></tr>
+          <tr><td>Prevalence of low back pain among…</td><td>2019</td><td>IPMR</td><td>DPT</td><td>Student name</td><td>Supervisor name</td><td>prevalence; LBP</td><td>Optional</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">Only title and year are required. Abstracts make the meaning check much stronger. Thesis PDFs can be attached later, one by one or in bulk.</p>
+  </section>
+
+  <section id="plan">
+    <header>
+      <span class="eyebrow">Timeline</span>
+      <h2>From sign-off to pilot</h2>
+    </header>
+    <div class="weeks">
+      <div class="week"><span class="w">Week 1</span><p>Accounts, roles, registration, institute and program lists</p></div>
+      <div class="week"><span class="w">Week 2</span><p>Archive import and the research library</p></div>
+      <div class="week"><span class="w">Week 3</span><p>Title submission, duplication check, Research ID</p></div>
+      <div class="week"><span class="w">Week 4</span><p>Student and supervisor dashboards, go live for the pilot</p></div>
+      <div class="week buffer"><span class="w">Weeks 5–6</span><p>Feedback from IPMR and PIC, fixes, tuning the similarity limits</p></div>
+    </div>
+    <p class="muted">The institute structure adds about one week: institute registration, the KMU admin area and per-institute access. Data stays in our own database. The meaning check runs on our hosting, and titles are never sent to outside AI services such as ChatGPT. Hosting (secure cloud or a KMU server) is still to be decided. The system works on either.</p>
+  </section>
+
+  <section id="decided">
+    <header>
+      <span class="eyebrow">Decided with IPMR</span>
+      <h2>Already agreed</h2>
+    </header>
+    <ul class="decided">
+      <li><span><b>Students choose their supervisor.</b> The supervisor accepts or declines.</span></li>
+      <li><span><b>Supervisors are added by their institute admin,</b> never self-registered. The admin can hand over a sign-in slip with no email, or send an invitation email.</span></li>
+      <li><span><b>A thesis can have up to 20 students.</b></span></li>
+      <li><span><b>One co-supervisor per thesis</b> is allowed.</span></li>
+      <li><span><b>A group thesis takes one supervisor place.</b></span></li>
+      <li><span><b>Institutes must be registered</b> before their students can submit research.</span></li>
+      <li><span><b>"Department" in the student form is the institute,</b> such as IPMR or PIC. Its status is Constituent or Affiliated.</span></li>
+      <li><span><b>The 3 "Other" fields are mobile number, CNIC and batch,</b> and the institute and program lists also have "Other, please specify".</span></li>
+      <li><span><b>A group may mix programs and batches</b> of one institute. A student from another institute only as an exception approved by both institute admins.</span></li>
+    </ul>
+  </section>
+
+  <section id="questions">
+    <header>
+      <span class="eyebrow">Needs your answers</span>
+      <h2>Questions for KMU before we build</h2>
+      <p class="muted">Short answers are enough. Anything left open gets the default shown.</p>
+    </header>
+    <ol class="qs">
+      <li><div class="qbody"><b>Are 50% (warning) and 80% (blocked) the right limits?</b><span>Default: yes, then tuned during the pilot.</span></div></li>
+      <li><div class="qbody"><b>Who can give permission for a blocked title?</b><span>Default: the student's supervisor only.</span></div></li>
+      <li><div class="qbody"><b>Research ID: which program codes, and does the number restart every year?</b><span>Default: codes like DPT, MSPT, MSOT, PhD; numbering restarts each year per program.</span></div></li>
+      <li><div class="qbody"><b>How are the old theses recorded, and roughly how many are there?</b><span>A sample of 20 records in any format is enough for us to build the importer.</span></div></li>
+      <li><div class="qbody"><b>What can the public see in the library?</b><span>Default: title, abstract, year, institute and supervisor. Full PDFs only for logged-in KMU users until consent is settled.</span></div></li>
+      <li><div class="qbody"><b>How do students get accounts?</b><span>Self-registration with any email, only a KMU email address, or accounts created by the admin. Default: self-registration, checked by the admin.</span></div></li>
+      <li><div class="qbody"><b>Which programs are in the pilot at PIC?</b><span>We need the list with codes before Week 1.</span></div></li>
+      <li><div class="qbody"><b>Who are the admins during the pilot?</b><span>One institute admin at IPMR, one at PIC, and the KMU admin (for example the Directorate of Research or ORIC).</span></div></li>
+      <li><div class="qbody"><b>Can we get the faculty list with email addresses?</b><span>Name, email, designation and areas of expertise for IPMR and PIC supervisors.</span></div></li>
+      <li><div class="qbody"><b>Is there a limit on students per supervisor?</b><span>Default: no limit in the pilot. If a limit is set, a supervisor who is full is greyed out in the list.</span></div></li>
+      <li><div class="qbody"><b>Can affiliated colleges ask to join on their own?</b><span>Default: yes, through the request form, approved by the KMU admin.</span></div></li>
+      <li><div class="qbody"><b>Do all supervisors have an official email address?</b><span>It is their sign-in name, even when nothing is sent to it. Default: yes. If some do not, we can use their employee number instead.</span></div></li>
+      <li><div class="qbody"><b>Do institutes need departments under them?</b><span>Default: no. Programs sit directly under the institute; a department level can be added later.</span></div></li>
+    </ol>
+    <div class="copyrow">
+      <button class="copybtn" id="copyBtn" type="button">Copy questions as text</button>
+      <span id="copyStatus" aria-live="polite"></span>
+    </div>
+    <textarea id="qText" aria-hidden="true" tabindex="-1" readonly></textarea>
+  </section>
+
+  <footer>
+    Prepared for review of Phase 1 (MVP) of the KMU Research Hub proposal. Screens shown are examples of layout, and final design may differ.
+  </footer>
+</div>
+
+<script>
+(function () {
+  var btn = document.getElementById("copyBtn");
+  var status = document.getElementById("copyStatus");
+  var area = document.getElementById("qText");
+  function buildText() {
+    var items = document.querySelectorAll(".qs li");
+    var lines = ["KMU Research Hub MVP: questions for KMU", ""];
+    items.forEach(function (li, i) {
+      var q = li.querySelector("b").textContent;
+      var d = li.querySelector("span").textContent;
+      lines.push((i + 1) + ". " + q);
+      lines.push("   " + d);
+      lines.push("   Answer: ");
+      lines.push("");
+    });
+    return lines.join("\n");
+  }
+  function fallback(text) {
+    area.value = text;
+    area.removeAttribute("aria-hidden");
+    area.style.position = "static";
+    area.style.width = "100%";
+    area.style.minHeight = "200px";
+    area.select();
+    status.textContent = "Text selected. Press Ctrl+C to copy.";
+  }
+  btn.addEventListener("click", function () {
+    var text = buildText();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        status.textContent = "Copied. Paste it into WhatsApp or email.";
+      }, function () { fallback(text); });
+    } else {
+      fallback(text);
+    }
+  });
+})();
+</script>

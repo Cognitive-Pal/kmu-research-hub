@@ -1,0 +1,109 @@
+<!-- @dsCard group="Screens" height=940 width=1280 page subtitle="Student on a phone: register, home, similarity report" -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ScreenStudentPhone</title>
+<style>
+  html, body { background: var(--canvas); }
+  #root { width: 1280px; min-height: 940px; }
+  #root > .rh-shell { min-height: inherit; }
+
+  .ph-row { display: flex; justify-content: center; gap: 40px; padding: 40px 40px 48px; }
+  .ph-col { display: flex; flex-direction: column; gap: 14px; }
+  .ph-cap { display: flex; flex-direction: column; gap: 2px; padding-left: 4px; }
+  .ph-cap b { font-size: 14px; font-weight: 600; }
+  .ph-cap span { font-size: 12.5px; color: var(--ink-muted); }
+  .ph { width: 375px; height: 780px; border-radius: 28px; overflow: hidden; background: var(--canvas); border: 1px solid var(--line); box-shadow: 0 0 0 6px var(--surface), 0 0 0 7px var(--line); display: flex; flex-direction: column; }
+  .ph-status { height: 28px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; font-size: 12px; font-weight: 600; background: var(--surface); font-variant-numeric: tabular-nums; }
+  .ph-status i { display: inline-block; width: 22px; height: 10px; border: 1.5px solid var(--ink); border-radius: 3px; position: relative; }
+  .ph-status i::after { content: ""; position: absolute; inset: 1px 5px 1px 1px; background: var(--ink); border-radius: 1px; }
+  .ph-scroll { flex: 1 1 auto; overflow: hidden; display: flex; flex-direction: column; gap: 16px; padding: 16px; }
+  .ph-h { font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.01em; }
+  .ph-sub { font-size: 13.5px; color: var(--ink-muted); line-height: 20px; }
+  .ph-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .ph-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .ph-card__top { display: flex; justify-content: space-between; align-items: center; }
+  .ph-thesis { font-family: var(--font-serif); font-size: 18px; line-height: 25px; font-weight: 500; text-wrap: pretty; }
+  .ph-feed { display: flex; flex-direction: column; }
+  .ph-feed li { display: grid; grid-template-columns: 32px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 19px; }
+  .ph-feed li:first-child { border-top: 0; }
+  .ph-feed time { display: block; font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
+  .ph-ic { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; }
+  .ph-ic .rh-icon { width: 17px; height: 17px; }
+  .ph-ic--ok { background: var(--binding-soft); color: var(--binding); }
+  .ph-ic--id { background: var(--brass-soft); color: var(--brass); }
+  .ph-ic--msg { background: var(--surface-sunken); color: var(--ink-muted); }
+  .ph-greet { display: flex; flex-direction: column; gap: 4px; }
+  .ph-greet .row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-muted); }
+  .ph-matches { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); }
+  .ph-matches .rh-match { padding: 14px; grid-template-columns: minmax(0, 1fr) 52px; column-gap: 10px; }
+  .ph-matches .rh-match__title { font-size: 14.5px; line-height: 20px; }
+  .ph-matches .rh-match__pct { font-size: 17px; line-height: 21px; }
+  .ph-matches .rh-match__layers { display: none; }
+  .ph .rh-meter { padding: 16px; }
+  .ph .rh-meter__fig { font-size: 36px; line-height: 36px; }
+  .ph .rh-meter__expl { font-size: 13px; line-height: 19px; }
+  .ph-sec { display: flex; justify-content: space-between; align-items: baseline; }
+  .ph-sec h3 { font-size: 13px; font-weight: 600; }
+
+</style>
+</head>
+<body>
+<div id="root" class="rh"></div>
+<script>
+  var R = window.ResearchHub, h = React.createElement;
+
+  function Phone(props) {
+    return h("div", { className: "ph-col" },
+      h("div", { className: "ph-cap" }, h("b", null, props.caption), h("span", null, props.note)),
+      h("div", { className: "ph" },
+        h("div", { className: "ph-status" }, h("span", null, "9:41"), h("i", null)),
+        props.top, h("div", { className: "ph-scroll" }, props.children), props.bottom));
+  }
+  ReactDOM.createRoot(document.getElementById("root")).render(
+    h("div", { className: "ph-row" },
+      h(Phone, { caption: "Create account, step 2 of 3", note: "Fields requested by IPMR. Lists come from the admin.",
+        top: h(R.MobileTopBar, { back: true, title: "Create account", right: h("span") }),
+        bottom: h(R.ActionBar, null, h(R.Button, { size: "lg" }, "Back"), h(R.Button, { size: "lg", variant: "primary" }, "Continue")) },
+        h(R.Steps, { items: ["Account", "Academic details", "Verify"], current: 1 }),
+        h("div", null, h("h2", { className: "ph-h" }, "Your academic details"), h("p", { className: "ph-sub" }, "We check these against the IPMR student list to verify you.")),
+        h(R.Field, { label: "University", htmlFor: "u" }, h(R.Select, { id: "u", defaultValue: "Khyber Medical University", options: ["Khyber Medical University"] })),
+        h(R.Field, { label: "Institute", htmlFor: "d", hint: "Institute of Physical Medicine and Rehabilitation" }, h(R.Select, { id: "d", defaultValue: "IPMR", options: [{ value: "IPMR", label: "IPMR" }, { value: "other", label: "Other, please specify" }] })),
+        h("div", { className: "ph-two" },
+          h(R.Field, { label: "Status", htmlFor: "ds" }, h(R.TextInput, { id: "ds", readOnly: true, defaultValue: "Constituent" })),
+          h(R.Field, { label: "City", htmlFor: "dc" }, h(R.TextInput, { id: "dc", readOnly: true, defaultValue: "Peshawar" }))),
+        h(R.Field, { label: "Program", htmlFor: "pr" }, h(R.Select, { id: "pr", defaultValue: "DPT", options: [{ value: "DPT", label: "Doctor of Physical Therapy" }] })),
+        h("div", { className: "ph-two" },
+          h(R.Field, { label: "Level", htmlFor: "lv" }, h(R.TextInput, { id: "lv", readOnly: true, defaultValue: "Undergraduate" })),
+          h(R.Field, { label: "Semester", htmlFor: "se" }, h(R.Select, { id: "se", defaultValue: "9", options: ["7", "8", "9", "10"] }))),
+        h(R.Field, { label: "Enrollment number", htmlFor: "en" }, h(R.TextInput, { id: "en", mono: true, defaultValue: "21-IPMR-0147" }))),
+      h(Phone, { caption: "Home", note: "Title approved, Research ID issued.",
+        top: h(R.MobileTopBar, null), bottom: h(R.BottomNav, { active: "Home" }) },
+        h("div", { className: "ph-greet" }, h("h2", { className: "ph-h" }, "Assalam-o-Alaikum, Ayesha"), h("span", { className: "row" }, "DPT · Semester 9", h(R.StatusBadge, { status: "verified" }))),
+        h("div", { className: "ph-card" },
+          h("div", { className: "ph-card__top" }, h("span", { className: "rh-overline" }, "My research"), h(R.StatusBadge, { status: "approved" })),
+          h("p", { className: "ph-thesis" }, "Effects of core stabilization exercise on chronic low back pain in night-shift nurses of Peshawar"),
+          h(R.ResearchId, { value: "IPMR-DPT-2026-045", size: "lg" }),
+          h(R.JourneyTrack, { steps: [
+            { label: "Idea submitted", meta: "12 Nov", state: "done" },
+            { label: "Supervisor accepted", meta: "Dr. Farah Naz · 14 Nov", state: "done" },
+            { label: "Title approved", meta: "Today, 10:20", state: "done" },
+            { label: "Synopsis approval", meta: "Opens in Phase 2", state: "later" } ] })),
+        h("div", { className: "ph-card", style: { gap: 0, paddingTop: 10, paddingBottom: 6 } },
+          h("ul", { className: "ph-feed" },
+            h("li", null, h("span", { className: "ph-ic ph-ic--id" }, h(R.Icon, { name: "hash" })), h("div", null, "Research ID IPMR-DPT-2026-045 issued", h("time", null, "Today, 10:20"))),
+            h("li", null, h("span", { className: "ph-ic ph-ic--ok" }, h(R.Icon, { name: "check" })), h("div", null, "Dr. Farah Naz approved your title", h("time", null, "Today, 10:19")))))),
+      h(Phone, { caption: "Similarity report", note: "Blocked at 91%: the student asks for permission.",
+        top: h(R.MobileTopBar, { back: true, title: "Similarity report", right: h("span") }),
+        bottom: h(R.ActionBar, null, h(R.Button, { size: "lg" }, "Edit title"), h(R.Button, { size: "lg", variant: "primary" }, "Ask permission")) },
+        h("div", null, h("span", { className: "rh-overline" }, "Your title"), h("p", { className: "ph-thesis", style: { marginTop: 6 } }, "Effect of core stability exercise on chronic low back pain among nurses")),
+        h(R.SimilarityMeter, { score: 91 }),
+        h("div", { className: "ph-sec" }, h("h3", null, "Closest past research"), h("span", { className: "ph-sub" }, "3 of 1,284")),
+        h("div", { className: "ph-matches" },
+          h(R.MatchItem, { title: "Effect of core stability exercises on chronic non-specific low back pain among nurses", id: "IPMR-DPT-2021-012", year: 2021, program: "DPT", wording: 84, meaning: 91 }),
+          h(R.MatchItem, { title: "Prevalence of low back pain among nurses working in tertiary care hospitals of Peshawar", id: "IPMR-DPT-2019-030", year: 2019, program: "DPT", wording: 48, meaning: 64 })))));
+
+</script>
+</body>
+</html>

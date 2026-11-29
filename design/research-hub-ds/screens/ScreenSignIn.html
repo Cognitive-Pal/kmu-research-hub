@@ -1,0 +1,199 @@
+<!-- @dsCard group="Screens" height=1720 width=1280 page subtitle="Sign in and password reset for every role, on computer and phone" -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ScreenSignIn</title>
+<style>
+  html, body { background: var(--canvas); }
+  #root { width: 1280px; min-height: 1720px; }
+  #root > .rh-shell { min-height: inherit; }
+
+  .flow { display: flex; flex-direction: column; gap: 56px; padding: 40px 40px 56px; }
+  .fr { display: flex; flex-direction: column; gap: 14px; }
+  .fr-cap { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; align-items: start; max-width: 860px; }
+  .fr-num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line-strong); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .fr-cap div b { display: block; font-size: 15px; line-height: 22px; font-weight: 600; }
+  .fr-cap div span { display: block; font-size: 13.5px; line-height: 20px; color: var(--ink-muted); }
+  .fr-row { display: flex; gap: 32px; align-items: flex-start; flex-wrap: wrap; }
+
+  .bw { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--canvas); }
+  .bw-bar { height: 36px; display: flex; align-items: center; gap: 16px; padding: 0 14px; background: var(--surface-sunken); border-bottom: 1px solid var(--line); }
+  .bw-dots { display: flex; gap: 6px; }
+  .bw-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: block; }
+  .bw-url { flex: 1; max-width: 420px; height: 22px; border-radius: 4px; background: var(--surface); border: 1px solid var(--line); font-size: 12px; line-height: 20px; color: var(--ink-muted); padding: 0 10px; font-family: var(--font-mono); }
+  .bw-body { position: relative; overflow: hidden; }
+
+  .auth { display: grid; grid-template-columns: 420px minmax(0, 1fr); height: 100%; }
+  .auth-side { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding: 32px 40px; background: var(--surface); border-right: 1px solid var(--line); }
+  .auth-pitch { display: flex; flex-direction: column; gap: 28px; }
+  .auth-quote { font-family: var(--font-serif); font-optical-sizing: auto; font-size: 27px; line-height: 35px; font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
+  .auth-foot { font-size: 12.5px; line-height: 18px; color: var(--ink-muted); }
+  .auth-main { display: flex; justify-content: center; padding: 56px 48px; overflow: hidden; }
+  .auth-card { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 20px; }
+  .auth-card--wide { max-width: 640px; }
+  .auth-h { font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; }
+  .auth-sub { font-size: 14.5px; line-height: 22px; color: var(--ink-muted); margin-top: -12px; }
+  .auth-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 4px; }
+  .auth-small { font-size: 13.5px; color: var(--ink-muted); }
+  .auth-or { display: flex; align-items: center; gap: 12px; font-size: 12.5px; color: var(--ink-muted); }
+  .auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+  .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 20px; }
+  .g3w { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px 20px; }
+  .g3o { display: grid; grid-template-columns: 1.6fr 1.25fr 0.75fr; gap: 16px 20px; }
+  .sect { display: flex; flex-direction: column; gap: 16px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .sect-h { display: flex; justify-content: space-between; align-items: baseline; }
+  .sect-h h3 { font-size: 15px; line-height: 22px; font-weight: 600; }
+  .sect-h span { font-size: 12.5px; color: var(--ink-muted); }
+  .pw { position: relative; }
+  .pw .rh-input { padding-right: 72px; }
+  .pw button { position: absolute; right: 6px; top: 6px; height: 32px; padding: 0 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--binding); font-size: 13px; font-weight: 500; cursor: pointer; }
+  .pw button:hover { background: var(--surface-sunken); }
+  .rules { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--ink-muted); }
+  .rules span { display: inline-flex; align-items: center; gap: 5px; }
+  .rules .rh-icon { width: 14px; height: 14px; stroke-width: 2.2; }
+  .rules .ok { color: var(--binding); }
+  .drop { display: flex; align-items: center; gap: 14px; padding: 18px; border: 1.5px dashed var(--line-strong); border-radius: var(--radius-md); background: var(--surface); }
+  .drop__ic { width: 40px; height: 40px; flex: none; border-radius: var(--radius-sm); display: grid; place-items: center; background: var(--surface-sunken); color: var(--ink-muted); }
+  .drop__ic .rh-icon { width: 20px; height: 20px; }
+  .drop b { display: block; font-size: 14px; font-weight: 600; }
+  .drop span { font-size: 12.5px; color: var(--ink-muted); }
+  .drop .rh-btn { margin-left: auto; }
+  .bigic { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; }
+  .bigic .rh-icon { width: 24px; height: 24px; stroke-width: 2; }
+  .bigic--ok { background: var(--binding-soft); color: var(--binding); }
+  .bigic--wait { background: var(--review-soft); color: var(--review); }
+  .bigic--mail { background: var(--surface-sunken); color: var(--ink); }
+  .mailbox { font-family: var(--font-mono); font-size: 14px; font-weight: 500; color: var(--ink); }
+  .can { display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 20px; }
+  .can li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; }
+  .can .rh-icon { width: 18px; height: 18px; stroke-width: 2; margin-top: 1px; }
+  .can .yes { color: var(--binding); }
+  .can .no { color: var(--ink-muted); }
+  .review { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); }
+  .review__h { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+  .review dl { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 10px 16px; padding: 14px 16px; font-size: 14px; line-height: 20px; margin: 0; }
+  .review dt { color: var(--ink-muted); }
+  .review dd { margin: 0; }
+  .timer { font-variant-numeric: tabular-nums; }
+
+  .ph-col { display: flex; flex-direction: column; gap: 14px; width: 375px; }
+  .ph-cap { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; min-height: 44px; }
+  .ph-cap .fr-num { width: 26px; height: 26px; font-size: 12px; }
+  .ph-cap div b { display: block; font-size: 14px; font-weight: 600; line-height: 20px; }
+  .ph-cap div span { display: block; font-size: 12.5px; color: var(--ink-muted); line-height: 18px; }
+  .ph { width: 375px; height: 780px; border-radius: 28px; overflow: hidden; background: var(--canvas); border: 1px solid var(--line); box-shadow: 0 0 0 6px var(--surface), 0 0 0 7px var(--line); display: flex; flex-direction: column; }
+  .ph-status { height: 28px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; font-size: 12px; font-weight: 600; background: var(--surface); font-variant-numeric: tabular-nums; }
+  .ph-status i { display: inline-block; width: 22px; height: 10px; border: 1.5px solid var(--ink); border-radius: 3px; position: relative; }
+  .ph-status i::after { content: ""; position: absolute; inset: 1px 5px 1px 1px; background: var(--ink); border-radius: 1px; }
+  .ph-scroll { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 16px; padding: 16px; }
+  .ph-h { font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.01em; }
+  .ph-sub { font-size: 13.5px; color: var(--ink-muted); line-height: 20px; margin-top: 4px; }
+  .ph-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .ph-center { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding-top: 24px; }
+  .ph-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .ph .drop { flex-wrap: wrap; }
+  .ph .drop .rh-btn { margin-left: 0; width: 100%; }
+  .ph .review dl { grid-template-columns: 120px minmax(0, 1fr); font-size: 13.5px; }
+  .ph-link { font-size: 13.5px; color: var(--ink-muted); text-align: center; }
+
+</style>
+</head>
+<body>
+<div id="root" class="rh"></div>
+<script>
+  var R = window.ResearchHub, h = React.createElement;
+
+  function Frame(p) {
+    return h("section", { className: "fr" },
+      h("div", { className: "fr-cap" }, h("span", { className: "fr-num" }, p.num), h("div", null, h("b", null, p.title), h("span", null, p.note))),
+      p.children);
+  }
+  function Browser(p) {
+    return h("div", { className: "bw" },
+      h("div", { className: "bw-bar" }, h("span", { className: "bw-dots" }, h("i"), h("i"), h("i")), h("span", { className: "bw-url" }, p.url)),
+      h("div", { className: "bw-body", style: { height: p.height || 720 } }, p.children));
+  }
+  function Phone(p) {
+    return h("div", { className: "ph-col" },
+      h("div", { className: "ph-cap" }, h("span", { className: "fr-num" }, p.num), h("div", null, h("b", null, p.caption), h("span", null, p.note))),
+      h("div", { className: "ph" },
+        h("div", { className: "ph-status" }, h("span", null, "9:41"), h("i", null)),
+        p.top || null, h("div", { className: "ph-scroll" }, p.children), p.bottom || null));
+  }
+  function Auth(p) {
+    return h("div", { className: "auth" },
+      h("aside", { className: "auth-side" },
+        h(R.Wordmark, null),
+        h("div", { className: "auth-pitch" }, h("p", { className: "auth-quote" }, p.pitch), p.side || null),
+        h("p", { className: "auth-foot" }, "Khyber Medical University. Pilot at IPMR and the Peshawar Institute of Cardiology.")),
+      h("main", { className: "auth-main" }, h("div", { className: "auth-card" + (p.wide ? " auth-card--wide" : "") }, p.children)));
+  }
+  function Password(p) {
+    return h("div", { className: "pw" }, h(R.TextInput, { id: p.id, type: "password", defaultValue: p.value || "", placeholder: p.placeholder, autoComplete: p.auto || "new-password" }), h("button", { type: "button" }, "Show"));
+  }
+  function Rules(p) {
+    return h("div", { className: "rules" }, p.items.map(function (r) {
+      return h("span", { key: r[0], className: r[1] ? "ok" : "" }, h(R.Icon, { name: r[1] ? "check" : "info" }), r[0]);
+    }));
+  }
+  function Drop(p) {
+    return h("div", { className: "drop" },
+      h("span", { className: "drop__ic" }, h(R.Icon, { name: "upload" })),
+      h("div", null, h("b", null, p.title), h("span", null, p.note)),
+      h(R.Button, { size: "sm" }, p.action || "Choose file"));
+  }
+  function Can(p) {
+    return h("ul", { className: "can" }, p.items.map(function (it) {
+      return h("li", { key: it[0] }, h(R.Icon, { name: it[1] ? "check" : "lock", className: it[1] ? "yes" : "no" }), h("span", { style: it[1] ? null : { color: "var(--ink-muted)" } }, it[0]));
+    }));
+  }
+  var REG_STEPS = ["Account", "Academic details", "Verify"];
+  function RegSide(cur) {
+    var labels = [["Account", "Name, email and password"], ["Academic details", "University, program and your numbers"], ["Verify", "We match you with the student list"]];
+    return h(R.JourneyTrack, { steps: labels.map(function (l, i) { return { label: l[0], meta: l[1], state: i < cur ? "done" : i === cur ? "current" : "upcoming" }; }) });
+  }
+
+  var pitch = "Every idea checked. Every thesis kept.";
+  ReactDOM.createRoot(document.getElementById("root")).render(
+    h("div", { className: "flow" },
+      h(Frame, { num: 1, title: "Sign in on a computer", note: "One sign-in page for students, supervisors and admins. The account decides where they land." },
+        h(Browser, { url: "/sign-in", height: 640 },
+          h(Auth, { pitch: pitch, side: h("p", { className: "auth-small", style: { maxWidth: "34ch" } }, "1,284 theses from KMU institutes since 2015, searchable by anyone.") },
+            h("div", null, h("h1", { className: "auth-h" }, "Sign in")),
+            h("p", { className: "auth-sub" }, "Use the email you registered or were invited with."),
+            h(R.Field, { label: "Email", htmlFor: "e" }, h(R.TextInput, { id: "e", type: "email", defaultValue: "farah.naz@example.com", autoComplete: "email" })),
+            h("div", { className: "rh-field" },
+              h("div", { className: "rh-field__top" }, h("label", { className: "rh-field__label", htmlFor: "p" }, "Password"), h("a", { href: "#", style: { fontSize: 13, fontWeight: 500 } }, "Forgot password?")),
+              h(Password, { id: "p", value: "password-here", auto: "current-password" })),
+            h(R.Checkbox, { label: "Keep me signed in on this computer" }),
+            h(R.Button, { variant: "primary", size: "lg", block: true }, "Sign in"),
+            h("div", { className: "auth-or" }, "or"),
+            h("p", { className: "auth-small" }, "New student? ", h("a", { href: "#" }, "Create an account"), ". Supervisors and admins get their account from an email invitation."),
+            h(R.Notice, { tone: "info", icon: "library" }, "You can search the library without signing in.")))),
+      h(Frame, { num: 2, title: "On a phone, and when a password is forgotten", note: "Errors say what to do. Reset links expire in 30 minutes and never reveal whether an email is registered." },
+        h("div", { className: "fr-row" },
+          h(Phone, { num: "a", caption: "Sign in, wrong password", note: "The error sits under the field it is about.", top: h(R.MobileTopBar, { right: h("span") }) },
+            h("div", null, h("h2", { className: "ph-h" }, "Sign in"), h("p", { className: "ph-sub" }, "Students, supervisors and admins.")),
+            h(R.Field, { label: "Email", htmlFor: "pe" }, h(R.TextInput, { id: "pe", type: "email", defaultValue: "ayesha.khan@example.com" })),
+            h(R.Field, { label: "Password", htmlFor: "pp", error: "That password is not right. Try again or reset it. 3 tries left before a 15-minute pause." }, h(R.TextInput, { id: "pp", type: "password", defaultValue: "wrongpass", invalid: true })),
+            h(R.Button, { variant: "primary", size: "lg", block: true }, "Sign in"),
+            h(R.Button, { variant: "link" }, "Forgot password?"),
+            h("p", { className: "ph-link" }, "New student? ", h("a", { href: "#" }, "Create an account"))),
+          h(Phone, { num: "b", caption: "Reset password", note: "Just the email.", top: h(R.MobileTopBar, { back: true, title: "Reset password", right: h("span") }) },
+            h("div", null, h("h2", { className: "ph-h" }, "Forgot your password?"), h("p", { className: "ph-sub" }, "Enter your email and we will send you a link to choose a new one.")),
+            h(R.Field, { label: "Email", htmlFor: "re" }, h(R.TextInput, { id: "re", type: "email", defaultValue: "ayesha.khan@example.com" })),
+            h(R.Button, { variant: "primary", size: "lg", block: true }, "Send reset link"),
+            h(R.Button, { variant: "link" }, "Back to sign in")),
+          h(Phone, { num: "c", caption: "Link sent", note: "Same message whether or not the email exists.", top: h(R.MobileTopBar, { back: true, title: "Reset password", right: h("span") }) },
+            h("div", { className: "ph-center" },
+              h("span", { className: "bigic bigic--mail" }, h(R.Icon, { name: "mail" })),
+              h("h2", { className: "ph-h" }, "Check your email"),
+              h("p", { className: "ph-sub", style: { marginTop: -6 } }, "If ayesha.khan@example.com has an account, a reset link is on its way. It works for 30 minutes."),
+              h(R.Button, { size: "lg", variant: "primary", block: true, icon: "external" }, "Open email app"),
+              h(R.Button, { size: "lg", block: true, disabled: true }, h("span", { className: "timer" }, "Resend in 0:58"))))))));
+
+</script>
+</body>
+</html>

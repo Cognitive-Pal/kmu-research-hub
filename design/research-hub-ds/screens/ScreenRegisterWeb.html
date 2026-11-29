@@ -1,0 +1,241 @@
+<!-- @dsCard group="Screens" height=5610 width=1280 page subtitle="Student registration on a computer, every step and both outcomes" -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ScreenRegisterWeb</title>
+<style>
+  html, body { background: var(--canvas); }
+  #root { width: 1280px; min-height: 5610px; }
+  #root > .rh-shell { min-height: inherit; }
+
+  .flow { display: flex; flex-direction: column; gap: 56px; padding: 40px 40px 56px; }
+  .fr { display: flex; flex-direction: column; gap: 14px; }
+  .fr-cap { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; align-items: start; max-width: 860px; }
+  .fr-num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line-strong); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .fr-cap div b { display: block; font-size: 15px; line-height: 22px; font-weight: 600; }
+  .fr-cap div span { display: block; font-size: 13.5px; line-height: 20px; color: var(--ink-muted); }
+  .fr-row { display: flex; gap: 32px; align-items: flex-start; flex-wrap: wrap; }
+
+  .bw { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--canvas); }
+  .bw-bar { height: 36px; display: flex; align-items: center; gap: 16px; padding: 0 14px; background: var(--surface-sunken); border-bottom: 1px solid var(--line); }
+  .bw-dots { display: flex; gap: 6px; }
+  .bw-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: block; }
+  .bw-url { flex: 1; max-width: 420px; height: 22px; border-radius: 4px; background: var(--surface); border: 1px solid var(--line); font-size: 12px; line-height: 20px; color: var(--ink-muted); padding: 0 10px; font-family: var(--font-mono); }
+  .bw-body { position: relative; overflow: hidden; }
+
+  .auth { display: grid; grid-template-columns: 420px minmax(0, 1fr); height: 100%; }
+  .auth-side { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding: 32px 40px; background: var(--surface); border-right: 1px solid var(--line); }
+  .auth-pitch { display: flex; flex-direction: column; gap: 28px; }
+  .auth-quote { font-family: var(--font-serif); font-optical-sizing: auto; font-size: 27px; line-height: 35px; font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
+  .auth-foot { font-size: 12.5px; line-height: 18px; color: var(--ink-muted); }
+  .auth-main { display: flex; justify-content: center; padding: 56px 48px; overflow: hidden; }
+  .auth-card { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 20px; }
+  .auth-card--wide { max-width: 640px; }
+  .auth-h { font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; }
+  .auth-sub { font-size: 14.5px; line-height: 22px; color: var(--ink-muted); margin-top: -12px; }
+  .auth-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 4px; }
+  .auth-small { font-size: 13.5px; color: var(--ink-muted); }
+  .auth-or { display: flex; align-items: center; gap: 12px; font-size: 12.5px; color: var(--ink-muted); }
+  .auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+  .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 20px; }
+  .g3w { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px 20px; }
+  .g3o { display: grid; grid-template-columns: 1.6fr 1.25fr 0.75fr; gap: 16px 20px; }
+  .sect { display: flex; flex-direction: column; gap: 16px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .sect-h { display: flex; justify-content: space-between; align-items: baseline; }
+  .sect-h h3 { font-size: 15px; line-height: 22px; font-weight: 600; }
+  .sect-h span { font-size: 12.5px; color: var(--ink-muted); }
+  .pw { position: relative; }
+  .pw .rh-input { padding-right: 72px; }
+  .pw button { position: absolute; right: 6px; top: 6px; height: 32px; padding: 0 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--binding); font-size: 13px; font-weight: 500; cursor: pointer; }
+  .pw button:hover { background: var(--surface-sunken); }
+  .rules { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--ink-muted); }
+  .rules span { display: inline-flex; align-items: center; gap: 5px; }
+  .rules .rh-icon { width: 14px; height: 14px; stroke-width: 2.2; }
+  .rules .ok { color: var(--binding); }
+  .drop { display: flex; align-items: center; gap: 14px; padding: 18px; border: 1.5px dashed var(--line-strong); border-radius: var(--radius-md); background: var(--surface); }
+  .drop__ic { width: 40px; height: 40px; flex: none; border-radius: var(--radius-sm); display: grid; place-items: center; background: var(--surface-sunken); color: var(--ink-muted); }
+  .drop__ic .rh-icon { width: 20px; height: 20px; }
+  .drop b { display: block; font-size: 14px; font-weight: 600; }
+  .drop span { font-size: 12.5px; color: var(--ink-muted); }
+  .drop .rh-btn { margin-left: auto; }
+  .bigic { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; }
+  .bigic .rh-icon { width: 24px; height: 24px; stroke-width: 2; }
+  .bigic--ok { background: var(--binding-soft); color: var(--binding); }
+  .bigic--wait { background: var(--review-soft); color: var(--review); }
+  .bigic--mail { background: var(--surface-sunken); color: var(--ink); }
+  .mailbox { font-family: var(--font-mono); font-size: 14px; font-weight: 500; color: var(--ink); }
+  .can { display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 20px; }
+  .can li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; }
+  .can .rh-icon { width: 18px; height: 18px; stroke-width: 2; margin-top: 1px; }
+  .can .yes { color: var(--binding); }
+  .can .no { color: var(--ink-muted); }
+  .review { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); }
+  .review__h { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+  .review dl { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 10px 16px; padding: 14px 16px; font-size: 14px; line-height: 20px; margin: 0; }
+  .review dt { color: var(--ink-muted); }
+  .review dd { margin: 0; }
+  .timer { font-variant-numeric: tabular-nums; }
+
+</style>
+</head>
+<body>
+<div id="root" class="rh"></div>
+<script>
+  var R = window.ResearchHub, h = React.createElement;
+
+  function Frame(p) {
+    return h("section", { className: "fr" },
+      h("div", { className: "fr-cap" }, h("span", { className: "fr-num" }, p.num), h("div", null, h("b", null, p.title), h("span", null, p.note))),
+      p.children);
+  }
+  function Browser(p) {
+    return h("div", { className: "bw" },
+      h("div", { className: "bw-bar" }, h("span", { className: "bw-dots" }, h("i"), h("i"), h("i")), h("span", { className: "bw-url" }, p.url)),
+      h("div", { className: "bw-body", style: { height: p.height || 720 } }, p.children));
+  }
+  function Phone(p) {
+    return h("div", { className: "ph-col" },
+      h("div", { className: "ph-cap" }, h("span", { className: "fr-num" }, p.num), h("div", null, h("b", null, p.caption), h("span", null, p.note))),
+      h("div", { className: "ph" },
+        h("div", { className: "ph-status" }, h("span", null, "9:41"), h("i", null)),
+        p.top || null, h("div", { className: "ph-scroll" }, p.children), p.bottom || null));
+  }
+  function Auth(p) {
+    return h("div", { className: "auth" },
+      h("aside", { className: "auth-side" },
+        h(R.Wordmark, null),
+        h("div", { className: "auth-pitch" }, h("p", { className: "auth-quote" }, p.pitch), p.side || null),
+        h("p", { className: "auth-foot" }, "Khyber Medical University. Pilot at IPMR and the Peshawar Institute of Cardiology.")),
+      h("main", { className: "auth-main" }, h("div", { className: "auth-card" + (p.wide ? " auth-card--wide" : "") }, p.children)));
+  }
+  function Password(p) {
+    return h("div", { className: "pw" }, h(R.TextInput, { id: p.id, type: "password", defaultValue: p.value || "", placeholder: p.placeholder, autoComplete: p.auto || "new-password" }), h("button", { type: "button" }, "Show"));
+  }
+  function Rules(p) {
+    return h("div", { className: "rules" }, p.items.map(function (r) {
+      return h("span", { key: r[0], className: r[1] ? "ok" : "" }, h(R.Icon, { name: r[1] ? "check" : "info" }), r[0]);
+    }));
+  }
+  function Drop(p) {
+    return h("div", { className: "drop" },
+      h("span", { className: "drop__ic" }, h(R.Icon, { name: "upload" })),
+      h("div", null, h("b", null, p.title), h("span", null, p.note)),
+      h(R.Button, { size: "sm" }, p.action || "Choose file"));
+  }
+  function Can(p) {
+    return h("ul", { className: "can" }, p.items.map(function (it) {
+      return h("li", { key: it[0] }, h(R.Icon, { name: it[1] ? "check" : "lock", className: it[1] ? "yes" : "no" }), h("span", { style: it[1] ? null : { color: "var(--ink-muted)" } }, it[0]));
+    }));
+  }
+  var REG_STEPS = ["Account", "Academic details", "Verify"];
+  function RegSide(cur) {
+    var labels = [["Account", "Name, email and password"], ["Academic details", "University, program and your numbers"], ["Verify", "We match you with the student list"]];
+    return h(R.JourneyTrack, { steps: labels.map(function (l, i) { return { label: l[0], meta: l[1], state: i < cur ? "done" : i === cur ? "current" : "upcoming" }; }) });
+  }
+
+  var pitch = "Check your research idea against every thesis KMU has on record.";
+  ReactDOM.createRoot(document.getElementById("root")).render(
+    h("div", { className: "flow" },
+      h(Frame, { num: 1, title: "Account", note: "Two columns: the steps on the left tell students how long this takes before they start." },
+        h(Browser, { url: "/register", height: 700 },
+          h(Auth, { pitch: pitch, side: RegSide(0) },
+            h("div", null, h("h1", { className: "auth-h" }, "Create your student account")),
+            h("p", { className: "auth-sub" }, "Supervisors and admins get an invitation by email instead."),
+            h(R.Field, { label: "Full name", htmlFor: "n", hint: "As it appears on your student card." }, h(R.TextInput, { id: "n", defaultValue: "Ayesha Khan" })),
+            h(R.Field, { label: "Email", htmlFor: "e", hint: "We send a link to confirm it." }, h(R.TextInput, { id: "e", type: "email", defaultValue: "ayesha.khan@example.com" })),
+            h(R.Field, { label: "Password", htmlFor: "p" }, h(Password, { id: "p", value: "hamstring-season-41" })),
+            h(Rules, { items: [["8 or more characters", true], ["Not your email or name", true]] }),
+            h("div", { className: "auth-actions" }, h("span", { className: "auth-small" }, "Already registered? ", h("a", { href: "#" }, "Sign in")), h(R.Button, { variant: "primary", iconRight: "arrow-right" }, "Continue"))))),
+      h(Frame, { num: 2, title: "Confirm email", note: "The page waits for the click and moves on by itself when the link is opened on this computer." },
+        h(Browser, { url: "/register/check-email", height: 600 },
+          h(Auth, { pitch: pitch, side: RegSide(0) },
+            h("span", { className: "bigic bigic--mail" }, h(R.Icon, { name: "mail" })),
+            h("div", null, h("h1", { className: "auth-h" }, "Check your email")),
+            h("p", { className: "auth-sub" }, "We sent a confirmation link to ", h("span", { className: "mailbox" }, "ayesha.khan@example.com"), ". Open it to continue. The link works for 24 hours."),
+            h("div", { style: { display: "flex", gap: 8 } }, h(R.Button, { disabled: true }, h("span", { className: "timer" }, "Resend in 0:42")), h(R.Button, { variant: "quiet" }, "Use a different email")),
+            h(R.Notice, { tone: "info", title: "Not in your inbox?" }, "Check the spam or promotions folder, or ask the IPMR admin.")))),
+      h(Frame, { num: 3, title: "Academic details", note: "All requested fields on one screen at desktop width, in the order printed on the student card." },
+        h(Browser, { url: "/register/academic", height: 900 },
+          h(Auth, { pitch: pitch, side: RegSide(1), wide: true },
+            h("div", null, h("h1", { className: "auth-h" }, "Where do you study?")),
+            h("p", { className: "auth-sub" }, "Choose from the lists so your record matches KMU's. Grey fields fill in by themselves."),
+            h("div", { className: "g2" },
+              h(R.Field, { label: "University", htmlFor: "u" }, h(R.Select, { id: "u", defaultValue: "KMU", options: [{ value: "KMU", label: "Khyber Medical University" }] })),
+              h(R.Field, { label: "Institute", htmlFor: "d", hint: "Institute of Physical Medicine and Rehabilitation" }, h(R.Select, { id: "d", defaultValue: "IPMR", options: [{ value: "IPMR", label: "IPMR" }, { value: "other", label: "Other, please specify" }] })),
+              h(R.Field, { label: "Institute status", htmlFor: "ds" }, h(R.TextInput, { id: "ds", readOnly: true, defaultValue: "Constituent" })),
+              h(R.Field, { label: "Institute city", htmlFor: "dc" }, h(R.TextInput, { id: "dc", readOnly: true, defaultValue: "Peshawar" }))),
+            h("div", { className: "g3w" },
+              h(R.Field, { label: "Program", htmlFor: "pr" }, h(R.Select, { id: "pr", defaultValue: "DPT", options: [{ value: "DPT", label: "Doctor of Physical Therapy" }] })),
+              h(R.Field, { label: "Program level", htmlFor: "lv" }, h(R.TextInput, { id: "lv", readOnly: true, defaultValue: "Undergraduate" })),
+              h(R.Field, { label: "Semester", htmlFor: "se" }, h(R.Select, { id: "se", defaultValue: "9", options: ["7", "8", "9", "10"] }))),
+            h("div", { className: "g2" },
+              h(R.Field, { label: "Enrollment number", htmlFor: "en", hint: "For example 21-IPMR-0147." }, h(R.TextInput, { id: "en", mono: true, defaultValue: "21-IPMR-0147" })),
+              h(R.Field, { label: "Registration number", htmlFor: "rn", hint: "On your KMU registration slip." }, h(R.TextInput, { id: "rn", mono: true, defaultValue: "KMU/2021/04718" }))),
+            h("div", { className: "sect" },
+              h("div", { className: "sect-h" }, h("h3", null, "Contact and ID"), h("span", null, "Your CNIC is stored encrypted. Only the IPMR admin can see it.")),
+              h("div", { className: "g3" },
+                h(R.Field, { label: "Mobile number", htmlFor: "o1" }, h(R.TextInput, { id: "o1", type: "tel", mono: true, defaultValue: "0312-4567890" })),
+                h(R.Field, { label: "CNIC or B-Form number", htmlFor: "o2" }, h(R.TextInput, { id: "o2", mono: true, defaultValue: "17301-4589217-2" })),
+                h(R.Field, { label: "Batch", htmlFor: "o3" }, h(R.Select, { id: "o3", defaultValue: "2021", options: [{ value: "2021", label: "2021 to 2026" }] })))),
+            h("div", { className: "auth-actions" }, h(R.Button, { icon: "arrow-left" }, "Back"), h(R.Button, { variant: "primary", iconRight: "arrow-right" }, "Continue"))))),
+      h(Frame, { num: 4, title: "Institute or program not in the list", note: "“Other, please specify” opens typed fields. An unlisted institute gets a limited account and is reported to the KMU admin; an unlisted program goes to the institute admin." },
+        h(Browser, { url: "/register/academic", height: 790 },
+          h(Auth, { pitch: pitch, side: RegSide(1), wide: true },
+            h("div", null, h("h1", { className: "auth-h" }, "Where do you study?")),
+            h("p", { className: "auth-sub" }, "Your institute is not in the list, so tell us its name. Everything else stays the same."),
+            h("div", { className: "g2" },
+              h(R.Field, { label: "University", htmlFor: "u2" }, h(R.Select, { id: "u2", defaultValue: "KMU", options: [{ value: "KMU", label: "Khyber Medical University" }] })),
+              h(R.Field, { label: "Institute", htmlFor: "d2" }, h(R.Select, { id: "d2", defaultValue: "other", options: [{ value: "IPMR", label: "IPMR" }, { value: "other", label: "Other, please specify" }] })),
+              h(R.Field, { label: "Institute name", htmlFor: "dn2", hint: "The full name, as on your student card." }, h(R.TextInput, { id: "dn2", defaultValue: "Swat College of Rehabilitation Sciences" })),
+              h(R.Field, { label: "City", htmlFor: "dc2" }, h(R.TextInput, { id: "dc2", defaultValue: "Mingora, Swat" }))),
+            h("div", { className: "g3o" },
+              h(R.Field, { label: "Program name", htmlFor: "pr2" }, h(R.TextInput, { id: "pr2", defaultValue: "Doctor of Physical Therapy" })),
+              h(R.Field, { label: "Program level", htmlFor: "lv2" }, h(R.Select, { id: "lv2", defaultValue: "UG", options: [{ value: "UG", label: "Undergraduate" }] })),
+              h(R.Field, { label: "Semester", htmlFor: "se2" }, h(R.Select, { id: "se2", defaultValue: "7", options: ["7", "8", "9", "10"] }))),
+            h(R.Notice, { tone: "review", title: "Your institute has not joined Research Hub yet" }, "You can still create an account, search the library and test titles. We will let KMU know, and email you when your institute joins. Sending a title to a supervisor waits until then."),
+            h("p", { className: "auth-small" }, "Program missing but institute listed? Choose “Other, please specify” under Program instead. Your institute admin adds it or moves you to the right one."),
+            h("div", { className: "auth-actions" }, h(R.Button, { icon: "arrow-left" }, "Back"), h(R.Button, { variant: "primary", iconRight: "arrow-right" }, "Continue"))))),
+      h(Frame, { num: 5, title: "Check and confirm", note: "A plain summary with Edit links. One checkbox, then the account is created and matched." },
+        h(Browser, { url: "/register/confirm", height: 800 },
+          h(Auth, { pitch: pitch, side: RegSide(2), wide: true },
+            h("div", null, h("h1", { className: "auth-h" }, "Check your details")),
+            h("p", { className: "auth-sub" }, "We match these with the IPMR student list as soon as you create the account."),
+            h("div", { className: "review" },
+              h("div", { className: "review__h" }, "Academic details", h(R.Button, { variant: "link", size: "sm" }, "Edit")),
+              h("dl", null,
+                h("dt", null, "University"), h("dd", null, "Khyber Medical University"),
+                h("dt", null, "Institute"), h("dd", null, "IPMR, Peshawar (constituent)"),
+                h("dt", null, "Program"), h("dd", null, "Doctor of Physical Therapy, undergraduate, semester 9"),
+                h("dt", null, "Enrollment number"), h("dd", { className: "rh-mono" }, "21-IPMR-0147"),
+                h("dt", null, "Registration number"), h("dd", { className: "rh-mono" }, "KMU/2021/04718"),
+                h("dt", null, "Batch"), h("dd", null, "2021 to 2026"))),
+            h("div", { className: "review" },
+              h("div", { className: "review__h" }, "Account", h(R.Button, { variant: "link", size: "sm" }, "Edit")),
+              h("dl", null, h("dt", null, "Name"), h("dd", null, "Ayesha Khan"), h("dt", null, "Email"), h("dd", null, "ayesha.khan@example.com"), h("dt", null, "Mobile"), h("dd", { className: "rh-mono" }, "0312-4567890"), h("dt", null, "CNIC"), h("dd", { className: "rh-mono" }, "17301-•••••••-2"))),
+            h("div", { className: "auth-actions" }, h(R.Checkbox, { label: "These details match my student card", defaultChecked: true }), h(R.Button, { variant: "primary" }, "Create account"))))),
+      h(Frame, { num: 6, title: "Outcome A: verified", note: "The numbers matched. The student is told why and what to do first." },
+        h(Browser, { url: "/welcome", height: 560 },
+          h(Auth, { pitch: pitch, side: RegSide(3) },
+            h("span", { className: "bigic bigic--ok" }, h(R.Icon, { name: "shield" })),
+            h("div", null, h("h1", { className: "auth-h" }, "You are verified, Ayesha")),
+            h("p", { className: "auth-sub" }, "Your enrollment number 21-IPMR-0147 matches the IPMR student list."),
+            h(Can, { items: [["Search the library for your topic", true], ["Choose a supervisor", true], ["Submit your research idea", true]] }),
+            h("div", { className: "auth-actions" }, h(R.Button, { variant: "quiet", icon: "library" }, "Browse the library"), h(R.Button, { variant: "primary", iconRight: "arrow-right" }, "Go to home"))))),
+      h(Frame, { num: 7, title: "Outcome B: needs a check", note: "No match. Fixing a typo is one click; otherwise a card photo goes to the admin. The account still works for reading." },
+        h(Browser, { url: "/welcome", height: 700 },
+          h(Auth, { pitch: pitch, side: RegSide(2) },
+            h("span", { className: "bigic bigic--wait" }, h(R.Icon, { name: "clock" })),
+            h("div", null, h("h1", { className: "auth-h" }, "We need to check your details")),
+            h("p", { className: "auth-sub" }, "21-IPMR-0147 is not in the IPMR student list yet. This happens with new admissions or a typing mistake."),
+            h(R.Button, { icon: "edit" }, "Check my numbers again"),
+            h(Drop, { title: "Photo of your student card", note: "JPG, PNG or PDF, up to 5 MB. Only the IPMR admin sees it." }),
+            h("div", { className: "review", style: { padding: 16 } },
+              h("p", { className: "rh-overline", style: { marginBottom: 10 } }, "While you wait"),
+              h(Can, { items: [["Search the research library", true], ["Test a title against past research", true], ["Send a title to a supervisor", false]] })),
+            h("div", { className: "auth-actions" }, h(R.Button, { variant: "quiet" }, "Do this later"), h(R.Button, { variant: "primary" }, "Send for review")))))));
+
+</script>
+</body>
+</html>

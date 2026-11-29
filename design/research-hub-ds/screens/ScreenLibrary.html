@@ -1,0 +1,77 @@
+<!-- @dsCard group="Screens" height=1240 width=1280 page subtitle="Public research library: search, facets, results" -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ScreenLibrary</title>
+<style>
+  html, body { background: var(--canvas); }
+  #root { width: 1280px; min-height: 1240px; }
+  #root > .rh-shell { min-height: inherit; }
+
+  .lib-hero { padding: 40px 40px 32px; display: flex; flex-direction: column; gap: 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
+  .lib-hero h1 { font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -0.015em; }
+  .lib-hero p { color: var(--ink-muted); font-size: 15px; max-width: 64ch; }
+  .lib-hero .rh-search { max-width: 760px; margin-top: 6px; }
+  .lib-hero__hint { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-muted); flex-wrap: wrap; }
+  .lib-hero__hint a { font-weight: 500; }
+  .lib-body { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 56px; padding: 32px 40px 56px; }
+  .lib-side { display: flex; flex-direction: column; }
+  .lib-side__title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .lib-results { display: flex; flex-direction: column; min-width: 0; }
+  .lib-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 14px; }
+  .lib-bar__count { font-size: 15px; }
+  .lib-bar__count b { font-weight: 600; }
+  .lib-sort { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-muted); }
+  .lib-sort .rh-select select { height: 36px; font-size: 13.5px; width: 170px; }
+  .lib-chips { display: flex; gap: 8px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; padding-bottom: 16px; }
+  .lib-list { padding-top: 8px; }
+  .lib-pager { margin-top: 12px; padding-top: 20px; border-top: 1px solid var(--line); }
+
+</style>
+</head>
+<body>
+<div id="root" class="rh"></div>
+<script>
+  var R = window.ResearchHub, h = React.createElement;
+
+  var results = [
+    { title: "Effect of core stability exercises on chronic non-specific low back pain among nurses", student: "Sana Javed", supervisor: "Dr. Farah Naz", abstract: "A randomized controlled trial of 64 female nurses from three tertiary hospitals in Peshawar, comparing an eight-week core stability programme with routine physiotherapy on pain (NPRS) and disability (Oswestry Disability Index).", id: "IPMR-DPT-2021-012", program: "DPT", institute: "IPMR", year: 2021, pdf: true },
+    { title: "Reliability of the Urdu version of the Oswestry Disability Index in patients with chronic low back pain", student: "Hira Shah", supervisor: "Dr. Farah Naz", abstract: "Cross-sectional study translating and culturally adapting the Oswestry Disability Index into Urdu and testing its test-retest reliability in 120 patients attending physiotherapy departments in Peshawar.", id: "IPMR-DPT-2020-018", program: "DPT", institute: "IPMR", year: 2020, pdf: true },
+    { title: "Prevalence of low back pain among nurses working in tertiary care hospitals of Peshawar", student: "Zainab Noor", supervisor: "Dr. Imran Ullah", abstract: "Survey of 310 nurses using the Nordic Musculoskeletal Questionnaire, reporting 12-month prevalence of low back pain and its association with shift length and patient handling.", id: "IPMR-DPT-2019-030", program: "DPT", institute: "IPMR", year: 2019, pdf: true },
+    { title: "Comparison of McKenzie and core stability exercises in chronic low back pain", student: "Bilal Ahmad", supervisor: "Dr. Saima Gul", abstract: "A randomized trial of 50 adults comparing McKenzie extension exercises with core stability training over six weeks, measuring pain, range of motion and disability.", id: "IPMR-MSPT-2023-007", program: "MS Physical Therapy", institute: "IPMR", year: 2023 },
+    { title: "Effect of lumbar stabilization exercises on pain and function in post-partum women with low back pain", student: "Maryam Bibi", supervisor: "Dr. Farah Naz", abstract: "Quasi-experimental study of 40 post-partum women at Lady Reading Hospital comparing lumbar stabilization with advice alone over four weeks.", id: "IPMR-DPT-2024-021", program: "DPT", institute: "IPMR", year: 2024, pdf: true }
+  ];
+  var facets = [
+    { title: "Program", options: [{ label: "Doctor of Physical Therapy", count: 241, checked: true }, { label: "MS Physical Therapy", count: 48 }, { label: "BS Occupational Therapy", count: 14 }, { label: "MS Orthopedic Manual PT", count: 9 }] },
+    { title: "Year", options: [{ label: "2026", count: 18 }, { label: "2025", count: 41 }, { label: "2024", count: 52 }, { label: "2023", count: 47 }, { label: "2022", count: 39 }, { label: "2021", count: 36 }, { label: "2015 to 2020", count: 79 }] },
+    { title: "Supervisor", options: [{ label: "Dr. Farah Naz", count: 64 }, { label: "Dr. Imran Ullah", count: 51 }, { label: "Dr. Saima Gul", count: 38 }, { label: "Dr. Bilal Hussain", count: 27 }, { label: "Dr. Nadia Rehman", count: 22 }, { label: "Dr. Kamran Khattak", count: 19 }] },
+    { title: "Institute", options: [{ label: "IPMR, Peshawar", count: 289 }, { label: "Peshawar Institute of Cardiology", count: 23 }] },
+    { title: "Availability", options: [{ label: "Has thesis PDF", count: 197 }] }
+  ];
+  ReactDOM.createRoot(document.getElementById("root")).render(
+    h("div", null,
+      h(R.PublicHeader, null),
+      h("section", { className: "lib-hero" },
+        h("span", { className: "rh-overline" }, "Research library"),
+        h("h1", null, "Search 1,284 theses from KMU institutes"),
+        h("p", null, "Every approved title and completed thesis at IPMR and PIC since 2015. Check what has already been studied before you choose a topic."),
+        h(R.SearchBar, { value: "low back pain" }),
+        h("div", { className: "lib-hero__hint" }, "Popular:", h("a", { href: "#" }, "stroke rehabilitation"), "·", h("a", { href: "#" }, "knee osteoarthritis"), "·", h("a", { href: "#" }, "neck pain"), "·", h("a", { href: "#" }, "Urdu validation"))),
+      h("div", { className: "lib-body" },
+        h("aside", { className: "lib-side" },
+          h("div", { className: "lib-side__title" }, h("span", { className: "rh-overline" }, "Filter results"), h(R.Button, { variant: "link", size: "sm" }, "Clear all")),
+          facets.map(function (f) { return h(R.FacetGroup, { key: f.title, title: f.title, options: f.options, limit: 5 }); })),
+        h("section", { className: "lib-results" },
+          h("div", { className: "lib-bar" },
+            h("p", { className: "lib-bar__count" }, h("b", { className: "tnum" }, "312"), " results for ", h("b", null, "\u201clow back pain\u201d")),
+            h("label", { className: "lib-sort" }, "Sort by", h(R.Select, { "aria-label": "Sort by", options: ["Most relevant", "Newest first", "Oldest first", "Title A to Z"] }))),
+          h("div", { className: "lib-chips" },
+            h("span", { className: "rh-tag" }, "Doctor of Physical Therapy", h("button", { type: "button", "aria-label": "Remove filter" }, h(R.Icon, { name: "x" }))),
+            h(R.Button, { variant: "link", size: "sm" }, "Clear filters")),
+          h("div", { className: "lib-list" }, results.map(function (r) { return h(R.ResearchCard, Object.assign({ key: r.id, highlight: "low back pain" }, r)); })),
+          h(R.Pagination, { className: "lib-pager", summary: "Showing 1 to 5 of 312", pages: [1, 2, 3, "\u2026", 63], current: 1 })))));
+
+</script>
+</body>
+</html>

@@ -1,0 +1,331 @@
+<!-- @dsCard group="Screens" height=4360 width=1280 page subtitle="Institute admin adds supervisors, with or without an invitation email" -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ScreenSupervisorAdd</title>
+<style>
+  html, body { background: var(--canvas); }
+  #root { width: 1280px; min-height: 4360px; }
+  #root > .rh-shell { min-height: inherit; }
+
+  .flow { display: flex; flex-direction: column; gap: 56px; padding: 40px 40px 56px; }
+  .fr { display: flex; flex-direction: column; gap: 14px; }
+  .fr-cap { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; align-items: start; max-width: 860px; }
+  .fr-num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line-strong); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .fr-cap div b { display: block; font-size: 15px; line-height: 22px; font-weight: 600; }
+  .fr-cap div span { display: block; font-size: 13.5px; line-height: 20px; color: var(--ink-muted); }
+  .fr-row { display: flex; gap: 32px; align-items: flex-start; flex-wrap: wrap; }
+
+  .bw { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--canvas); }
+  .bw-bar { height: 36px; display: flex; align-items: center; gap: 16px; padding: 0 14px; background: var(--surface-sunken); border-bottom: 1px solid var(--line); }
+  .bw-dots { display: flex; gap: 6px; }
+  .bw-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: block; }
+  .bw-url { flex: 1; max-width: 420px; height: 22px; border-radius: 4px; background: var(--surface); border: 1px solid var(--line); font-size: 12px; line-height: 20px; color: var(--ink-muted); padding: 0 10px; font-family: var(--font-mono); }
+  .bw-body { position: relative; overflow: hidden; }
+
+  .auth { display: grid; grid-template-columns: 420px minmax(0, 1fr); height: 100%; }
+  .auth-side { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding: 32px 40px; background: var(--surface); border-right: 1px solid var(--line); }
+  .auth-pitch { display: flex; flex-direction: column; gap: 28px; }
+  .auth-quote { font-family: var(--font-serif); font-optical-sizing: auto; font-size: 27px; line-height: 35px; font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
+  .auth-foot { font-size: 12.5px; line-height: 18px; color: var(--ink-muted); }
+  .auth-main { display: flex; justify-content: center; padding: 56px 48px; overflow: hidden; }
+  .auth-card { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 20px; }
+  .auth-card--wide { max-width: 640px; }
+  .auth-h { font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; }
+  .auth-sub { font-size: 14.5px; line-height: 22px; color: var(--ink-muted); margin-top: -12px; }
+  .auth-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 4px; }
+  .auth-small { font-size: 13.5px; color: var(--ink-muted); }
+  .auth-or { display: flex; align-items: center; gap: 12px; font-size: 12.5px; color: var(--ink-muted); }
+  .auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+  .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 20px; }
+  .g3w { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px 20px; }
+  .g3o { display: grid; grid-template-columns: 1.6fr 1.25fr 0.75fr; gap: 16px 20px; }
+  .sect { display: flex; flex-direction: column; gap: 16px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .sect-h { display: flex; justify-content: space-between; align-items: baseline; }
+  .sect-h h3 { font-size: 15px; line-height: 22px; font-weight: 600; }
+  .sect-h span { font-size: 12.5px; color: var(--ink-muted); }
+  .pw { position: relative; }
+  .pw .rh-input { padding-right: 72px; }
+  .pw button { position: absolute; right: 6px; top: 6px; height: 32px; padding: 0 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--binding); font-size: 13px; font-weight: 500; cursor: pointer; }
+  .pw button:hover { background: var(--surface-sunken); }
+  .rules { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--ink-muted); }
+  .rules span { display: inline-flex; align-items: center; gap: 5px; }
+  .rules .rh-icon { width: 14px; height: 14px; stroke-width: 2.2; }
+  .rules .ok { color: var(--binding); }
+  .drop { display: flex; align-items: center; gap: 14px; padding: 18px; border: 1.5px dashed var(--line-strong); border-radius: var(--radius-md); background: var(--surface); }
+  .drop__ic { width: 40px; height: 40px; flex: none; border-radius: var(--radius-sm); display: grid; place-items: center; background: var(--surface-sunken); color: var(--ink-muted); }
+  .drop__ic .rh-icon { width: 20px; height: 20px; }
+  .drop b { display: block; font-size: 14px; font-weight: 600; }
+  .drop span { font-size: 12.5px; color: var(--ink-muted); }
+  .drop .rh-btn { margin-left: auto; }
+  .bigic { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; }
+  .bigic .rh-icon { width: 24px; height: 24px; stroke-width: 2; }
+  .bigic--ok { background: var(--binding-soft); color: var(--binding); }
+  .bigic--wait { background: var(--review-soft); color: var(--review); }
+  .bigic--mail { background: var(--surface-sunken); color: var(--ink); }
+  .mailbox { font-family: var(--font-mono); font-size: 14px; font-weight: 500; color: var(--ink); }
+  .can { display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 20px; }
+  .can li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; }
+  .can .rh-icon { width: 18px; height: 18px; stroke-width: 2; margin-top: 1px; }
+  .can .yes { color: var(--binding); }
+  .can .no { color: var(--ink-muted); }
+  .review { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); }
+  .review__h { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+  .review dl { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 10px 16px; padding: 14px 16px; font-size: 14px; line-height: 20px; margin: 0; }
+  .review dt { color: var(--ink-muted); }
+  .review dd { margin: 0; }
+  .timer { font-variant-numeric: tabular-nums; }
+
+  .ph-col { display: flex; flex-direction: column; gap: 14px; width: 375px; }
+  .ph-cap { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; min-height: 44px; }
+  .ph-cap .fr-num { width: 26px; height: 26px; font-size: 12px; }
+  .ph-cap div b { display: block; font-size: 14px; font-weight: 600; line-height: 20px; }
+  .ph-cap div span { display: block; font-size: 12.5px; color: var(--ink-muted); line-height: 18px; }
+  .ph { width: 375px; height: 780px; border-radius: 28px; overflow: hidden; background: var(--canvas); border: 1px solid var(--line); box-shadow: 0 0 0 6px var(--surface), 0 0 0 7px var(--line); display: flex; flex-direction: column; }
+  .ph-status { height: 28px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; font-size: 12px; font-weight: 600; background: var(--surface); font-variant-numeric: tabular-nums; }
+  .ph-status i { display: inline-block; width: 22px; height: 10px; border: 1.5px solid var(--ink); border-radius: 3px; position: relative; }
+  .ph-status i::after { content: ""; position: absolute; inset: 1px 5px 1px 1px; background: var(--ink); border-radius: 1px; }
+  .ph-scroll { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 16px; padding: 16px; }
+  .ph-h { font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.01em; }
+  .ph-sub { font-size: 13.5px; color: var(--ink-muted); line-height: 20px; margin-top: 4px; }
+  .ph-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .ph-center { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding-top: 24px; }
+  .ph-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .ph .drop { flex-wrap: wrap; }
+  .ph .drop .rh-btn { margin-left: 0; width: 100%; }
+  .ph .review dl { grid-template-columns: 120px minmax(0, 1fr); font-size: 13.5px; }
+  .ph-link { font-size: 13.5px; color: var(--ink-muted); text-align: center; }
+
+  .bw-body > .rh-shell { height: 100%; min-height: 0; }
+  .bw-body .rh-content { padding-top: 28px; }
+  .overlay { position: absolute; inset: 0; display: grid; place-items: center; background: var(--scrim); }
+  .overlay .rh-dialog-scrim { background: transparent; padding: 0; width: 100%; }
+  .overlay .rh-dialog { max-width: 560px; }
+  .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .choice label { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); cursor: pointer; background: var(--surface); }
+  .choice label[data-on="true"] { border-color: var(--binding); box-shadow: 0 0 0 1px var(--binding); background: var(--binding-soft); }
+  .choice b { display: block; font-size: 14px; font-weight: 600; line-height: 20px; }
+  .choice span { display: block; font-size: 12.5px; line-height: 18px; color: var(--ink-muted); }
+  .radio { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line-strong); margin-top: 1px; display: grid; place-items: center; background: var(--surface); }
+  .choice label[data-on="true"] .radio { border-color: var(--binding); }
+  .choice label .radio { display: grid; }
+  .choice label[data-on="true"] .radio::after { content: ""; display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--binding); }
+  .pick { border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; }
+  .pick li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--line); }
+  .pick li:first-child { border-top: 0; }
+  .pick li[data-on="true"] { background: var(--binding-soft); }
+  .pick .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; padding-left: 42px; }
+  .pick .ok { color: var(--binding); }
+  .pick .ok .rh-icon { width: 20px; height: 20px; stroke-width: 2.2; }
+  .muted-s { font-size: 12.5px; color: var(--ink-muted); }
+  .two-col { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+  .stack { display: flex; flex-direction: column; gap: 16px; }
+  .sumtitle { font-family: var(--font-serif); font-size: 21px; line-height: 28px; font-weight: 500; text-wrap: pretty; }
+  .thread { display: flex; flex-direction: column; }
+  .thread li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .thread li:first-child { border-top: 0; padding-top: 0; }
+  .thread .who { font-size: 13.5px; font-weight: 600; }
+  .thread .who span { font-weight: 400; color: var(--ink-muted); font-size: 12.5px; margin-left: 6px; }
+  .thread p { font-size: 14px; line-height: 21px; margin-top: 2px; }
+  .reply { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .reply .rh-textarea { min-height: 76px; }
+  .reply div { display: flex; justify-content: space-between; align-items: center; }
+  .mini-list { display: flex; flex-direction: column; gap: 10px; }
+  .mini-list .rh-req { padding: 14px; gap: 8px; }
+  .mini-list .rh-req__title { font-size: 15.5px; line-height: 21px; }
+  .addrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+  .found { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+  .rec-mini { padding: 32px 40px; display: flex; flex-direction: column; gap: 14px; }
+  .rec-mini h1 { font-family: var(--font-serif); font-size: 30px; line-height: 37px; font-weight: 600; letter-spacing: -0.01em; max-width: 30ch; text-wrap: balance; }
+  .rec-mini .people { font-size: 15px; line-height: 23px; }
+  .rec-mini .people span { color: var(--ink-muted); }
+  .rec-mini .row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .cite { font-size: 13px; line-height: 20px; color: var(--ink-muted); padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); max-width: 720px; }
+  .cite b { color: var(--ink); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; display: block; margin-bottom: 4px; }
+
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+  .acc-tools { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+  .acc-tools .rh-search { width: 280px; }
+  .acc-t td { vertical-align: middle; }
+  .acc-t .how { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-muted); white-space: nowrap; }
+  .acc-t .how .rh-icon { width: 15px; height: 15px; }
+  .acc-t .sub { display: block; font-size: 12px; color: var(--ink-muted); margin-top: 3px; white-space: nowrap; }
+  .acc-t .wait { font-variant-numeric: tabular-nums; font-size: 13.5px; }
+  .acc-t .wait--late { color: var(--review); font-weight: 600; }
+  .acc-t .act { text-align: right; white-space: nowrap; }
+  .acc-note { margin-bottom: 16px; }
+  .choice--stack { grid-template-columns: 1fr; }
+  .muted-s b { color: var(--ink); font-weight: 600; }
+  .done-h { display: flex; align-items: center; gap: 10px; }
+  .done-h .rh-icon { width: 22px; height: 22px; color: var(--binding); stroke-width: 2; }
+  .done-h b { font-size: 15px; font-weight: 600; }
+  .slip { border: 1.5px dashed var(--line-strong); border-radius: var(--radius-md); padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; background: var(--surface); }
+  .slip__top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .slip__top > span { font-size: 12px; color: var(--ink-muted); text-align: right; line-height: 17px; }
+  .slip dl { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 10px 16px; margin: 0; font-size: 14px; line-height: 20px; align-items: baseline; }
+  .slip dt { color: var(--ink-muted); }
+  .slip dd { margin: 0; min-width: 0; }
+  .slip .otp { font-family: var(--font-mono); font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: 0.06em; }
+  .slip__foot { font-size: 12.5px; line-height: 18px; color: var(--ink-muted); padding-top: 12px; border-top: 1px solid var(--line); }
+  .sheet { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--line); background: var(--surface); width: 210px; aspect-ratio: 1 / 1.414; padding: 10px; }
+  .sheet i { border: 1px dashed var(--line-strong); margin: -0.5px; display: flex; flex-direction: column; gap: 5px; padding: 10px; }
+  .sheet i::before, .sheet i::after { content: ""; height: 5px; border-radius: 2px; background: var(--line); }
+  .sheet i::before { width: 70%; background: var(--line-strong); }
+  .sheet i::after { width: 45%; }
+  .bulk { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 28px; align-items: start; }
+  .bulk-sum { display: flex; flex-direction: column; gap: 4px; }
+  .bulk-sum b { font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .bulk-sum span { font-size: 13px; color: var(--ink-muted); }
+  .bulk .rh-dialog { max-width: none; }
+  .overlay--wide .rh-dialog { max-width: 760px; }
+
+</style>
+</head>
+<body>
+<div id="root" class="rh"></div>
+<script>
+  var R = window.ResearchHub, h = React.createElement;
+
+  function Frame(p) {
+    return h("section", { className: "fr" },
+      h("div", { className: "fr-cap" }, h("span", { className: "fr-num" }, p.num), h("div", null, h("b", null, p.title), h("span", null, p.note))),
+      p.children);
+  }
+  function Browser(p) {
+    return h("div", { className: "bw" },
+      h("div", { className: "bw-bar" }, h("span", { className: "bw-dots" }, h("i"), h("i"), h("i")), h("span", { className: "bw-url" }, p.url)),
+      h("div", { className: "bw-body", style: { height: p.height || 720 } }, p.children));
+  }
+  function Phone(p) {
+    return h("div", { className: "ph-col" },
+      h("div", { className: "ph-cap" }, h("span", { className: "fr-num" }, p.num), h("div", null, h("b", null, p.caption), h("span", null, p.note))),
+      h("div", { className: "ph" },
+        h("div", { className: "ph-status" }, h("span", null, "9:41"), h("i", null)),
+        p.top || null, h("div", { className: "ph-scroll" }, p.children), p.bottom || null));
+  }
+  function Auth(p) {
+    return h("div", { className: "auth" },
+      h("aside", { className: "auth-side" },
+        h(R.Wordmark, null),
+        h("div", { className: "auth-pitch" }, h("p", { className: "auth-quote" }, p.pitch), p.side || null),
+        h("p", { className: "auth-foot" }, "Khyber Medical University. Pilot at IPMR and the Peshawar Institute of Cardiology.")),
+      h("main", { className: "auth-main" }, h("div", { className: "auth-card" + (p.wide ? " auth-card--wide" : "") }, p.children)));
+  }
+  function Password(p) {
+    return h("div", { className: "pw" }, h(R.TextInput, { id: p.id, type: "password", defaultValue: p.value || "", placeholder: p.placeholder, autoComplete: p.auto || "new-password" }), h("button", { type: "button" }, "Show"));
+  }
+  function Rules(p) {
+    return h("div", { className: "rules" }, p.items.map(function (r) {
+      return h("span", { key: r[0], className: r[1] ? "ok" : "" }, h(R.Icon, { name: r[1] ? "check" : "info" }), r[0]);
+    }));
+  }
+  function Drop(p) {
+    return h("div", { className: "drop" },
+      h("span", { className: "drop__ic" }, h(R.Icon, { name: "upload" })),
+      h("div", null, h("b", null, p.title), h("span", null, p.note)),
+      h(R.Button, { size: "sm" }, p.action || "Choose file"));
+  }
+  function Can(p) {
+    return h("ul", { className: "can" }, p.items.map(function (it) {
+      return h("li", { key: it[0] }, h(R.Icon, { name: it[1] ? "check" : "lock", className: it[1] ? "yes" : "no" }), h("span", { style: it[1] ? null : { color: "var(--ink-muted)" } }, it[0]));
+    }));
+  }
+  var REG_STEPS = ["Account", "Academic details", "Verify"];
+  function RegSide(cur) {
+    var labels = [["Account", "Name, email and password"], ["Academic details", "University, program and your numbers"], ["Verify", "We match you with the student list"]];
+    return h(R.JourneyTrack, { steps: labels.map(function (l, i) { return { label: l[0], meta: l[1], state: i < cur ? "done" : i === cur ? "current" : "upcoming" }; }) });
+  }
+  var INST_NAV = [{"items": [{"label": "Setup", "icon": "check-circle"}, {"label": "Verification", "icon": "shield"}, {"label": "Accounts", "icon": "users"}]}, {"label": "Archive", "items": [{"label": "Import theses", "icon": "upload"}, {"label": "Research records", "icon": "library"}]}, {"label": "Settings", "items": [{"label": "Programs", "icon": "cap"}, {"label": "Institute profile", "icon": "building"}]}];
+
+  var ADMIN = { name: "Kashif Mehmood", role: "Admin · IPMR" };
+  function Shell(p) {
+    return h(R.AppShell, { active: "Accounts", crumbs: ["Accounts", "Supervisors"], user: ADMIN, nav: INST_NAV },
+      h("div", { className: "rh-pagehead" },
+        h("div", { className: "rh-pagehead__txt" }, h("h1", null, "Supervisors"), h("p", null, "Everyone students can choose as a supervisor at IPMR.")),
+        h("div", { style: { display: "flex", gap: 8 } }, h(R.Button, { icon: "upload" }, "Import faculty list"), h(R.Button, { variant: "primary", icon: "plus" }, "Add supervisor"))),
+      p.children);
+  }
+  function How(p) { return h("span", { className: "how" }, h(R.Icon, { name: p.slip ? "printer" : "mail" }), p.slip ? "Sign-in slip" : "Invitation email"); }
+  function St(p, sub) { return h("div", null, p, sub ? h("span", { className: "sub" }, sub) : null); }
+  var rows = [
+    { key: 1, who: h(R.Person, { name: "Dr. Farah Naz", sub: "Assistant Professor" }), how: h(How, null), st: St(h(R.StatusBadge, { status: "accepted" }, "Active"), "Last signed in today"), wait: h("span", { className: "wait" }, "1 request"), act: h(R.Button, { size: "sm", variant: "quiet", icon: "more", iconOnly: true }, "More") },
+    { key: 2, who: h(R.Person, { name: "Dr. Asma Qureshi", sub: "Lecturer" }), how: h(How, { slip: true }), st: St(h(R.StatusBadge, { status: "pending" }, "Not signed in yet"), "Slip made 25 Nov"), wait: h("span", { className: "wait wait--late" }, "2 requests · 4 days"), act: h(R.Button, { size: "sm", icon: "key" }, "New slip") },
+    { key: 3, who: h(R.Person, { name: "Dr. Imran Ullah", sub: "Associate Professor" }), how: h(How, { slip: true }), st: St(h(R.StatusBadge, { status: "accepted" }, "Active"), "Last signed in 26 Nov"), wait: h("span", { className: "wait muted" }, "None"), act: h(R.Button, { size: "sm", variant: "quiet", icon: "more", iconOnly: true }, "More") },
+    { key: 4, who: h(R.Person, { name: "Dr. Bilal Hussain", sub: "Assistant Professor" }), how: h(How, null), st: St(h(R.StatusBadge, { status: "awaiting" }, "Invitation sent"), "Sent 27 Nov · expires in 6 days"), wait: h("span", { className: "wait muted" }, "None"), act: h(R.Button, { size: "sm", icon: "mail" }, "Resend") },
+    { key: 5, who: h(R.Person, { name: "Dr. Kamran Khattak", sub: "Professor" }), how: h(How, { slip: true }), st: St(h(R.StatusBadge, { status: "accepted" }, "Active"), "Last signed in 21 Nov"), wait: h("span", { className: "wait" }, "3 requests"), act: h(R.Button, { size: "sm", variant: "quiet", icon: "more", iconOnly: true }, "More") }
+  ];
+  var cols = [{ key: "who", label: "Supervisor" }, { key: "how", label: "Added with", width: 170 }, { key: "st", label: "Account", width: 230 }, { key: "wait", label: "Student requests", width: 170 }, { key: "act", label: "", width: 120 }];
+  function Choice(p) {
+    return h("div", { className: "choice" + (p.stack ? " choice--stack" : "") },
+      h("label", { "data-on": "true" }, h("span", { className: "radio" }), h("div", null, h("b", null, "I will give the sign-in details"), h("span", null, "No email is sent. You get a sign-in slip to print or hand over."))),
+      h("label", null, h("span", { className: "radio" }), h("div", null, h("b", null, "Send an invitation email"), h("span", null, "They set their own password from a link that lasts 7 days."))));
+  }
+  var supSide = function (cur) { return h(R.JourneyTrack, { steps: [
+    { label: "Sign in with your slip", meta: "From the IPMR admin", state: "done" },
+    { label: "Choose your own password", meta: "The slip stops working", state: cur === 1 ? "current" : "done" },
+    { label: "Your profile", meta: "What students see when they choose", state: "upcoming" } ] }); };
+
+  ReactDOM.createRoot(document.getElementById("root")).render(
+    h("div", { className: "flow" },
+      h(Frame, { num: 1, title: "Supervisors list", note: "Each supervisor shows how they were added and whether they have signed in. Requests waiting on someone who has never signed in turn amber, so the admin can follow up." },
+        h(Browser, { url: "/admin/accounts/supervisors", height: 800 },
+          h(Shell, null,
+            h(R.Notice, { className: "acc-note", tone: "review", title: "Dr. Asma Qureshi has 2 student requests but has not signed in yet" }, "Make her a new sign-in slip, or remind her in person. Students see that their request is still waiting."),
+            h("div", { className: "acc-tools" },
+              h(R.Tabs, { active: "s", items: [{ id: "s", label: "Supervisors", count: 24 }, { id: "c", label: "Outside co-supervisors", count: 2 }, { id: "a", label: "Admins", count: 1 }] }),
+              h(R.SearchBar, { size: "md", placeholder: "Search supervisors" })),
+            h(R.DataTable, { className: "acc-t", columns: cols, rows: rows })))),
+      h(Frame, { num: 2, title: "Add one supervisor", note: "The admin picks how the supervisor gets in. Either way the account exists at once and students can choose this supervisor straight away." },
+        h(Browser, { url: "/admin/accounts/supervisors/new", height: 780 },
+          h(Shell, null, h(R.DataTable, { className: "acc-t", columns: cols, rows: rows.slice(0, 3) })),
+          h("div", { className: "overlay" },
+            h(R.Dialog, { title: "Add a supervisor", actions: [h(R.Button, { key: "c" }, "Cancel"), h(R.Button, { key: "a", variant: "primary" }, "Add supervisor")] },
+              h("div", { className: "g2" },
+                h(R.Field, { label: "Full name", htmlFor: "n" }, h(R.TextInput, { id: "n", defaultValue: "Dr. Asma Qureshi" })),
+                h(R.Field, { label: "Designation", htmlFor: "d" }, h(R.Select, { id: "d", defaultValue: "Lecturer", options: ["Lecturer", "Assistant Professor", "Associate Professor", "Professor"] }))),
+              h(R.Field, { label: "Official email", htmlFor: "e", hint: "Her sign-in name. Nothing is sent to it unless you choose an invitation." }, h(R.TextInput, { id: "e", type: "email", defaultValue: "asma.qureshi@example.edu.pk" })),
+              h(R.Field, { label: "Mobile number", htmlFor: "m", optional: true }, h(R.TextInput, { id: "m", type: "tel", mono: true, defaultValue: "0333-9182736" })),
+              h("div", { style: { display: "flex", flexDirection: "column", gap: 8 } }, h("span", { className: "rh-field__label" }, "How will she get access?"), h(Choice, { stack: true })))))),
+      h(Frame, { num: 3, title: "Sign-in slip", note: "Shown once, right after adding. The one-time password can only be used to choose a new password: it cannot accept students or approve titles." },
+        h(Browser, { url: "/admin/accounts/supervisors/new", height: 800 },
+          h(Shell, null, h(R.DataTable, { className: "acc-t", columns: cols, rows: rows.slice(0, 3) })),
+          h("div", { className: "overlay" },
+            h(R.Dialog, { title: "Dr. Asma Qureshi is added", actions: [h(R.Button, { key: "c", icon: "copy" }, "Copy details"), h(R.Button, { key: "p", icon: "printer" }, "Print slip"), h(R.Button, { key: "d", variant: "primary" }, "Done")] },
+              h("div", { className: "done-h" }, h(R.Icon, { name: "check-circle" }), h("b", null, "Students at IPMR can choose her from now on.")),
+              h("div", { className: "slip" },
+                h("div", { className: "slip__top" }, h(R.Wordmark, null), h("span", null, "Sign-in slip", h("br"), "Keep it private")),
+                h("dl", null,
+                  h("dt", null, "Name"), h("dd", null, "Dr. Asma Qureshi, Lecturer, IPMR"),
+                  h("dt", null, "Sign in at"), h("dd", null, "hub.example.edu.pk"),
+                  h("dt", null, "Sign-in name"), h("dd", { className: "rh-mono" }, "asma.qureshi@example.edu.pk"),
+                  h("dt", null, "One-time password"), h("dd", { className: "otp" }, "PINE-7341-RIVER")),
+                h("p", { className: "slip__foot" }, "Works once, until 12 Dec 2026. The first time you sign in you choose your own password, and this one stops working.")),
+              h(R.Notice, { tone: "info", title: "This password is shown only now" }, "If the slip is lost, make a new one from her row. The old password stops working at once."))))),
+      h(Frame, { num: 4, title: "Supervisor's first sign-in", note: "She signs in with the slip and must choose her own password before anything else. Then the usual profile step follows." },
+        h(Browser, { url: "/first-sign-in", height: 640 },
+          h(Auth, { pitch: "Students choose you. You decide who you supervise.", side: supSide(1) },
+            h("div", null, h("h1", { className: "auth-h" }, "Choose your own password")),
+            h("p", { className: "auth-sub" }, "You signed in with the one-time password from the IPMR admin. Choose a password only you know."),
+            h(R.Field, { label: "Sign-in name", htmlFor: "sn" }, h(R.TextInput, { id: "sn", readOnly: true, defaultValue: "asma.qureshi@example.edu.pk" })),
+            h(R.Field, { label: "New password", htmlFor: "np" }, h(Password, { id: "np", value: "shoulder-orchard-58" })),
+            h(Rules, { items: [["8 or more characters", true], ["Not your email or name", true], ["Not the one-time password", true]] }),
+            h("div", { className: "auth-actions" }, h("span"), h(R.Button, { variant: "primary", iconRight: "arrow-right" }, "Save and continue"))))),
+      h(Frame, { num: 5, title: "Many at once, from the faculty list", note: "The last step of the faculty import asks the same question once for everyone. Slips print 4 to an A4 page with cut lines." },
+        h(Browser, { url: "/admin/accounts/import", height: 720 },
+          h(Shell, null, h(R.DataTable, { className: "acc-t", columns: cols, rows: rows.slice(0, 2) })),
+          h("div", { className: "overlay overlay--wide" },
+            h(R.Dialog, { title: "Add 18 supervisors from the faculty list", actions: [h(R.Button, { key: "c" }, "Back"), h(R.Button, { key: "a", variant: "primary", icon: "printer" }, "Add 18 and print slips")] },
+              h("div", { className: "bulk" },
+                h("div", { style: { display: "flex", flexDirection: "column", gap: 16 } },
+                  h("div", { className: "bulk-sum" }, h("b", null, "18"), h("span", null, "new supervisors. 6 already on Research Hub are left as they are.")),
+                  h("div", { style: { display: "flex", flexDirection: "column", gap: 8 } }, h("span", { className: "rh-field__label" }, "How will they get access?"), h(Choice, { stack: true })),
+                  h("p", { className: "muted-s" }, "You can still send an invitation email to any one of them later from their row.")),
+                h("div", { style: { display: "flex", flexDirection: "column", gap: 8, alignItems: "center" } },
+                  h("div", { className: "sheet", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i")),
+                  h("span", { className: "muted-s" }, "Page 1 of 5")))))))));
+
+</script>
+</body>
+</html>

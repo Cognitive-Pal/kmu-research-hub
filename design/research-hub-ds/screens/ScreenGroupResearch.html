@@ -1,0 +1,391 @@
+<!-- @dsCard group="Screens" height=3560 width=1280 page subtitle="One thesis by up to 20 students: team, invitations, checks, supervisor, citation" -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ScreenGroupResearch</title>
+<style>
+  html, body { background: var(--canvas); }
+  #root { width: 1280px; min-height: 3560px; }
+  #root > .rh-shell { min-height: inherit; }
+
+  .flow { display: flex; flex-direction: column; gap: 56px; padding: 40px 40px 56px; }
+  .fr { display: flex; flex-direction: column; gap: 14px; }
+  .fr-cap { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; align-items: start; max-width: 860px; }
+  .fr-num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line-strong); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .fr-cap div b { display: block; font-size: 15px; line-height: 22px; font-weight: 600; }
+  .fr-cap div span { display: block; font-size: 13.5px; line-height: 20px; color: var(--ink-muted); }
+  .fr-row { display: flex; gap: 32px; align-items: flex-start; flex-wrap: wrap; }
+
+  .bw { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--canvas); }
+  .bw-bar { height: 36px; display: flex; align-items: center; gap: 16px; padding: 0 14px; background: var(--surface-sunken); border-bottom: 1px solid var(--line); }
+  .bw-dots { display: flex; gap: 6px; }
+  .bw-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: block; }
+  .bw-url { flex: 1; max-width: 420px; height: 22px; border-radius: 4px; background: var(--surface); border: 1px solid var(--line); font-size: 12px; line-height: 20px; color: var(--ink-muted); padding: 0 10px; font-family: var(--font-mono); }
+  .bw-body { position: relative; overflow: hidden; }
+
+  .auth { display: grid; grid-template-columns: 420px minmax(0, 1fr); height: 100%; }
+  .auth-side { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding: 32px 40px; background: var(--surface); border-right: 1px solid var(--line); }
+  .auth-pitch { display: flex; flex-direction: column; gap: 28px; }
+  .auth-quote { font-family: var(--font-serif); font-optical-sizing: auto; font-size: 27px; line-height: 35px; font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
+  .auth-foot { font-size: 12.5px; line-height: 18px; color: var(--ink-muted); }
+  .auth-main { display: flex; justify-content: center; padding: 56px 48px; overflow: hidden; }
+  .auth-card { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 20px; }
+  .auth-card--wide { max-width: 640px; }
+  .auth-h { font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; }
+  .auth-sub { font-size: 14.5px; line-height: 22px; color: var(--ink-muted); margin-top: -12px; }
+  .auth-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 4px; }
+  .auth-small { font-size: 13.5px; color: var(--ink-muted); }
+  .auth-or { display: flex; align-items: center; gap: 12px; font-size: 12.5px; color: var(--ink-muted); }
+  .auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+  .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 20px; }
+  .g3w { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px 20px; }
+  .g3o { display: grid; grid-template-columns: 1.6fr 1.25fr 0.75fr; gap: 16px 20px; }
+  .sect { display: flex; flex-direction: column; gap: 16px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .sect-h { display: flex; justify-content: space-between; align-items: baseline; }
+  .sect-h h3 { font-size: 15px; line-height: 22px; font-weight: 600; }
+  .sect-h span { font-size: 12.5px; color: var(--ink-muted); }
+  .pw { position: relative; }
+  .pw .rh-input { padding-right: 72px; }
+  .pw button { position: absolute; right: 6px; top: 6px; height: 32px; padding: 0 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--binding); font-size: 13px; font-weight: 500; cursor: pointer; }
+  .pw button:hover { background: var(--surface-sunken); }
+  .rules { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--ink-muted); }
+  .rules span { display: inline-flex; align-items: center; gap: 5px; }
+  .rules .rh-icon { width: 14px; height: 14px; stroke-width: 2.2; }
+  .rules .ok { color: var(--binding); }
+  .drop { display: flex; align-items: center; gap: 14px; padding: 18px; border: 1.5px dashed var(--line-strong); border-radius: var(--radius-md); background: var(--surface); }
+  .drop__ic { width: 40px; height: 40px; flex: none; border-radius: var(--radius-sm); display: grid; place-items: center; background: var(--surface-sunken); color: var(--ink-muted); }
+  .drop__ic .rh-icon { width: 20px; height: 20px; }
+  .drop b { display: block; font-size: 14px; font-weight: 600; }
+  .drop span { font-size: 12.5px; color: var(--ink-muted); }
+  .drop .rh-btn { margin-left: auto; }
+  .bigic { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; }
+  .bigic .rh-icon { width: 24px; height: 24px; stroke-width: 2; }
+  .bigic--ok { background: var(--binding-soft); color: var(--binding); }
+  .bigic--wait { background: var(--review-soft); color: var(--review); }
+  .bigic--mail { background: var(--surface-sunken); color: var(--ink); }
+  .mailbox { font-family: var(--font-mono); font-size: 14px; font-weight: 500; color: var(--ink); }
+  .can { display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 20px; }
+  .can li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; }
+  .can .rh-icon { width: 18px; height: 18px; stroke-width: 2; margin-top: 1px; }
+  .can .yes { color: var(--binding); }
+  .can .no { color: var(--ink-muted); }
+  .review { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); }
+  .review__h { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+  .review dl { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 10px 16px; padding: 14px 16px; font-size: 14px; line-height: 20px; margin: 0; }
+  .review dt { color: var(--ink-muted); }
+  .review dd { margin: 0; }
+  .timer { font-variant-numeric: tabular-nums; }
+
+  .ph-col { display: flex; flex-direction: column; gap: 14px; width: 375px; }
+  .ph-cap { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; min-height: 44px; }
+  .ph-cap .fr-num { width: 26px; height: 26px; font-size: 12px; }
+  .ph-cap div b { display: block; font-size: 14px; font-weight: 600; line-height: 20px; }
+  .ph-cap div span { display: block; font-size: 12.5px; color: var(--ink-muted); line-height: 18px; }
+  .ph { width: 375px; height: 780px; border-radius: 28px; overflow: hidden; background: var(--canvas); border: 1px solid var(--line); box-shadow: 0 0 0 6px var(--surface), 0 0 0 7px var(--line); display: flex; flex-direction: column; }
+  .ph-status { height: 28px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; font-size: 12px; font-weight: 600; background: var(--surface); font-variant-numeric: tabular-nums; }
+  .ph-status i { display: inline-block; width: 22px; height: 10px; border: 1.5px solid var(--ink); border-radius: 3px; position: relative; }
+  .ph-status i::after { content: ""; position: absolute; inset: 1px 5px 1px 1px; background: var(--ink); border-radius: 1px; }
+  .ph-scroll { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 16px; padding: 16px; }
+  .ph-h { font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.01em; }
+  .ph-sub { font-size: 13.5px; color: var(--ink-muted); line-height: 20px; margin-top: 4px; }
+  .ph-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .ph-center { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding-top: 24px; }
+  .ph-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .ph .drop { flex-wrap: wrap; }
+  .ph .drop .rh-btn { margin-left: 0; width: 100%; }
+  .ph .review dl { grid-template-columns: 120px minmax(0, 1fr); font-size: 13.5px; }
+  .ph-link { font-size: 13.5px; color: var(--ink-muted); text-align: center; }
+
+  .bw-body > .rh-shell { height: 100%; min-height: 0; }
+  .bw-body .rh-content { padding-top: 28px; }
+  .overlay { position: absolute; inset: 0; display: grid; place-items: center; background: var(--scrim); }
+  .overlay .rh-dialog-scrim { background: transparent; padding: 0; width: 100%; }
+  .overlay .rh-dialog { max-width: 560px; }
+  .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .choice label { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); cursor: pointer; background: var(--surface); }
+  .choice label[data-on="true"] { border-color: var(--binding); box-shadow: 0 0 0 1px var(--binding); background: var(--binding-soft); }
+  .choice b { display: block; font-size: 14px; font-weight: 600; line-height: 20px; }
+  .choice span { display: block; font-size: 12.5px; line-height: 18px; color: var(--ink-muted); }
+  .radio { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line-strong); margin-top: 1px; display: grid; place-items: center; background: var(--surface); }
+  .choice label[data-on="true"] .radio { border-color: var(--binding); }
+  .choice label .radio { display: grid; }
+  .choice label[data-on="true"] .radio::after { content: ""; display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--binding); }
+  .pick { border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; }
+  .pick li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--line); }
+  .pick li:first-child { border-top: 0; }
+  .pick li[data-on="true"] { background: var(--binding-soft); }
+  .pick .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; padding-left: 42px; }
+  .pick .ok { color: var(--binding); }
+  .pick .ok .rh-icon { width: 20px; height: 20px; stroke-width: 2.2; }
+  .muted-s { font-size: 12.5px; color: var(--ink-muted); }
+  .two-col { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+  .stack { display: flex; flex-direction: column; gap: 16px; }
+  .sumtitle { font-family: var(--font-serif); font-size: 21px; line-height: 28px; font-weight: 500; text-wrap: pretty; }
+  .thread { display: flex; flex-direction: column; }
+  .thread li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .thread li:first-child { border-top: 0; padding-top: 0; }
+  .thread .who { font-size: 13.5px; font-weight: 600; }
+  .thread .who span { font-weight: 400; color: var(--ink-muted); font-size: 12.5px; margin-left: 6px; }
+  .thread p { font-size: 14px; line-height: 21px; margin-top: 2px; }
+  .reply { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .reply .rh-textarea { min-height: 76px; }
+  .reply div { display: flex; justify-content: space-between; align-items: center; }
+  .mini-list { display: flex; flex-direction: column; gap: 10px; }
+  .mini-list .rh-req { padding: 14px; gap: 8px; }
+  .mini-list .rh-req__title { font-size: 15.5px; line-height: 21px; }
+  .addrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+  .found { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+  .rec-mini { padding: 32px 40px; display: flex; flex-direction: column; gap: 14px; }
+  .rec-mini h1 { font-family: var(--font-serif); font-size: 30px; line-height: 37px; font-weight: 600; letter-spacing: -0.01em; max-width: 30ch; text-wrap: balance; }
+  .rec-mini .people { font-size: 15px; line-height: 23px; }
+  .rec-mini .people span { color: var(--ink-muted); }
+  .rec-mini .row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .cite { font-size: 13px; line-height: 20px; color: var(--ink-muted); padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); max-width: 720px; }
+  .cite b { color: var(--ink); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; display: block; margin-bottom: 4px; }
+
+  .pub { height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+  .pub-body { flex: 1; overflow: hidden; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 56px; padding: 40px 56px; }
+  .pub-aside { display: flex; flex-direction: column; gap: 20px; }
+  .pub-aside h1 { font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; }
+  .pub-aside p { font-size: 14px; line-height: 22px; color: var(--ink-muted); }
+  .form { display: flex; flex-direction: column; gap: 0; max-width: 680px; }
+  .fsec { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 24px; padding: 24px 0; border-top: 1px solid var(--line); }
+  .fsec:first-child { border-top: 0; padding-top: 0; }
+  .fsec > header h3 { font-size: 15px; line-height: 22px; font-weight: 600; }
+  .fsec > header p { font-size: 13px; line-height: 19px; color: var(--ink-muted); margin-top: 4px; }
+  .fsec > div { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .file { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+  .file__ic { width: 36px; height: 36px; border-radius: var(--radius-sm); display: grid; place-items: center; background: var(--blocked-soft); color: var(--blocked); font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; }
+  .file b { display: block; font-size: 14px; font-weight: 600; }
+  .file span { font-size: 12.5px; color: var(--ink-muted); }
+  .file .rh-btn { margin-left: auto; }
+  .progs { display: flex; flex-direction: column; gap: 8px; }
+  .progrow { display: grid; grid-template-columns: minmax(0, 1fr) 160px 32px; gap: 8px; align-items: center; }
+  .formfoot { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .formfoot p { font-size: 13px; color: var(--ink-muted); max-width: 46ch; }
+  .ref { font-family: var(--font-mono); font-size: 15px; font-weight: 500; padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--radius-xs); background: var(--surface); }
+  .next li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 21px; }
+  .next li:first-child { border-top: 0; }
+  .next .n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; border: 1.5px solid var(--line-strong); color: var(--ink-muted); }
+  .next .n.on { background: var(--binding); color: var(--on-binding); border-color: var(--binding); }
+  .next b { font-weight: 600; display: block; }
+  .next span { color: var(--ink-muted); font-size: 13px; }
+  .stage { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: var(--radius-xs); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+  .stage .rh-icon { width: 14px; height: 14px; stroke-width: 2; }
+  .stage--live { color: var(--binding); background: var(--binding-soft); }
+  .stage--setup { color: var(--ink); background: var(--surface-sunken); border: 1px solid var(--line); }
+  .stage--req { color: var(--review); background: var(--review-soft); }
+  .stage--susp { color: var(--ink-muted); border: 1px dashed var(--line-strong); }
+  .inst { display: flex; flex-direction: column; gap: 2px; }
+  .inst b { font-weight: 600; font-size: 14px; }
+  .inst span { font-size: 12.5px; color: var(--ink-muted); }
+  .code { font-family: var(--font-mono); font-size: 13px; font-weight: 500; }
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+  .kpi { padding: 16px 20px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+  .kpi:first-child { border-left: 0; }
+  .kpi b { font-size: 24px; line-height: 30px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .kpi span { font-size: 13px; color: var(--ink-muted); }
+  .checks li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 11px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 20px; }
+  .checks li:first-child { border-top: 0; padding-top: 0; }
+  .checks .rh-icon { width: 18px; height: 18px; stroke-width: 2; margin-top: 1px; }
+  .checks .ok { color: var(--binding); }
+  .checks .warn { color: var(--review); }
+  .checks small { display: block; color: var(--ink-muted); font-size: 12.5px; }
+  .dl2 { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 10px 16px; font-size: 14px; line-height: 20px; margin: 0; }
+  .dl2 dt { color: var(--ink-muted); }
+  .dl2 dd { margin: 0; }
+  .setup { display: flex; flex-direction: column; }
+  .step { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 18px 20px; border-top: 1px solid var(--line); }
+  .step:first-child { border-top: 0; }
+  .step__n { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--line-strong); font-size: 13px; font-weight: 600; color: var(--ink-muted); }
+  .step__n .rh-icon { width: 16px; height: 16px; stroke-width: 2.6; }
+  .step[data-state="done"] .step__n { background: var(--binding); border-color: var(--binding); color: var(--on-binding); }
+  .step[data-state="current"] { background: var(--binding-soft); }
+  .step[data-state="current"] .step__n { border-color: var(--binding); color: var(--binding); }
+  .step b { display: block; font-size: 15px; font-weight: 600; line-height: 22px; }
+  .step span { font-size: 13px; color: var(--ink-muted); line-height: 19px; }
+  .step .opt { font-weight: 400; color: var(--ink-muted); font-size: 13px; }
+  .bar2 { height: 6px; border-radius: var(--radius-pill); background: var(--surface-sunken); overflow: hidden; }
+  .bar2 i { display: block; height: 100%; background: var(--binding); border-radius: inherit; }
+  .golive { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 20px; border-top: 1px solid var(--line); }
+  .golive p { font-size: 13px; color: var(--ink-muted); }
+  .rules-t td:nth-child(2) { white-space: nowrap; }
+  .lockline { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-muted); }
+  .lockline .rh-icon { width: 14px; height: 14px; }
+  .teamhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: var(--radius-pill); border: 1px solid var(--line-strong); font-size: 13px; font-weight: 500; background: var(--surface); color: var(--ink); }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+  .chip b { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .more { display: flex; justify-content: center; padding-top: 12px; border-top: 1px solid var(--line); }
+  .paste { font-family: var(--font-mono); font-size: 13.5px; line-height: 22px; min-height: 120px; }
+  .result li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; padding: 8px 0; font-size: 13.5px; line-height: 19px; border-top: 1px solid var(--line); }
+  .result li:first-child { border-top: 0; }
+  .result .rh-icon { width: 16px; height: 16px; stroke-width: 2.2; margin-top: 1px; }
+  .result .ok { color: var(--binding); }
+  .result .bad { color: var(--blocked); }
+  .result .warn { color: var(--review); }
+  .mix { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border: 1px solid var(--line); border-radius: var(--radius-md); }
+  .mix div { padding: 12px 14px; border-left: 1px solid var(--line); }
+  .mix div:first-child { border-left: 0; }
+  .mix b { display: block; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .mix span { font-size: 12.5px; color: var(--ink-muted); }
+
+</style>
+</head>
+<body>
+<div id="root" class="rh"></div>
+<script>
+  var R = window.ResearchHub, h = React.createElement;
+
+  function Frame(p) {
+    return h("section", { className: "fr" },
+      h("div", { className: "fr-cap" }, h("span", { className: "fr-num" }, p.num), h("div", null, h("b", null, p.title), h("span", null, p.note))),
+      p.children);
+  }
+  function Browser(p) {
+    return h("div", { className: "bw" },
+      h("div", { className: "bw-bar" }, h("span", { className: "bw-dots" }, h("i"), h("i"), h("i")), h("span", { className: "bw-url" }, p.url)),
+      h("div", { className: "bw-body", style: { height: p.height || 720 } }, p.children));
+  }
+  function Phone(p) {
+    return h("div", { className: "ph-col" },
+      h("div", { className: "ph-cap" }, h("span", { className: "fr-num" }, p.num), h("div", null, h("b", null, p.caption), h("span", null, p.note))),
+      h("div", { className: "ph" },
+        h("div", { className: "ph-status" }, h("span", null, "9:41"), h("i", null)),
+        p.top || null, h("div", { className: "ph-scroll" }, p.children), p.bottom || null));
+  }
+  function Auth(p) {
+    return h("div", { className: "auth" },
+      h("aside", { className: "auth-side" },
+        h(R.Wordmark, null),
+        h("div", { className: "auth-pitch" }, h("p", { className: "auth-quote" }, p.pitch), p.side || null),
+        h("p", { className: "auth-foot" }, "Khyber Medical University. Pilot at IPMR and the Peshawar Institute of Cardiology.")),
+      h("main", { className: "auth-main" }, h("div", { className: "auth-card" + (p.wide ? " auth-card--wide" : "") }, p.children)));
+  }
+  function Password(p) {
+    return h("div", { className: "pw" }, h(R.TextInput, { id: p.id, type: "password", defaultValue: p.value || "", placeholder: p.placeholder, autoComplete: p.auto || "new-password" }), h("button", { type: "button" }, "Show"));
+  }
+  function Rules(p) {
+    return h("div", { className: "rules" }, p.items.map(function (r) {
+      return h("span", { key: r[0], className: r[1] ? "ok" : "" }, h(R.Icon, { name: r[1] ? "check" : "info" }), r[0]);
+    }));
+  }
+  function Drop(p) {
+    return h("div", { className: "drop" },
+      h("span", { className: "drop__ic" }, h(R.Icon, { name: "upload" })),
+      h("div", null, h("b", null, p.title), h("span", null, p.note)),
+      h(R.Button, { size: "sm" }, p.action || "Choose file"));
+  }
+  function Can(p) {
+    return h("ul", { className: "can" }, p.items.map(function (it) {
+      return h("li", { key: it[0] }, h(R.Icon, { name: it[1] ? "check" : "lock", className: it[1] ? "yes" : "no" }), h("span", { style: it[1] ? null : { color: "var(--ink-muted)" } }, it[0]));
+    }));
+  }
+  var REG_STEPS = ["Account", "Academic details", "Verify"];
+  function RegSide(cur) {
+    var labels = [["Account", "Name, email and password"], ["Academic details", "University, program and your numbers"], ["Verify", "We match you with the student list"]];
+    return h(R.JourneyTrack, { steps: labels.map(function (l, i) { return { label: l[0], meta: l[1], state: i < cur ? "done" : i === cur ? "current" : "upcoming" }; }) });
+  }
+  var KMU_NAV = [{"items": [{"label": "Overview", "icon": "home"}, {"label": "Institutes", "icon": "building", "count": 1}, {"label": "University rules", "icon": "sliders"}]}, {"label": "Explore", "items": [{"label": "Research library", "icon": "library"}]}];
+  var INST_NAV = [{"items": [{"label": "Setup", "icon": "check-circle"}, {"label": "Verification", "icon": "shield"}, {"label": "Accounts", "icon": "users"}]}, {"label": "Archive", "items": [{"label": "Import theses", "icon": "upload"}, {"label": "Research records", "icon": "library"}]}, {"label": "Settings", "items": [{"label": "Programs", "icon": "cap"}, {"label": "Institute profile", "icon": "building"}]}];
+  var STU_NAV = [{"items": [{"label": "Home", "icon": "home"}, {"label": "Submit a title", "icon": "plus"}, {"label": "My research", "icon": "file"}]}, {"label": "Explore", "items": [{"label": "Research library", "icon": "library"}, {"label": "Supervisors", "icon": "users"}]}];
+  var SUP_NAV = [{"items": [{"label": "Requests", "icon": "inbox", "count": 1}, {"label": "Titles to review", "icon": "file"}, {"label": "My students", "icon": "users"}, {"label": "Co-supervised", "icon": "layers"}]}, {"label": "Explore", "items": [{"label": "Research library", "icon": "library"}]}];
+
+  function Stage(p) {
+    var m = { live: ["check", "Live"], setup: ["clock", "Setting up"], req: ["inbox", "Request to review"], susp: ["lock", "Suspended"] }[p.s];
+    return h("span", { className: "stage stage--" + p.s }, h(R.Icon, { name: m[0] }), p.children || m[1]);
+  }
+  function Inst(p) { return h("div", { className: "inst" }, h("b", null, p.name), h("span", null, p.sub)); }
+  function Chk(p) { return h("li", null, h(R.Icon, { name: p.ok ? "check-circle" : "alert", className: p.ok ? "ok" : "warn" }), h("div", null, p.title, p.note ? h("small", null, p.note) : null), p.action || h("span")); }
+
+  var title = "Prevalence of work-related musculoskeletal disorders among dentists in Peshawar";
+  var names18 = ["Ayesha Khan", "Usman Ali", "Sana Javed", "Hamza Yousaf", "Zainab Noor", "Bilal Ahmad", "Maryam Bibi", "Hira Shah", "Iqra Gul", "Fahad Khan", "Noor Fatima", "Saad Afridi", "Laiba Siddiqui", "Owais Raza", "Mahnoor Ali", "Taimur Khan", "Areeba Zia", "Junaid Iqbal"];
+  ReactDOM.createRoot(document.getElementById("root")).render(
+    h("div", { className: "flow" },
+      h(Frame, { num: 1, title: "Lead student manages a team of up to 20", note: "Filter by status, search by name, and add many co-authors at once by pasting enrollment numbers. Each number is checked and the result explained." },
+        h(Browser, { url: "/research/new/team", height: 1120 },
+          h(R.AppShell, { active: "Submit a title", crumbs: ["My research", "Research team"], user: { name: "Ayesha Khan", role: "DPT · Semester 9" }, nav: STU_NAV },
+            h("div", { className: "rh-pagehead" }, h("div", { className: "rh-pagehead__txt" }, h("h1", null, "Research team"), h("p", null, "17 of 20 places used: 14 joined, 3 invited. A declined invitation frees its place. Co-authors must be verified students of IPMR."))),
+            h("div", { className: "two-col", style: { gridTemplateColumns: "minmax(0, 1fr) 380px" } },
+              h(R.Panel, { title: "Students" },
+                h("div", { className: "stack" },
+                  h("div", { className: "teamhead" },
+                    h("div", { className: "chips", role: "group", "aria-label": "Filter" },
+                      h("button", { className: "chip", "aria-pressed": "true", type: "button" }, "All ", h("b", null, "18")),
+                      h("button", { className: "chip", "aria-pressed": "false", type: "button" }, "Joined ", h("b", null, "14")),
+                      h("button", { className: "chip", "aria-pressed": "false", type: "button" }, "Invited ", h("b", null, "3")),
+                      h("button", { className: "chip", "aria-pressed": "false", type: "button" }, "Declined ", h("b", null, "1"))),
+                    h("div", { style: { width: 220 } }, h(R.SearchBar, { size: "md", placeholder: "Search the team", label: "Search the team" }))),
+                  h(R.Team, { removable: true, members: [
+                    { name: "Ayesha Khan", sub: "DPT · Semester 9", role: "Lead author", status: "joined", you: true, locked: true },
+                    { name: "Usman Ali", sub: "DPT · Semester 9", role: "Co-author", status: "joined" },
+                    { name: "Sana Javed", sub: "DPT · Semester 9", role: "Co-author", status: "joined" },
+                    { name: "Hamza Yousaf", sub: "DPT · Semester 9", role: "Co-author", status: "invited" },
+                    { name: "Iqra Gul", sub: "BS Occupational Therapy · Semester 8", role: "Co-author", status: "joined" },
+                    { name: "Fahad Khan", sub: "DPT · Semester 9", role: "Co-author", status: "declined" } ] }),
+                  h("div", { className: "more" }, h(R.Button, { variant: "link", iconRight: "chevron-down" }, "Show all 18")))),
+              h("div", { className: "stack" },
+                h(R.Panel, { title: "Add co-authors" },
+                  h("div", { className: "stack" },
+                    h(R.Field, { label: "Enrollment numbers", htmlFor: "paste", hint: "One per line, or copy a column from Excel. 3 places left." }, h(R.TextArea, { id: "paste", className: "paste", defaultValue: "21-IPMR-0230\n21-IPMR-0188\n22-PIC-0042" })),
+                    h(R.Button, { icon: "search" }, "Check numbers"),
+                    h("ul", { className: "result" },
+                      h("li", null, h(R.Icon, { name: "check-circle", className: "ok" }), h("span", null, h("b", null, "Taimur Khan"), " · DPT, semester 9 · ready to invite")),
+                      h("li", null, h(R.Icon, { name: "block", className: "bad" }), h("span", null, h("b", null, "Bilal Ahmad"), " is already in research IPMR-DPT-2026-031.")),
+                      h("li", null, h(R.Icon, { name: "alert", className: "warn" }), h("span", null, h("b", null, "22-PIC-0042"), " is at PIC. Students from another institute need both institute admins to agree."))),
+                    h(R.Button, { variant: "primary" }, "Invite Taimur Khan"))),
+                h(R.Notice, { tone: "review", title: "3 invitations still open" }, "Send to Dr. Farah Naz once they join or you remove them. Invitations expire after 7 days."),
+                h(R.Button, { variant: "primary", block: true, disabled: true }, "Send to Dr. Farah Naz")))))),
+      h(Frame, { num: 2, title: "On a phone: the invitation, and the group's home", note: "The invitation shows the whole research before saying yes. The home card works for 2 students or 20." },
+        h("div", { className: "fr-row" },
+          h(Phone, { num: "a", caption: "Invitation", note: "Joining is the co-author's choice.", top: h(R.MobileTopBar, { back: true, title: "Invitation", right: h("span") }),
+            bottom: h(R.ActionBar, null, h(R.Button, { size: "lg" }, "Decline"), h(R.Button, { size: "lg", variant: "primary" }, "Join research")) },
+            h("div", null, h("h2", { className: "ph-h" }, "Ayesha Khan invited you to co-author"), h("p", { className: "ph-sub" }, "You will share the title, the Research ID and the thesis.")),
+            h("div", { className: "ph-card" },
+              h("p", { className: "sumtitle", style: { fontSize: 18, lineHeight: "25px" } }, title),
+              h("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" } }, h(R.SimilarityBadge, { score: 38 }), h("span", { className: "muted-s" }, "Supervisor: Dr. Farah Naz"))),
+            h("div", { className: "ph-card" }, h("span", { className: "rh-overline" }, "Team of 18"), h("div", { style: { display: "flex", gap: 10, alignItems: "center" } }, h(R.AvatarStack, { names: names18, max: 4 }), h("span", { className: "muted-s" }, "Ayesha Khan (lead), Usman Ali, Sana Javed and 15 others"))),
+            h(R.Notice, { tone: "info" }, "You can be in only one active research at a time. Invitation expires 2 Dec.")),
+          h(Phone, { num: "b", caption: "Group home", note: "One shared Research ID for every member.", top: h(R.MobileTopBar, null), bottom: h(R.BottomNav, { active: "Home" }) },
+            h("div", { className: "ph-card" },
+              h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, h("span", { className: "rh-overline" }, "Group research"), h(R.StatusBadge, { status: "approved" })),
+              h("p", { className: "sumtitle", style: { fontSize: 18, lineHeight: "25px" } }, title),
+              h(R.ResearchId, { value: "IPMR-DPT-2026-061", size: "lg" }),
+              h("div", { style: { display: "flex", gap: 10, alignItems: "center" } }, h(R.AvatarStack, { names: names18, max: 4 }), h("span", { className: "muted-s" }, "You and 17 others")),
+              h(R.Person, { name: "Dr. Farah Naz", sub: "Main supervisor" })),
+            h(R.Notice, { tone: "info", title: "Only Ayesha edits the title" }, "Everyone can comment and upload. Each change shows who made it.")),
+          h(Phone, { num: "c", caption: "Checks on a phone", note: "Each problem says why and what to do.", top: h(R.MobileTopBar, { back: true, title: "Add co-authors", right: h("span") }) },
+            h(R.Field, { label: "Enrollment number", htmlFor: "e1", error: "Bilal Ahmad is already in research IPMR-DPT-2026-031. He must leave it first." }, h(R.TextInput, { id: "e1", mono: true, invalid: true, defaultValue: "21-IPMR-0188" })),
+            h(R.Field, { label: "Enrollment number", htmlFor: "e3", error: "Maryam Bibi has not verified her account yet. Invite her once she is verified." }, h(R.TextInput, { id: "e3", mono: true, invalid: true, defaultValue: "24-IPMR-0031" })),
+            h(R.Field, { label: "Enrollment number", htmlFor: "e4", error: "The team is full. A thesis can have up to 20 students." }, h(R.TextInput, { id: "e4", mono: true, invalid: true, defaultValue: "21-IPMR-0301" }))))),
+      h(Frame, { num: 3, title: "Supervisor sees the group as one request", note: "A summary first: size, verification, programs and batches. The full list is one click away. The group takes one place." },
+        h(Browser, { url: "/requests", height: 660 },
+          h(R.AppShell, { active: "Requests", crumbs: ["Supervision", "Requests"], user: { name: "Dr. Farah Naz", role: "Supervisor · IPMR" }, nav: SUP_NAV },
+            h("div", { className: "two-col", style: { gridTemplateColumns: "400px minmax(0, 1fr)" } },
+              h("div", { className: "mini-list" },
+                h(R.RequestCard, { selected: true, actions: false, team: names18, student: "Ayesha Khan", program: "DPT", semester: 9, when: "Today", score: 38, title: title })),
+              h(R.Panel, { title: "Group of 18", action: h(R.SimilarityBadge, { score: 38 }) },
+                h("div", { className: "stack" },
+                  h("div", { className: "mix" },
+                    h("div", null, h("b", null, "18 of 18"), h("span", null, "verified, all joined")),
+                    h("div", null, h("b", null, "2 programs"), h("span", null, "DPT 16 · BS OT 2")),
+                    h("div", null, h("b", null, "1 batch"), h("span", null, "2021 intake"))),
+                  h(R.Notice, { tone: "info", title: "This group mixes two programs" }, "Iqra Gul and Areeba Zia are in BS Occupational Therapy. All are from IPMR."),
+                  h("div", { style: { display: "flex", alignItems: "center", gap: 10 } }, h(R.AvatarStack, { names: names18, max: 5 }), h(R.Button, { variant: "link", size: "sm" }, "See all 18 students")),
+                  h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, paddingTop: 14, borderTop: "1px solid var(--line)" } },
+                    h("span", { className: "muted-s" }, "Uses 1 of your 8 places. All 18 are notified."),
+                    h("div", { style: { display: "flex", gap: 8 } }, h(R.Button, null, "Decline"), h(R.Button, { variant: "primary", icon: "check" }, "Accept group"))))))))),
+      h(Frame, { num: 4, title: "In the library and in citations", note: "The record lists every author. The citation lists the first six, then et al., as Vancouver-style references do." },
+        h(Browser, { url: "/library/IPMR-DPT-2026-061", height: 380 },
+          h("div", { className: "rec-mini" },
+            h("div", { className: "row" }, h(R.StatusBadge, { status: "completed" }), h(R.ResearchId, { value: "IPMR-DPT-2026-061" })),
+            h("h1", null, title),
+            h("p", { className: "people" }, "Ayesha Khan, Usman Ali, Sana Javed, Hamza Yousaf, Zainab Noor, Bilal Ahmad ", h(R.Button, { variant: "link", size: "sm" }, "and 12 more"), h("span", null, " · Supervised by "), "Dr. Farah Naz", h("span", null, " · Co-supervisor "), "Dr. Saima Gul"),
+            h("div", { className: "cite" }, h("b", null, "Cite this thesis"), "Khan A, Ali U, Javed S, Yousaf H, Noor Z, Ahmad B, et al. Prevalence of work-related musculoskeletal disorders among dentists in Peshawar [DPT thesis]. Peshawar: Khyber Medical University; 2027."))))));
+
+</script>
+</body>
+</html>

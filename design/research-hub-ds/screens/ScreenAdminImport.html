@@ -1,0 +1,75 @@
+<!-- @dsCard group="Screens" height=980 width=1280 page subtitle="Admin imports past theses from Excel" -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ScreenAdminImport</title>
+<style>
+  html, body { background: var(--canvas); }
+  #root { width: 1280px; min-height: 980px; }
+  #root > .rh-shell { min-height: inherit; }
+
+  .im-grid { display: grid; grid-template-columns: minmax(0, 1fr) 296px; gap: 24px; align-items: start; }
+  .im-main { display: flex; flex-direction: column; gap: 16px; }
+  .im-file { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); }
+  .im-file__l { display: flex; align-items: center; gap: 12px; }
+  .im-file__ic { width: 40px; height: 40px; border-radius: var(--radius-sm); background: var(--binding-soft); color: var(--binding); display: grid; place-items: center; }
+  .im-file__ic .rh-icon { width: 20px; height: 20px; }
+  .im-file b { display: block; font-weight: 600; font-size: 14px; }
+  .im-file span { font-size: 12.5px; color: var(--ink-muted); }
+  .im-side { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 24px; }
+  .im-checks { display: flex; flex-direction: column; }
+  .im-checks li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 20px; }
+  .im-checks li:first-child { border-top: 0; padding-top: 0; }
+  .im-checks .rh-icon { width: 18px; height: 18px; margin-top: 1px; stroke-width: 2; }
+  .im-checks .ok { color: var(--binding); }
+  .im-checks .warn { color: var(--review); }
+  .im-checks small { display: block; color: var(--ink-muted); font-size: 12.5px; }
+  .im-big { font-size: 30px; line-height: 34px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .im-foot { display: flex; justify-content: space-between; gap: 12px; padding-top: 8px; }
+
+</style>
+</head>
+<body>
+<div id="root" class="rh"></div>
+<script>
+  var R = window.ResearchHub, h = React.createElement;
+
+  var fields = ["Title", "Year", "Student name", "Supervisor name", "Program", "Institute", "Keywords", "Abstract", "Thesis PDF file name"];
+  ReactDOM.createRoot(document.getElementById("root")).render(
+    h(R.AppShell, { active: "Import theses", crumbs: ["Archive", "Import theses"], user: { name: "Kashif Mehmood", role: "Admin · IPMR" },
+      nav: [{ items: [{ label: "Overview", icon: "home" }, { label: "Verification", icon: "shield", count: 4 }, { label: "Accounts", icon: "users" }] },
+            { label: "Archive", items: [{ label: "Import theses", icon: "upload" }, { label: "Research records", icon: "library" }] },
+            { label: "Settings", items: [{ label: "Programs", icon: "building" }] }] },
+      h("div", { className: "rh-pagehead" },
+        h("div", { className: "rh-pagehead__txt" }, h("h1", null, "Import past theses"), h("p", null, "Bring old records into the library so new titles are checked against them.")),
+        h(R.Steps, { items: ["Upload file", "Match columns", "Check", "Import"], current: 1 })),
+      h("div", { className: "im-grid" },
+        h("div", { className: "im-main" },
+          h("div", { className: "im-file" },
+            h("div", { className: "im-file__l" }, h("span", { className: "im-file__ic" }, h(R.Icon, { name: "table" })), h("div", null, h("b", null, "IPMR theses 2015-2025.xlsx"), h("span", null, "Sheet 1 · 1,284 rows · 9 columns"))),
+            h(R.Button, { size: "sm", variant: "quiet" }, "Choose another file")),
+          h(R.ColumnMapper, { fields: fields, rows: [
+            { column: "Thesis Title", sample: "Effect of Kinesio taping on pain and function in…", target: "Title", state: "auto" },
+            { column: "Year", sample: "2019, 2020, 2021", target: "Year", state: "auto" },
+            { column: "Name of Student", sample: "Sana Javed", target: "Student name", state: "auto" },
+            { column: "Supervisor", sample: "Dr. Farah Naz", target: "Supervisor name", state: "auto" },
+            { column: "Degree", sample: "DPT, MSPT", target: "Program", state: "auto" },
+            { column: "Session", sample: "2017-2022", target: "", state: "choose" },
+            { column: "Key words", sample: "LBP; nurses; core", target: "Keywords", state: "auto" },
+            { column: "Sr. No", sample: "1, 2, 3", target: "", state: "skip" } ] }),
+          h("div", { className: "im-foot" }, h(R.Button, { icon: "arrow-left" }, "Back"), h(R.Button, { variant: "primary", iconRight: "arrow-right" }, "Continue to check"))),
+        h("aside", { className: "im-side" },
+          h(R.Panel, { title: "What will be imported" },
+            h("div", { style: { display: "flex", flexDirection: "column", gap: 16 } },
+              h("div", null, h("p", { className: "im-big" }, "1,271"), h("p", { className: "muted", style: { fontSize: 13 } }, "of 1,284 rows have a title and a year")),
+              h("ul", { className: "im-checks" },
+                h("li", null, h(R.Icon, { name: "check-circle", className: "ok" }), h("div", null, "7 columns matched", h("small", null, "Title and Year are the only required fields."))),
+                h("li", null, h(R.Icon, { name: "alert", className: "warn" }), h("div", null, "\u201cSession\u201d needs a field", h("small", null, "Choose Year to use the end year, or leave it out."))),
+                h("li", null, h(R.Icon, { name: "alert", className: "warn" }), h("div", null, "13 rows have no year", h("small", null, "They will be skipped. Download them to fix and import later."))),
+                h("li", null, h(R.Icon, { name: "alert", className: "warn" }), h("div", null, "6 titles appear twice in the file", h("small", null, "You choose which copy to keep in the next step.")))))),
+          h(R.Notice, { tone: "info", title: "Nothing is saved yet" }, "Records are added only when you press Import on the last step. You can undo an import for 24 hours.")))));
+
+</script>
+</body>
+</html>

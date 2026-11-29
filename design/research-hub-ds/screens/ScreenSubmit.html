@@ -1,0 +1,70 @@
+<!-- @dsCard group="Screens" height=1180 width=1280 page subtitle="Student submits an idea with a live similarity check" -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ScreenSubmit</title>
+<style>
+  html, body { background: var(--canvas); }
+  #root { width: 1280px; min-height: 1180px; }
+  #root > .rh-shell { min-height: inherit; }
+
+  .sub-grid { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 28px; align-items: start; }
+  .sub-form { display: flex; flex-direction: column; gap: 22px; }
+  .sub-title textarea { font-family: var(--font-serif); font-size: 19px; line-height: 27px; font-weight: 500; min-height: 92px; }
+  .sub-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .sub-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .sub-foot p { font-size: 13px; color: var(--ink-muted); }
+  .sub-foot div { display: flex; gap: 8px; }
+  .sub-check { position: sticky; top: 24px; }
+  .sub-check__meta { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-muted); }
+  .sub-check__meta .rh-icon { width: 14px; height: 14px; }
+  .sub-check .rh-meter { margin: 16px 20px 4px; }
+  .sub-check__h { display: flex; justify-content: space-between; align-items: baseline; padding: 18px 20px 8px; }
+  .sub-check__h h3 { font-size: 13px; font-weight: 600; }
+  .sub-check__note { padding: 14px 20px; border-top: 1px solid var(--line); font-size: 12.5px; line-height: 18px; color: var(--ink-muted); display: flex; gap: 8px; }
+  .sub-check__note .rh-icon { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+  .sub-check .rh-match { padding: 14px 20px; grid-template-columns: minmax(0, 1fr) 56px; column-gap: 12px; }
+  .sub-check .rh-match__title { font-size: 14.5px; line-height: 20px; }
+  .sub-check .rh-match__pct { font-size: 18px; line-height: 22px; }
+
+</style>
+</head>
+<body>
+<div id="root" class="rh"></div>
+<script>
+  var R = window.ResearchHub, h = React.createElement;
+
+  ReactDOM.createRoot(document.getElementById("root")).render(
+    h(R.AppShell, { active: "Submit a title", crumbs: ["My research", "Submit a title"], user: { name: "Ayesha Khan", role: "DPT · Semester 9" },
+      nav: [{ items: [{ label: "Home", icon: "home" }, { label: "Submit a title", icon: "plus" }, { label: "My research", icon: "file" }] },
+            { label: "Explore", items: [{ label: "Research library", icon: "library" }, { label: "Supervisors", icon: "users" }] }],
+      topRight: h(R.Button, { variant: "quiet", icon: "bell", iconOnly: true }, "Notifications") },
+      h("div", { className: "rh-pagehead" },
+        h("div", { className: "rh-pagehead__txt" }, h("h1", null, "Submit your research idea"), h("p", null, "Your idea is checked against every thesis KMU has on record while you type. Nothing is sent until you press Send."))),
+      h("div", { className: "sub-grid" },
+        h(R.Panel, null,
+          h("div", { className: "sub-form" },
+            h(R.Field, { label: "Proposed title", htmlFor: "t", count: "17 words", className: "sub-title", hint: "Name the intervention, the condition and the population." },
+              h(R.TextArea, { id: "t", rows: 2, defaultValue: "Effects of core stabilization exercise on chronic low back pain in nurses of Peshawar hospitals" })),
+            h(R.Field, { label: "Keywords", htmlFor: "k", count: "4 of 6" }, h(R.KeywordInput, { id: "k", keywords: ["low back pain", "core stabilization", "nurses", "Peshawar"] })),
+            h(R.Field, { label: "Abstract", htmlFor: "a", count: "86 / 300 words", hint: "Aim, population, study design and main outcome." },
+              h(R.TextArea, { id: "a", rows: 6, defaultValue: "This randomized controlled trial will compare core stabilization exercise with routine physiotherapy in female nurses aged 25 to 45 with chronic low back pain working night shifts at public hospitals in Peshawar. Pain will be measured with NPRS and disability with the Urdu Oswestry Disability Index at baseline, 4 and 8 weeks." })),
+            h("div", { className: "sub-row" },
+              h(R.Field, { label: "Supervisor", htmlFor: "s", hint: "Dr. Farah Naz has 3 of 8 places left this session." }, h(R.Select, { id: "s", defaultValue: "Dr. Farah Naz", options: ["Dr. Farah Naz", "Dr. Imran Ullah", "Dr. Saima Gul", "Dr. Bilal Hussain"] })),
+              h(R.Field, { label: "Program", htmlFor: "p", hint: "From your verified profile." }, h(R.TextInput, { id: "p", readOnly: true, defaultValue: "Doctor of Physical Therapy" }))),
+            h(R.Notice, { tone: "review", title: "Similar research exists" }, "Your idea is 64% similar to a 2021 thesis. You can still send it. Say in your abstract what is different, such as night-shift nurses or the 8-week follow-up."),
+            h("div", { className: "sub-foot" },
+              h("p", null, "Draft saved 12 seconds ago"),
+              h("div", null, h(R.Button, null, "Save draft"), h(R.Button, { variant: "primary", iconRight: "arrow-right" }, "Send to Dr. Farah Naz"))))),
+        h(R.Panel, { className: "sub-check", flush: true, title: "Similarity check", action: h("span", { className: "sub-check__meta" }, h(R.Icon, { name: "check" }), "Checked just now") },
+          h(R.SimilarityMeter, { score: 64 }),
+          h("div", { className: "sub-check__h" }, h("h3", null, "Closest past research"), h("span", { className: "sub-check__meta" }, "of 1,284 records")),
+          h(R.MatchItem, { title: "Effect of core stability exercises on chronic non-specific low back pain among nurses", id: "IPMR-DPT-2021-012", year: 2021, program: "DPT", wording: 52, meaning: 64 }),
+          h(R.MatchItem, { title: "Prevalence of low back pain among nurses working in tertiary care hospitals of Peshawar", id: "IPMR-DPT-2019-030", year: 2019, program: "DPT", wording: 41, meaning: 55 }),
+          h(R.MatchItem, { title: "Comparison of McKenzie and core stability exercises in chronic low back pain", id: "IPMR-MSPT-2023-007", year: 2023, program: "MSPT", wording: 33, meaning: 46 }),
+          h("p", { className: "sub-check__note" }, h(R.Icon, { name: "info" }), "The score is the highest of three checks: exact title, wording and meaning. It updates when you change the title, keywords or abstract.")))));
+
+</script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!-- @dsCard group="Screens" height=1320 width=1280 page subtitle="Supervisor reviews requests in a list and detail view" -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ScreenSupervisor</title>
+<style>
+  html, body { background: var(--canvas); }
+  #root { width: 1280px; min-height: 1320px; }
+  #root > .rh-shell { min-height: inherit; }
+
+  .sv-tools { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .sv-tools .rh-search { width: 300px; }
+  .sv-grid { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 24px; align-items: start; }
+  .sv-list { display: flex; flex-direction: column; gap: 12px; }
+  .sv-list .rh-req { padding: 16px; gap: 10px; cursor: pointer; }
+  .sv-list .rh-req__title { font-size: 16px; line-height: 22px; }
+  .sv-old .rh-req__time { color: var(--review); font-weight: 500; }
+  .sv-detail .rh-panel__body { display: flex; flex-direction: column; gap: 20px; }
+  .sv-who { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .sv-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .sv-facts dt { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+  .sv-facts dd { margin: 4px 0 0; font-size: 14px; }
+  .sv-title { font-family: var(--font-serif); font-size: 22px; line-height: 29px; font-weight: 500; text-wrap: pretty; }
+  .sv-abs { font-size: 14px; line-height: 22px; color: var(--ink); max-width: 72ch; }
+  .sv-matches { border: 1px solid var(--line); border-radius: var(--radius-md); }
+  .sv-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-top: 1px solid var(--line); }
+  .sv-foot p { font-size: 13px; color: var(--ink-muted); }
+  .sv-foot div { display: flex; gap: 8px; }
+
+</style>
+</head>
+<body>
+<div id="root" class="rh"></div>
+<script>
+  var R = window.ResearchHub, h = React.createElement;
+
+  ReactDOM.createRoot(document.getElementById("root")).render(
+    h(R.AppShell, { active: "Requests", crumbs: ["Supervision", "Requests"], user: { name: "Dr. Farah Naz", role: "Supervisor · IPMR" },
+      nav: [{ items: [{ label: "Requests", icon: "inbox", count: 3 }, { label: "Titles to review", icon: "file", count: 2 }, { label: "My students", icon: "users" }] },
+            { label: "Explore", items: [{ label: "Research library", icon: "library" }] }],
+      topRight: h(R.Button, { variant: "quiet", icon: "bell", iconOnly: true }, "Notifications") },
+      h("div", { className: "rh-pagehead" },
+        h("div", { className: "rh-pagehead__txt" }, h("h1", null, "Supervision requests"), h("p", null, "Students who chose you. You have 5 of 8 places filled this session."))),
+      h("div", { className: "sv-tools" },
+        h(R.Tabs, { active: "w", items: [{ id: "w", label: "Waiting", count: 3 }, { id: "a", label: "Accepted", count: 5 }, { id: "d", label: "Declined", count: 1 }] }),
+        h(R.SearchBar, { size: "md", placeholder: "Search by student or title" })),
+      h("div", { className: "sv-grid" },
+        h("div", { className: "sv-list" },
+          h(R.RequestCard, { selected: true, actions: false, student: "Ayesha Khan", program: "DPT", semester: 9, enrollment: "21-IPMR-0147", when: "2 days ago", score: 64, title: "Effects of core stabilization exercise on chronic low back pain in nurses of Peshawar hospitals" }),
+          h(R.RequestCard, { actions: false, student: "Usman Ali", program: "DPT", semester: 9, enrollment: "21-IPMR-0212", when: "4 days ago", score: 27, title: "Effect of mirror therapy on hand function in children with hemiplegic cerebral palsy" }),
+          h(R.RequestCard, { className: "sv-old", actions: false, student: "Maryam Bibi", program: "MS Physical Therapy", semester: 3, enrollment: "24-IPMR-0031", when: "8 days ago", score: 88, title: "Effect of Kinesio taping on pain and function in knee osteoarthritis" })),
+        h(R.Panel, { className: "sv-detail", flush: true },
+          h("div", { className: "rh-panel__body" },
+            h("div", { className: "sv-who" }, h(R.Person, { name: "Ayesha Khan", size: "lg", sub: "Requested 26 Nov 2026, 9:14" }), h(R.StatusBadge, { status: "verified" })),
+            h("dl", { className: "sv-facts" },
+              h("div", null, h("dt", null, "Program"), h("dd", null, "DPT")),
+              h("div", null, h("dt", null, "Semester"), h("dd", null, "9")),
+              h("div", null, h("dt", null, "Enrollment"), h("dd", { className: "rh-mono", style: { fontSize: 13.5 } }, "21-IPMR-0147")),
+              h("div", null, h("dt", null, "Keywords"), h("dd", null, "LBP, nurses +2"))),
+            h("p", { className: "sv-title" }, "Effects of core stabilization exercise on chronic low back pain in nurses of Peshawar hospitals"),
+            h("p", { className: "sv-abs" }, "This randomized controlled trial will compare core stabilization exercise with routine physiotherapy in female nurses aged 25 to 45 with chronic low back pain working night shifts at public hospitals in Peshawar. Pain will be measured with NPRS and disability with the Urdu Oswestry Disability Index at baseline, 4 and 8 weeks."),
+            h(R.SimilarityMeter, { score: 64, explanation: "A 2021 thesis studied core stability in nurses. This idea adds night-shift nurses and an 8-week follow-up." }),
+            h("div", { className: "sv-matches" },
+              h(R.MatchItem, { title: "Effect of core stability exercises on chronic non-specific low back pain among nurses", id: "IPMR-DPT-2021-012", year: 2021, program: "DPT", supervisor: "Dr. Farah Naz", wording: 52, meaning: 64 }),
+              h(R.MatchItem, { title: "Prevalence of low back pain among nurses working in tertiary care hospitals of Peshawar", id: "IPMR-DPT-2019-030", year: 2019, program: "DPT", supervisor: "Dr. Imran Ullah", wording: 41, meaning: 55 }))),
+          h("div", { className: "sv-foot" },
+            h("p", null, "Accepting adds Ayesha to My students. You review the title next."),
+            h("div", null, h(R.Button, null, "Decline"), h(R.Button, { variant: "primary", icon: "check" }, "Accept student")))))));
+
+</script>
+</body>
+</html>
