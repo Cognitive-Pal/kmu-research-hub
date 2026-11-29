@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** The product's core: a verified student enters a research idea, sees a three-layer similarity check against everything KMU has, chooses a supervisor and sends it; the supervisor accepts or declines, then approves (with explicit permission if blocked), asks for a revision, or rejects; approval issues a permanent Research ID.
+**Goal:** The product's core: a registered student enters a research idea, sees a three-layer similarity check against everything KMU has, chooses a supervisor and sends it; the supervisor confirms the student is theirs, then accepts, or declines, then approves (with explicit permission if blocked), asks for a revision, or rejects; approval issues a permanent Research ID.
 
 **Architecture:** Each research is one row with a stage. A check normalises the title in TypeScript (`normaliseTitle`), embeds `title + keywords` with bge-m3, and runs one SQL query that unions the top 20 trigram candidates and the top 20 vector candidates, then scores each candidate in TypeScript as the maximum of exact, wording and meaning. Every stored check is append-only. Research IDs come from `counters` inside the approval transaction.
 
@@ -16,7 +16,8 @@
 - Band words and limits come from `readRules()`; never hard-code 50 or 80 outside `DEFAULT_RULES`.
 - Meaning score: `round(clamp((cos - meaningFloor) / (meaningCeil - meaningFloor), 0, 1) * 100)`.
 - Compared set: stages `awaiting_supervisor`, `accepted`, `revision`, `title_approved`, `completed`, plus `source = 'archive'`; never drafts, rejected or withdrawn; never the research itself.
-- A student can send only when verified, at a `live` institute, with no other active research (one active research per student; groups in plan 05).
+- A student can send only when their academic details are complete, at a `live` institute, with no other active research (one active research per student; groups in plan 05).
+- Spec D12: the supervisor confirms the lead student's identity on each request before accepting it. The first confirmation of a student also sets `students.firstConfirmedAt` (co-authors need it in plan 05).
 - Research ID `CODE-PROG-YYYY-NNN`, year in Asia/Karachi, from `nextCounter("RID:<instituteId>:<programId>:<year>")`, issued only by `issueResearchId` inside the approval transaction.
 - Title 10–300 characters, abstract 50–2,000, keywords `rules.keywordsMin`–`rules.keywordsMax`, each 2–40 characters, no duplicates (case-insensitive).
 - Copy as in `ScreenSubmit`, `ScreenStudentPhone`, `ScreenSupervisor`, `ScreenRecord`. Never the word "plagiarism".
@@ -52,8 +53,8 @@ src/routes/_app/supervisor/index.tsx (requests), _app/supervisor/review.tsx, _ap
 - Produces tables:
   - `research`: `id`, `source` (`"submitted" | "archive"`), `instituteId`, `programId` (nullable for archive rows without a matched program), `programLabel` (text, for archive rows), `leadStudentId` (nullable for archive), `title`, `titleNorm`, `keywords text[]`, `abstract`, `stage` (`"draft" | "awaiting_supervisor" | "accepted" | "revision" | "title_approved" | "rejected" | "withdrawn" | "completed"`), `supervisorId` (nullable), `supervisorName` (text, archive), `studentNames` (text, archive), `coSupervisorId` (plan 05), `researchCode` (unique, nullable), `year` (int, nullable), `latestCheckId`, `permission` (jsonb `{ by, reason, score, at }` nullable), `revisionNote`, `rejectNote`, `embedding vector(1024)` (nullable), `embeddingModel` (text), `acceptedAt`, `approvedAt`, `pdfFileId` (plan 06), `importId` (plan 06), `version` (int), `createdAt`, `updatedAt`.
   - `similarityChecks` (append-only): `id`, `researchId` (nullable for "test a title"), `userId`, `titleChecked`, `keywordsChecked text[]`, `overall int`, `band`, `matches jsonb` (`MatchView[]`), `rulesVersion int`, `createdAt`.
-  - `supervisionRequests`: `id`, `researchId`, `supervisorId`, `status` (`"pending" | "accepted" | "declined" | "withdrawn"`), `declineReason`, `createdAt`, `decidedAt`, `remindedAt`.
-  - `researchEvents` (append-only): `id`, `researchId`, `actorId`, `kind` (text: `created`, `edited`, `sent`, `accepted`, `declined`, `revision_requested`, `approved`, `rejected`, `withdrawn`, `permission_granted`), `data jsonb`, `createdAt`.
+  - `supervisionRequests`: `id`, `researchId`, `supervisorId`, `status` (`"pending" | "accepted" | "declined" | "withdrawn"`), `declineReason`, `studentConfirmedAt`, `studentConfirmedBy`, `createdAt`, `decidedAt`, `remindedAt`.
+  - `researchEvents` (append-only): `id`, `researchId`, `actorId`, `kind` (text: `created`, `edited`, `sent`, `student_confirmed`, `accepted`, `declined`, `revision_requested`, `approved`, `rejected`, `withdrawn`, `permission_granted`), `data jsonb`, `createdAt`.
 - Indexes (custom SQL, because Drizzle cannot express the operator classes cleanly):
 
 ```sql
@@ -106,7 +107,7 @@ describe("research schema", () => {
 })
 ```
 
-Create `src/server/__tests__/seed.ts` with `seedInstitute(db, { id = "ins_ipmr", code = "IPMR", stage = "live" } = {})` (also inserts program `prg_dpt` code `DPT`), `seedStudent(db, userId, { verified = true, instituteId = "ins_ipmr" } = {})` (profile, student membership, verified student row), `seedSupervisor(db, userId, { instituteId = "ins_ipmr", places = 8 } = {})`, and `viewerFor(userId, memberships)`. Later plans reuse it.
+Create `src/server/__tests__/seed.ts` with `seedInstitute(db, { id = "ins_ipmr", code = "IPMR", stage = "live" } = {})` (also inserts program `prg_dpt` code `DPT`), `seedStudent(db, userId, { detailsDone = true, confirmedOnce = false, instituteId = "ins_ipmr" } = {})` (profile, student membership, student row with academic details and `detailsCompletedAt` when `detailsDone`, `firstConfirmedAt` when `confirmedOnce`), `seedSupervisor(db, userId, { instituteId = "ins_ipmr", places = 8 } = {})`, and `viewerFor(userId, memberships)`. Later plans reuse it.
 
 - [ ] **Step 2: Run it and see it fail** → FAIL.
 
@@ -314,7 +315,7 @@ git add -A && git commit -m "feat(domain): similarity scoring, research stages, 
   - `findCandidates(ex, input: { titleNorm: string; embedding: number[] | null; excludeId: string | null }): Promise<Candidate[]>`
   - `embeddingText(title: string, keywords: string[]): string` → `"${title}. ${keywords.join(", ")}"`
   - `runCheck(deps, viewer, input: { researchId: string | null; title: string; keywords: string[] }): Promise<{ checkId: string; overall: number; band: Band; matches: MatchView[]; rulesVersion: number }>` — stores the check; when `researchId` is set, the viewer must be a member of that research and `research.latestCheckId` is updated.
-  - `testTitle(deps, viewer, input: { title; keywords })` — same, `researchId: null`, allowed for any signed-in student (including pending and limited).
+  - `testTitle(deps, viewer, input: { title; keywords })` — same, `researchId: null`, allowed for any signed-in student (including limited ones).
 
 - [ ] **Step 1: Write the failing test**
 
@@ -534,7 +535,7 @@ git add -A && git commit -m "feat(check): calibration script for the meaning lay
 - Produces:
   - `saveDraft(deps, viewer, input: { researchId?: string; title; keywords; abstract; expectedVersion?: number }): Promise<{ researchId: string; version: number }>` — student only; creates the draft at the student's institute and program, or updates it (draft or revision stage only; optimistic `expectedVersion` → `CONFLICT` "Someone else changed this research. Reload to see the latest."); records a `research_events` row `created` or `edited` with the changed fields.
   - `supervisorOptions(deps, viewer)`: supervisors of the student's institute `{ userId, name, designation, expertise, placesLeft, full }[]`, sorted by name; `placesLeft = placesPerSession - acceptedThisYear`.
-  - `sendToSupervisor(deps, viewer, { researchId, supervisorId }): Promise<{ requestId: string }>` — checks: student verified, institute live, research in `draft` or (after a decline) back in `draft`, latest check exists and was made on the current title and keywords (otherwise runs a fresh check first), supervisor belongs to the institute, is active, not full; creates the request, stage → `awaiting_supervisor`, event, email job to the supervisor, `embed_research` job.
+  - `sendToSupervisor(deps, viewer, { researchId, supervisorId }): Promise<{ requestId: string }>` — checks: student's academic details complete, institute live, research in `draft` or (after a decline) back in `draft`, latest check exists and was made on the current title and keywords (otherwise runs a fresh check first), supervisor belongs to the institute, is active, not full; creates the request, stage → `awaiting_supervisor`, event, email job to the supervisor, `embed_research` job.
   - `withdrawRequest(deps, viewer, researchId)` → stage back to `draft`, request `withdrawn`.
   - `resendAfterRevision(deps, viewer, researchId)` → requires a fresh check; stage `revision` → `accepted`; event; email to the supervisor.
   - `issueResearchId(tx, research: { id; instituteId; programId }, at: Date): Promise<string>`.
@@ -578,8 +579,8 @@ describe("drafts and sending", () => {
     const [after] = await testDb().select({ e: research.embedding }).from(research).where(eq(research.id, researchId))
     expect(after?.e).toHaveLength(1024)
   })
-  it("refuses to send for an unverified student", async () => {
-    await seedStudent(testDb(), "usr_hamza", { verified: false })
+  it("refuses to send before the student has entered academic details", async () => {
+    await seedStudent(testDb(), "usr_hamza", { detailsDone: false })
     const t = testDeps()
     const hamza = viewerFor("usr_hamza", [{ role: "student", instituteId: "ins_ipmr" }])
     const { researchId } = await saveDraft(t.deps, hamza, idea)
@@ -678,8 +679,9 @@ git add -A && git commit -m "feat(research): drafts, sending to a supervisor, pl
 **Interfaces:**
 - Produces:
   - `requestsInbox(deps, viewer, { status: "pending" | "decided" })`: `{ requestId, researchId, student: { name, program, semester, enrollmentNo }, title, band, score, when, keywords, group?: { size, names } }[]`, oldest first for pending.
-  - `requestDetail(deps, viewer, requestId)`: research, student, the latest check with matches, history events.
-  - `acceptRequest(deps, viewer, requestId)`: the supervisor of the request only; refuses when full; request `accepted`, research `accepted`, `supervisorId`, `acceptedAt`; event; email to the student "Dr. {name} accepted your request".
+  - `requestDetail(deps, viewer, requestId)`: research, the student's academic details (name, institute, program, semester, batch, enrollment and registration numbers, mobile, email), a 5-minute presigned URL for the student card photo if there is one, `studentConfirmedAt`, the latest check with matches, history events.
+  - `confirmStudent(deps, viewer, requestId)`: the supervisor of a `pending` request only; sets `studentConfirmedAt` and `studentConfirmedBy`; sets `students.firstConfirmedAt` and `firstConfirmedBy` if still null; event `student_confirmed`; audit `student.confirmed`. Calling it twice is harmless.
+  - `acceptRequest(deps, viewer, requestId)`: the supervisor of the request only; refuses with `VALIDATION` "Confirm this is your student first." until `studentConfirmedAt` is set; refuses when full; request `accepted`, research `accepted`, `supervisorId`, `acceptedAt`; event; email to the student "Dr. {name} accepted your request".
   - `declineRequest(deps, viewer, requestId, reason (10–500))`: request `declined`, research back to `draft`; email with the reason.
   - `approveTitle(deps, viewer, { researchId, allowBlocked?: boolean; permissionReason?: string })`: research's supervisor only, stage `accepted`; if the latest check's band is `blocked`, `allowBlocked` must be true and `permissionReason` 20–500 characters, stored in `research.permission` and an event `permission_granted`; issues the Research ID; stage `title_approved`, `approvedAt`, `year`; email "Your title is approved: {ID}"; enqueues `embed_research`.
   - `askRevision(deps, viewer, { researchId, note (10–1000) })`: stage `revision`, `revisionNote`; email.
@@ -688,13 +690,14 @@ git add -A && git commit -m "feat(research): drafts, sending to a supervisor, pl
 - [ ] **Step 1: Write the failing tests**
 
 ```ts
-// setup as in research.db.test.ts, plus helper sentResearch(t) that saves a draft and sends it to usr_farah, returning { researchId, requestId }
+// setup as in research.db.test.ts (also import `students` from the schema and `confirmStudent` from the service), plus helper sentResearch(t) that saves a draft and sends it to usr_farah, returning { researchId, requestId }
 const farah = viewerFor("usr_farah", [{ role: "supervisor", instituteId: "ins_ipmr" }])
 const other = viewerFor("usr_other", [{ role: "supervisor", instituteId: "ins_ipmr" }])
 
 it("accepts, then approves and issues the Research ID", async () => {
   const t = testDeps()
   const { researchId, requestId } = await sentResearch(t)
+  await confirmStudent(t.deps, farah, requestId)
   await acceptRequest(t.deps, farah, requestId)
   await approveTitle(t.deps, farah, { researchId })
   const [r] = await testDb().select().from(research).where(eq(research.id, researchId))
@@ -702,16 +705,28 @@ it("accepts, then approves and issues the Research ID", async () => {
   expect(r?.researchCode).toMatch(/^IPMR-DPT-\d{4}-001$/)
 })
 
-it("only the chosen supervisor can decide", async () => {
+it("only the chosen supervisor can confirm or decide", async () => {
   const t = testDeps()
   const { requestId } = await sentResearch(t)
+  await expect(confirmStudent(t.deps, other, requestId)).rejects.toMatchObject({ code: "FORBIDDEN" })
   await expect(acceptRequest(t.deps, other, requestId)).rejects.toMatchObject({ code: "FORBIDDEN" })
+})
+
+it("needs the student confirmed before accepting, and remembers the first confirmation", async () => {
+  const t = testDeps()
+  const { requestId } = await sentResearch(t)
+  await expect(acceptRequest(t.deps, farah, requestId)).rejects.toMatchObject({ code: "VALIDATION" })
+  await confirmStudent(t.deps, farah, requestId)
+  await acceptRequest(t.deps, farah, requestId)
+  const [s] = await testDb().select().from(students).where(eq(students.userId, "usr_ayesha"))
+  expect(s).toMatchObject({ firstConfirmedBy: "usr_farah" })
 })
 
 it("needs explicit permission and a reason to approve a blocked title", async () => {
   const t = testDeps()
   await addApprovedRecord("Effect of core stabilization exercise on chronic low back pain in night-shift nurses") // identical title already approved
   const { researchId, requestId } = await sentResearch(t)
+  await confirmStudent(t.deps, farah, requestId)
   await acceptRequest(t.deps, farah, requestId)
   await expect(approveTitle(t.deps, farah, { researchId })).rejects.toMatchObject({ code: "VALIDATION" })
   await expect(approveTitle(t.deps, farah, { researchId, allowBlocked: true, permissionReason: "short" })).rejects.toMatchObject({ code: "VALIDATION" })
@@ -735,8 +750,10 @@ it("two approvals at once never share a Research ID", async () => {
   // two students, two researches, both accepted by farah
   const a = await sentResearch(t, "usr_s1")
   const b = await sentResearch(t, "usr_s2")
-  await acceptRequest(t.deps, farah, a.requestId)
-  await acceptRequest(t.deps, farah, b.requestId)
+  for (const r of [a, b]) {
+    await confirmStudent(t.deps, farah, r.requestId)
+    await acceptRequest(t.deps, farah, r.requestId)
+  }
   await Promise.all([approveTitle(t.deps, farah, { researchId: a.researchId }), approveTitle(t.deps, farah, { researchId: b.researchId })])
   const codes = (await testDb().select({ c: research.researchCode }).from(research)).map((r) => r.c)
   expect(new Set(codes).size).toBe(2)
@@ -750,7 +767,7 @@ it("two approvals at once never share a Research ID", async () => {
 - [ ] **Step 4: Run and commit**
 
 ```bash
-git add -A && git commit -m "feat(supervision): accept, decline, approve with permission for blocked titles, revision, reject"
+git add -A && git commit -m "feat(supervision): confirm student, accept, decline, approve with permission for blocked titles, revision, reject"
 ```
 
 ---
@@ -766,11 +783,11 @@ git add -A && git commit -m "feat(supervision): accept, decline, approve with pe
 **Interfaces:**
 - Consumes all services above.
 - Produces the screens:
-  - Student home (`ScreenStudentPhone` frame 2): greeting, "My research" card with stage badge, title in the serif, Research ID stamp when approved, `JourneyTrack` (Idea submitted → Supervisor accepted → Title approved → Synopsis approval "Opens in Phase 2"), recent activity from `research_events`. Pending or limited students see the verification card from plan 02 and "Test a title".
+  - Student home (`ScreenStudentPhone` frame 2): greeting, "My research" card with stage badge, title in the serif, Research ID stamp when approved, `JourneyTrack` (Idea submitted → Supervisor accepted → Title approved → Synopsis approval "Opens in Phase 2"), recent activity from `research_events`. Limited students (institute "Other") see the account status card from plan 02 and "Test a title".
   - New / edit research (`ScreenSubmit`): title (serif input), `KeywordInput`, abstract with a character count, the live check panel on the right (desktop) or below (phone): `SimilarityMeter`, `LayerScores`, `MatchItem` list. The check runs 800 ms after typing stops, only when the normalised title changed and is at least 10 characters, and the last result wins (drop responses older than the latest request). Then "Choose a supervisor" (list with places left; full ones disabled with "No places left this year") and "Send to supervisor", or "Ask permission" when the band is blocked (same action, the request shows it as a permission request).
   - Research page (`/research/$id`): status, the latest report, the supervisor's notes (revision or decline), history, and the actions allowed in the current stage.
   - Test a title (`/test-a-title`): title and keywords only, the same report, nothing saved except the check row.
-  - Supervisor requests (`ScreenSupervisor`): list 400 px (`RequestCard`, oldest first, amber age after `rules.requestReminderDays`), detail with the report and the student's details, Accept student / Decline (dialog with reason).
+  - Supervisor requests (`ScreenSupervisor`): list 400 px (`RequestCard`, oldest first, amber age after `rules.requestReminderDays`), detail with the report and the student's details (card photo when there is one). "Confirm student" opens a dialog: "I confirm {name} is my student" with the details shown again; after confirming, the panel shows "Confirmed by you" and "Accept student" is enabled. Decline (dialog with reason, suggested reason "I could not confirm you are my student.") is always available.
   - Titles to review: accepted and revision research; Approve title (if blocked: the permission checkbox "I allow this title despite the similarity" and the reason field), Ask for revision, Reject.
   - My students: accepted and approved research with Research IDs.
 
@@ -796,7 +813,7 @@ describe("checkReducer", () => {
 
 - [ ] **Step 2: Build the screens**, checking each against its design frame at 375 px and 1280 px, in light and dark.
 
-- [ ] **Step 3: Manual end-to-end on `dev`**: student registers and is verified, writes a title similar to a seeded approved record, sees "Similar work exists", sends; supervisor accepts, approves; the student home shows the Research ID.
+- [ ] **Step 3: Manual end-to-end on `dev`**: student registers, writes a title similar to a seeded approved record, sees "Similar work exists", sends; supervisor confirms the student, accepts, approves; the student home shows the Research ID.
 
 - [ ] **Step 4: Commit**
 
@@ -816,7 +833,7 @@ git add -A && git commit -m "feat(ui): research submission with live check, stud
 - Produces:
   - `runHourlyTasks(db, ports)`: called from `scheduled` when `new Date().getUTCMinutes() < 5`; enqueues one `email` per institute admin listing requests pending longer than `rules.requestReminderDays` (sets `reminded_at` so each request is reminded once per 7 days); enqueues `expire_invitations` (plan 05 fills it).
   - `supervisorsList` now fills `waitingRequests` and `oldestWaitingDays` from pending requests.
-  - Institute overview `/admin` (live institutes): counts of waiting verifications, pending requests older than the reminder limit (with supervisor names), supervisors who never signed in with waiting requests, research by stage this year.
+  - Institute overview `/admin` (live institutes): pending requests older than the reminder limit (with supervisor names), supervisors who never signed in with waiting requests, research by stage this year.
 
 - [ ] **Step 1: Write the failing test**: a request created 8 days ago produces exactly one reminder email to the IPMR admin across two runs; a request created 2 days ago produces none.
 

@@ -249,3 +249,4 @@ Neon Managed Auth keeps its own tables in the `neon_auth` schema. We never write
 11. Departments under institutes: default no.
 12. A supervisor with no email at all: not supported in the MVP (Managed Auth has no username sign-in). If KMU needs it, the fallback is a generated sign-in address on our own domain.
 13. Web address: a Worker can only use a custom domain whose DNS is on Cloudflare. Options: KMU delegates a subdomain such as `researchhub.kmu.edu.pk` to Cloudflare (NS records for that subdomain only), or the project uses its own domain. Until decided, the pilot runs on the `workers.dev` address.
+14. A student who only ever joins groups is never confirmed by a supervisor (only the lead is confirmed per research), so under D12 they can never be invited as a co-author. Default until decided: the rule stands as written; the likely fix is that the group's supervisor confirms new co-authors when accepting.
