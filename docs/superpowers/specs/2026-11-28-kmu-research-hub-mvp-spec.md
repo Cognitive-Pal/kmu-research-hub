@@ -40,7 +40,7 @@ Out of scope (later phases): the 7-stage journey after title approval (synopsis,
 | D9 | No official accounts: people sign in with a personal email address. Nothing depends on a KMU email domain. | User, 28 Nov |
 | D10 | Neon is the database, the auth provider (Neon Managed Better Auth) and the PDF store (Neon Object Storage). | User, 28 Nov |
 | D11 | Hosting: Cloudflare Workers (app, queues, cron, Workers AI), connected to Neon through Hyperdrive. | This spec (was "maybe Cloudflare") |
-| D12 | No student list and no email verification for students. The supervisor confirms each student's identity for each research, before accepting it. A co-author must have been confirmed by a supervisor at least once before. No CNIC is collected. | User, 29 Nov |
+| D12 | No student list and no email verification for students. The supervisor confirms the identity of every student on a research (the lead and each joined co-author) before accepting it, again for each research. No CNIC is collected. | User, 29 Nov |
 
 ## 3. Organisation model
 
@@ -129,7 +129,7 @@ All of these live in `university_rules` and are changed only by the KMU admin. E
 1. The student enters a title (10 to 300 characters), 3 to 6 keywords (R11) and an abstract (50 to 2,000 characters). The check runs as they type (debounced) and again on save.
 2. Duplication check (section 8) returns an overall score, a band and the closest 5 matches with per-layer scores.
 3. The student chooses a supervisor from their institute's supervisors (full supervisors are greyed out) and sends. This creates a supervision request. A group request is only sent once every open co-author invitation is answered or withdrawn.
-4. The supervisor first confirms the lead student's identity for this research, from the academic details and the student card photo if there is one, and only then can accept. Or the supervisor declines (decline needs a reason the student sees, such as "I could not confirm you are my student"). The first confirmation of a student also marks them as confirmed once, which lets them be invited as a co-author later (section 6.6). Accepting uses one place (R5 for groups). Places count research the supervisor accepted in the current calendar year (Asia/Karachi) that is not rejected or withdrawn; a supervisor whose places are full is greyed out and cannot be sent new requests. (Default until KMU defines a session; changing it later is one query.)
+4. The supervisor first confirms the identity of every student on the research (the lead, and each joined co-author for a group), from their academic details and student card photo if there is one, and only then can accept. Or the supervisor declines (decline needs a reason the student sees, such as "I could not confirm you are my student"). After a student's first confirmation they can no longer change their academic details themselves. Accepting uses one place (R5 for groups). Places count research the supervisor accepted in the current calendar year (Asia/Karachi) that is not rejected or withdrawn; a supervisor whose places are full is greyed out and cannot be sent new requests. (Default until KMU defines a session; changing it later is one query.)
 5. The supervisor approves the title, asks for a revision (with a note), or rejects. If the latest check is blocked (≥ R2), approval requires the supervisor to tick "I allow this title despite the similarity" and write a reason; this is the permission record.
 6. On approval, the server issues the Research ID in the same transaction (section 9) and the record becomes visible in the library.
 
@@ -140,7 +140,7 @@ All of these live in `university_rules` and are changed only by the KMU admin. E
 
 ### 6.6 Group research
 
-- The lead student creates the research and adds co-authors by enrollment number, one at a time or by pasting a list. Each number is checked: ready to invite, already in another active research, never confirmed by a supervisor, from another institute (needs both institute admins), team full (R3).
+- The lead student creates the research and adds co-authors by enrollment number, one at a time or by pasting a list. Each number is checked: ready to invite, already in another active research, from another institute (needs both institute admins), team full (R3).
 - Each co-author sees the research and joins or declines. Invitations expire after 7 days (R6). A declined or expired invitation frees its place.
 - Different programs and batches of the same institute may mix; the supervisor's request shows a note listing them.
 - The lead edits title and abstract. Everyone comments. Every change records who made it.
@@ -208,7 +208,7 @@ Postgres tables (all ids are prefixed text from `newId(prefix)`; all timestamps 
 - `profiles` (one per auth user: name, email, mobile), `memberships` (user, role, institute, status)
 - `supervisors` (profile data, access method, must-change-password, invitation token hash and expiry, places)
 - `students` (academic details, optional student card file, `first_confirmed_at`)
-- `research`, `research_members`, `supervision_requests` (including who confirmed the student's identity and when), `similarity_checks`, `research_comments`, `research_events` (who changed what), `counters`
+- `research`, `research_members`, `supervision_requests`, `supervision_confirmations` (one row per request and student: who confirmed the identity and when), `similarity_checks`, `research_comments`, `research_events` (who changed what), `counters`
 - `cosupervisor_requests` (outside co-supervisors waiting for admin approval)
 - `files` (object key, kind, owner, size, content type, sha256)
 - `archive_imports`
@@ -249,4 +249,3 @@ Neon Managed Auth keeps its own tables in the `neon_auth` schema. We never write
 11. Departments under institutes: default no.
 12. A supervisor with no email at all: not supported in the MVP (Managed Auth has no username sign-in). If KMU needs it, the fallback is a generated sign-in address on our own domain.
 13. Web address: a Worker can only use a custom domain whose DNS is on Cloudflare. Options: KMU delegates a subdomain such as `researchhub.kmu.edu.pk` to Cloudflare (NS records for that subdomain only), or the project uses its own domain. Until decided, the pilot runs on the `workers.dev` address.
-14. A student who only ever joins groups is never confirmed by a supervisor (only the lead is confirmed per research), so under D12 they can never be invited as a co-author. Default until decided: the rule stands as written; the likely fix is that the group's supervisor confirms new co-authors when accepting.

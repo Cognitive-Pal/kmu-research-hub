@@ -15,7 +15,7 @@
 - Everything in plans 01 to 04.
 - Places in a team: joined + invited + awaiting admins ≤ `rules.maxStudents`. Declined, expired and removed rows free their place.
 - A student is in at most one active research (database index on joined members of active research).
-- Co-authors must have been confirmed by a supervisor at least once before (`students.firstConfirmedAt` is set; spec D12). Same institute: invited directly. Another institute: `awaiting_admins` until both institute admins approve, then `invited`.
+- Any registered student with academic details can be invited as a co-author. Before accepting a group, the supervisor confirms every joined member, not only the lead (spec D12). Same institute: invited directly. Another institute: `awaiting_admins` until both institute admins approve, then `invited`.
 - Programs and batches may mix; the supervisor sees which.
 - A group request is sent only when no invitation is open (`invited` or `awaiting_admins`).
 - One co-supervisor (`rules.maxCoSupervisors`). Co-supervisors read and comment only. Outside co-supervisors need the research institute's admin approval.
@@ -84,8 +84,8 @@ git add -A && git commit -m "feat(team): research members as the source of truth
 
 **Interfaces:**
 - Produces:
-  - `type CandidateStudent = { userId: string; enrollmentNo: string; name: string; instituteId: string; confirmedOnce: boolean; inActiveResearch: boolean; alreadyInThisTeam: boolean; programName: string; batch: string | null }`
-  - `type InviteCheck = { enrollmentNo: string; result: "ready" | "cross_institute" | "not_found" | "never_confirmed" | "in_other_research" | "already_in_team" | "is_you" | "team_full"; name?: string; note: string }`
+  - `type CandidateStudent = { userId: string; enrollmentNo: string; name: string; instituteId: string; inActiveResearch: boolean; alreadyInThisTeam: boolean; programName: string; batch: string | null }`
+  - `type InviteCheck = { enrollmentNo: string; result: "ready" | "cross_institute" | "not_found" | "in_other_research" | "already_in_team" | "is_you" | "team_full"; name?: string; note: string }`
   - `checkInvites(input: { leadUserId: string; leadInstituteId: string; placesLeft: number; numbers: string[]; found: CandidateStudent[] }): InviteCheck[]` — keeps the order of the pasted numbers, de-duplicates them, and spends `placesLeft` on `ready` and `cross_institute` results in order; later ones become `team_full`.
   - `listNames(names: string[]): string` — "Ayesha Khan", "Ayesha Khan and Usman Ali", "A, B and C", "Ayesha Khan and 17 others".
   - `formatCitation(r: { authors: string[]; year: number; title: string; researchCode: string | null; instituteName: string }): string`
@@ -97,20 +97,19 @@ git add -A && git commit -m "feat(team): research members as the source of truth
 import { describe, expect, it } from "vitest"
 import { checkInvites, formatCitation, listNames, mixNote } from "@/domain/team"
 
-const s = (over: Partial<Parameters<typeof checkInvites>[0]["found"][number]>) => ({ userId: "u", enrollmentNo: "N", name: "Name", instituteId: "ins_ipmr", confirmedOnce: true, inActiveResearch: false, alreadyInThisTeam: false, programName: "DPT", batch: "2021 to 2026", ...over })
+const s = (over: Partial<Parameters<typeof checkInvites>[0]["found"][number]>) => ({ userId: "u", enrollmentNo: "N", name: "Name", instituteId: "ins_ipmr", inActiveResearch: false, alreadyInThisTeam: false, programName: "DPT", batch: "2021 to 2026", ...over })
 
 describe("checkInvites", () => {
   it("explains each number and stops at the team limit", () => {
     const found = [
       s({ userId: "u1", enrollmentNo: "21-IPMR-0150", name: "Usman Ali" }),
-      s({ userId: "u2", enrollmentNo: "21-IPMR-0151", confirmedOnce: false }),
       s({ userId: "u3", enrollmentNo: "21-IPMR-0152", inActiveResearch: true }),
       s({ userId: "u4", enrollmentNo: "22-PIC-0042", instituteId: "ins_pic" }),
       s({ userId: "u5", enrollmentNo: "21-IPMR-0153" }),
       s({ userId: "lead", enrollmentNo: "21-IPMR-0147" }),
     ]
-    const r = checkInvites({ leadUserId: "lead", leadInstituteId: "ins_ipmr", placesLeft: 2, numbers: ["21-IPMR-0150", "21-ipmr-0150", "21-IPMR-0151", "21-IPMR-0152", "22-PIC-0042", "21-IPMR-0153", "99-X-1", "21-IPMR-0147"], found })
-    expect(r.map((x) => x.result)).toEqual(["ready", "never_confirmed", "in_other_research", "cross_institute", "team_full", "not_found", "is_you"])
+    const r = checkInvites({ leadUserId: "lead", leadInstituteId: "ins_ipmr", placesLeft: 2, numbers: ["21-IPMR-0150", "21-ipmr-0150", "21-IPMR-0152", "22-PIC-0042", "21-IPMR-0153", "99-X-1", "21-IPMR-0147"], found })
+    expect(r.map((x) => x.result)).toEqual(["ready", "in_other_research", "cross_institute", "team_full", "not_found", "is_you"])
   })
 })
 
@@ -136,7 +135,7 @@ describe("names and citations", () => {
 
 - [ ] **Step 2: Run, implement, pass, commit**
 
-Implementation notes: normalise numbers with `normaliseEnrollment`, de-duplicate keeping the first; the lead's own number is `is_you`; `note` strings: ready "Ready to invite.", cross_institute "From {institute}. Both institute admins must agree.", not_found "No student with this number.", never_confirmed "Not confirmed by a supervisor yet. They can join once a supervisor has confirmed them on their own research.", in_other_research "Already in another active research.", already_in_team "Already in this team.", is_you "This is your own number.", team_full "The team is full ({max} students).".
+Implementation notes: normalise numbers with `normaliseEnrollment`, de-duplicate keeping the first; the lead's own number is `is_you`; `note` strings: ready "Ready to invite.", cross_institute "From {institute}. Both institute admins must agree.", not_found "No student with this number.", in_other_research "Already in another active research.", already_in_team "Already in this team.", is_you "This is your own number.", team_full "The team is full ({max} students).".
 
 ```bash
 git add -A && git commit -m "feat(domain): invite checks, name lists, citations, mix note"
@@ -155,15 +154,16 @@ git add -A && git commit -m "feat(domain): invite checks, name lists, citations,
 - Produces:
   - `checkCoAuthors(deps, viewer, { researchId, numbers: string[] }): Promise<{ checks: InviteCheck[]; placesLeft: number }>` — lead only, research in `draft`.
   - `inviteCoAuthors(deps, viewer, { researchId, numbers: string[] }): Promise<{ invited: number; awaitingAdmins: number; checks: InviteCheck[] }>` — re-runs the checks inside a transaction (locks the research row), inserts `invited` rows (expiry `rules.coAuthorInviteDays`) or `awaiting_admins` rows, emails each invited student, emails both admins for cross-institute rows.
-  - `respondToInvitation(deps, viewer, { memberId, answer: "join" | "decline" })` — joining re-checks `firstConfirmedAt` and "no other active research" (the unique index is the final guard; map `23505` to `CONFLICT` "You are already in another active research."), sets `joined`, `active = true`; emails the lead.
+  - `respondToInvitation(deps, viewer, { memberId, answer: "join" | "decline" })` — joining re-checks "no other active research" (the unique index is the final guard; map `23505` to `CONFLICT` "You are already in another active research."), sets `joined`, `active = true`; emails the lead.
   - `removeMember(deps, viewer, { memberId })` — lead only, while `draft`; or the member themself ("Leave team") while `draft`.
   - `approveCrossInstitute(deps, viewer, { memberId, decision: "approve" | "refuse", note? })` — the admin of the lead's institute sets `home…`, the admin of the student's institute sets `other…`; when both are set the row becomes `invited` with a fresh expiry and the student is emailed; a refusal sets `declined` with the note emailed to the lead.
+  - `studentsToConfirm` (plan 04) now returns the lead plus every `joined` co-author, so `acceptRequest` waits until the supervisor has confirmed each of them with `confirmStudent`.
   - `myInvitations(deps, viewer)`: open invitations with the research title, lead name, team size, expiry.
   - Job `expire_invitations`: rows `invited` past `expiresAt` → `expired`; emails the lead "{name}'s invitation expired. The place is free again."
 
 - [ ] **Step 1: Write the failing tests**
 
-Cover (seed co-authors with `seedStudent(db, id, { confirmedOnce: true })`): lead invites three IPMR students → three `invited` rows and three emails; a student never confirmed by a supervisor is `never_confirmed` and gets no invitation; one joins and appears as joined; one declines and frees a place (`placesLeft` back up); sending while one invitation is open → `VALIDATION` "Wait until every invitation is answered, or withdraw the open ones."; a student who is joined elsewhere cannot join (`CONFLICT`); cross-institute row needs both admins (one approval keeps it `awaiting_admins`, the second makes it `invited`); with `maxStudents = 3` the fourth number is `team_full`; the expiry job expires an 8-day-old invitation; the supervisor inbox shows `group.size` and `group.mixNote` when programs differ.
+Cover: lead invites three IPMR students → three `invited` rows and three emails; after the group is sent, `acceptRequest` refuses until the lead and every joined co-author are confirmed, and each confirmation sets that student's `firstConfirmedAt`; one joins and appears as joined; one declines and frees a place (`placesLeft` back up); sending while one invitation is open → `VALIDATION` "Wait until every invitation is answered, or withdraw the open ones."; a student who is joined elsewhere cannot join (`CONFLICT`); cross-institute row needs both admins (one approval keeps it `awaiting_admins`, the second makes it `invited`); with `maxStudents = 3` the fourth number is `team_full`; the expiry job expires an 8-day-old invitation; the supervisor inbox shows `group.size` and `group.mixNote` when programs differ.
 
 - [ ] **Step 2: Run, implement, pass, commit**
 
@@ -233,14 +233,14 @@ git add -A && git commit -m "feat(research): comments and change history timelin
 - Team page (desktop): `Team` with status filter chips (All, Joined, Invited, Declined, Waiting for admin) and search once the team has more than 6 people; "17 of 20 places" counter (declined rows not counted); "Add co-authors" with a textarea for pasting numbers (one per line or comma separated) → per-number results list with icons and notes → "Invite N students".
 - Invitation (phone): the research card, lead, team size, "Join research" / "Decline", expiry note.
 - Group home (phone): `AvatarStack` with `listNames`, the shared Research ID, team status.
-- Supervisor request: "Group of N", names, the mix note, "Accept group" (uses one place).
+- Supervisor request: "Group of N", the mix note, and one row per member (name, program, batch, enrollment and registration numbers, card photo link) with "Confirm" or "Confirmed by you"; "Accept group" (uses one place) is enabled once every member is confirmed, with the counter "3 of 5 confirmed".
 - Admin approvals: two tabs, "Students from other institutes" and "Outside co-supervisors", each item with the reason and Approve / Refuse (note).
 - Co-supervisor screens: the main supervisor's "Add a co-supervisor" dialog (KMU faculty / Outside KMU choice, search by expertise, places shown), the co-supervisor's read-only research view with the comment box, and the student's view showing the co-supervisor.
 - Record citation block uses `formatCitation`.
 
 - [ ] **Step 1: Build each screen against its design frame at 375 px and 1280 px, light and dark.**
 
-- [ ] **Step 2: Manual end-to-end on `dev`**: a lead invites three students (one from PIC), both admins approve the PIC student, all join, the group is sent and accepted, the supervisor adds a PIC co-supervisor, everyone comments.
+- [ ] **Step 2: Manual end-to-end on `dev`**: a lead invites three students (one from PIC), both admins approve the PIC student, all join, the group is sent, the supervisor confirms every member and accepts, the supervisor adds a PIC co-supervisor, everyone comments.
 
 - [ ] **Step 3: Commit**
 
