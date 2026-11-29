@@ -55,7 +55,7 @@
       },
       "triggers": { "crons": ["*/5 * * * *"] },
       "vars": {
-        "APP_ORIGIN": "https://kmu-research-hub-preview.<account>.workers.dev",
+        "APP_ORIGIN": "https://kmu-research-hub-preview.iam-abdulrehman-dev.workers.dev",
         "S3_BUCKET": "theses",
         "AWS_REGION": "ap-southeast-1",
         "MAIL_FROM": "Research Hub <hub@example.edu.pk>"

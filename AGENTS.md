@@ -7,7 +7,7 @@ Research registry for Khyber Medical University. TanStack Start (React 19, SSR) 
 - Setup: `cp .env.example .env`, fill in the values, then `bun install --frozen-lockfile && bun run db:up && bun run db:migrate`.
 - `.env.local` holds the Neon `dev` branch values from `neon env pull`, and Bun auto-loads it over `.env`. The migrate scripts pass `--env-file=.env` so they only ever touch local Postgres.
 - `bun run dev` serves the app on `:3000` inside the Workers runtime (Cloudflare Vite plugin). On Workers the DB comes from the `HYPERDRIVE` binding; locally that binding uses `localConnectionString` in `wrangler.jsonc` (the dev Postgres).
-- Deploy: `bun run deploy:preview` (Neon `dev` branch) and `bun run deploy:production`. Worker entry is `src/server.ts` (`fetch`, `queue`, `scheduled`). Run `bun run cf-typegen` after changing bindings in `wrangler.jsonc`.
+- Deploy: `bun run deploy:preview` (Neon `dev` branch) and `bun run deploy:production`. The Cloudflare Vite plugin picks the wrangler environment at build time (`CLOUDFLARE_ENV=preview`), so never pass `--env` to `wrangler deploy`. `bun run check:bundle` builds and fails if server code or secrets reach the client or initial JS passes 200 KiB gzip. Worker entry is `src/server.ts` (`fetch`, `queue`, `scheduled`). Run `bun run cf-typegen` after changing bindings in `wrangler.jsonc`.
 - Every commit must pass: `bun run typecheck`, `bun run lint`, `bun run test`, `bun run test:db`.
 - Single unit test: `bunx vitest run path/to/file.test.ts`. Single DB test: `bunx vitest run --config vitest.db.config.ts path/to/x.db.test.ts` (run `bun run db:migrate:test` first).
 - `bun run check` is the **Prettier check**, not typecheck. `bun run format` writes.
