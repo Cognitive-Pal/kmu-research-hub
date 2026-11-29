@@ -34,6 +34,15 @@ function loadDotEnv() {
 /** What services need for links and token hashes; DB tests set these two and nothing else. */
 const appSchema = schema.pick({ APP_ORIGIN: true, TOKEN_PEPPER: true })
 
+/** The service account and auth settings: what command-line scripts need to make accounts. */
+const authSchema = schema.pick({
+  APP_ORIGIN: true,
+  NEON_AUTH_BASE_URL: true,
+  NEON_AUTH_COOKIE_SECRET: true,
+  AUTH_SERVICE_EMAIL: true,
+  AUTH_SERVICE_PASSWORD: true,
+})
+
 let full: ServerEnv | undefined
 let db: z.infer<typeof dbSchema> | undefined
 let app: z.infer<typeof appSchema> | undefined
@@ -59,4 +68,9 @@ export function appEnv() {
   if (app) return app
   if (!process.env.TOKEN_PEPPER) loadDotEnv()
   return (app = appSchema.parse(process.env))
+}
+
+export function authEnv() {
+  if (!process.env.NEON_AUTH_BASE_URL) loadDotEnv()
+  return authSchema.parse(process.env)
 }

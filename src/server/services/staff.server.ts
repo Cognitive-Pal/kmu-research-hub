@@ -21,6 +21,7 @@ import {
   addMembership,
   clearOneTimePassword,
   getProfile,
+  hasActiveRole,
   hasOtherActiveMembership,
   insertProfile,
   profileIdByEmail,
@@ -71,7 +72,7 @@ async function createAccount(
     email: string
     password: string
     mobile?: string
-    addedVia: "slip" | "invitation"
+    addedVia: "slip" | "invitation" | "bootstrap"
     oneTimeExpiresAt?: Date
   },
   rows: (tx: Tx, userId: string) => Promise<void>
@@ -545,4 +546,46 @@ export async function adminInstitute(
   requireRole(viewer, "institute_admin", instituteId)
   const inst = await instituteOf(deps, instituteId)
   return { id: inst.id, code: inst.code, name: inst.name }
+}
+
+/**
+ * The first KMU admin, made from the command line (scripts/bootstrap-kmu-admin.ts).
+ * Refuses when one exists, unless `another` is set. The password is returned once, to print.
+ */
+export async function bootstrapKmuAdmin(
+  deps: Deps,
+  input: { fullName: string; email: string; another?: boolean }
+): Promise<{ userId: string; password: string; expiresOn: string }> {
+  if (!input.another && (await hasActiveRole(deps.db, "kmu_admin")))
+    throw new AppError(
+      "CONFLICT",
+      "A KMU admin already exists. Pass --another to add a second one."
+    )
+  const rules = await getRules(deps.db)
+  const password = oneTimePassword()
+  const expires = new Date(Date.now() + rules.slipDays * DAY)
+  const userId = await createAccount(
+    deps,
+    {
+      fullName: input.fullName,
+      email: input.email.trim().toLowerCase(),
+      password,
+      addedVia: "bootstrap",
+      oneTimeExpiresAt: expires,
+    },
+    async (tx, id) => {
+      await addMembership(tx, {
+        userId: id,
+        role: "kmu_admin",
+        instituteId: null,
+      })
+      await writeAudit(tx, {
+        actorId: null,
+        action: "kmu_admin.bootstrapped",
+        subjectType: "profile",
+        subjectId: id,
+      })
+    }
+  )
+  return { userId, password, expiresOn: formatListDate(expires) }
 }

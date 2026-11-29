@@ -224,3 +224,15 @@ export async function hasOtherActiveMembership(
     .limit(1)
   return Boolean(m)
 }
+
+export async function hasActiveRole(
+  ex: Executor,
+  role: Role
+): Promise<boolean> {
+  const [m] = await ex
+    .select({ id: memberships.id })
+    .from(memberships)
+    .where(and(eq(memberships.role, role), eq(memberships.status, "active")))
+    .limit(1)
+  return Boolean(m)
+}
