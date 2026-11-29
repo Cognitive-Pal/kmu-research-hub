@@ -1,0 +1,6 @@
+src/routeTree.gen.ts
+design/
+dist/
+.wrangler/
+bun.lock
+worker-configuration.d.ts

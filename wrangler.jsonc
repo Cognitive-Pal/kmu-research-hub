@@ -1,0 +1,65 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kmu-research-hub",
+  "main": "src/server.ts",
+  "compatibility_date": "2026-11-19",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "ai": { "binding": "AI" },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "<prod hyperdrive id>",
+      "localConnectionString": "postgres://postgres:password@localhost:5452/main"
+    }
+  ],
+  "queues": {
+    "producers": [{ "binding": "JOBS", "queue": "kmu-jobs" }],
+    "consumers": [
+      {
+        "queue": "kmu-jobs",
+        "max_batch_size": 10,
+        "max_retries": 5,
+        "dead_letter_queue": "kmu-jobs-dlq"
+      }
+    ]
+  },
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "vars": {
+    "APP_ORIGIN": "https://hub.example.edu.pk",
+    "S3_BUCKET": "theses",
+    "AWS_REGION": "ap-southeast-1",
+    "MAIL_FROM": "Research Hub <hub@example.edu.pk>"
+  },
+  "env": {
+    "preview": {
+      "name": "kmu-research-hub-preview",
+      "ai": { "binding": "AI" },
+      "hyperdrive": [
+        {
+          "binding": "HYPERDRIVE",
+          "id": "<dev hyperdrive id>",
+          "localConnectionString": "postgres://postgres:password@localhost:5452/main"
+        }
+      ],
+      "queues": {
+        "producers": [{ "binding": "JOBS", "queue": "kmu-jobs-preview" }],
+        "consumers": [
+          {
+            "queue": "kmu-jobs-preview",
+            "max_batch_size": 10,
+            "max_retries": 5,
+            "dead_letter_queue": "kmu-jobs-preview-dlq"
+          }
+        ]
+      },
+      "triggers": { "crons": ["*/5 * * * *"] },
+      "vars": {
+        "APP_ORIGIN": "https://kmu-research-hub-preview.<account>.workers.dev",
+        "S3_BUCKET": "theses",
+        "AWS_REGION": "ap-southeast-1",
+        "MAIL_FROM": "Research Hub <hub@example.edu.pk>"
+      }
+    }
+  }
+}
