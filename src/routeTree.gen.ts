@@ -15,7 +15,11 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppHomeRouteImport } from './routes/_app/home'
+import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as DevGalleryRouteImport } from './routes/dev/gallery'
+import { Route as RegisterIndexRouteImport } from './routes/register/index'
+import { Route as RegisterAcademicRouteImport } from './routes/register/academic'
+import { Route as RegisterDoneRouteImport } from './routes/register/done'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,9 +50,29 @@ const AppHomeRoute = AppHomeRouteImport.update({
   path: '/home',
   getParentRoute: () => AppRoute,
 } as any)
+const AppProfileRoute = AppProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AppRoute,
+} as any)
 const DevGalleryRoute = DevGalleryRouteImport.update({
   id: '/dev/gallery',
   path: '/dev/gallery',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterIndexRoute = RegisterIndexRouteImport.update({
+  id: '/register/',
+  path: '/register/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterAcademicRoute = RegisterAcademicRouteImport.update({
+  id: '/register/academic',
+  path: '/register/academic',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterDoneRoute = RegisterDoneRouteImport.update({
+  id: '/register/done',
+  path: '/register/done',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -58,7 +82,11 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/home': typeof AppHomeRoute
+  '/profile': typeof AppProfileRoute
   '/dev/gallery': typeof DevGalleryRoute
+  '/register/academic': typeof RegisterAcademicRoute
+  '/register/done': typeof RegisterDoneRoute
+  '/register/': typeof RegisterIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -66,7 +94,11 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/home': typeof AppHomeRoute
+  '/profile': typeof AppProfileRoute
   '/dev/gallery': typeof DevGalleryRoute
+  '/register/academic': typeof RegisterAcademicRoute
+  '/register/done': typeof RegisterDoneRoute
+  '/register': typeof RegisterIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -76,7 +108,11 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/_app/home': typeof AppHomeRoute
+  '/_app/profile': typeof AppProfileRoute
   '/dev/gallery': typeof DevGalleryRoute
+  '/register/academic': typeof RegisterAcademicRoute
+  '/register/done': typeof RegisterDoneRoute
+  '/register/': typeof RegisterIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -86,7 +122,11 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sign-in'
     | '/home'
+    | '/profile'
     | '/dev/gallery'
+    | '/register/academic'
+    | '/register/done'
+    | '/register/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -94,7 +134,11 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sign-in'
     | '/home'
+    | '/profile'
     | '/dev/gallery'
+    | '/register/academic'
+    | '/register/done'
+    | '/register'
   id:
     | '__root__'
     | '/'
@@ -103,7 +147,11 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sign-in'
     | '/_app/home'
+    | '/_app/profile'
     | '/dev/gallery'
+    | '/register/academic'
+    | '/register/done'
+    | '/register/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -113,6 +161,9 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignInRoute: typeof SignInRoute
   DevGalleryRoute: typeof DevGalleryRoute
+  RegisterAcademicRoute: typeof RegisterAcademicRoute
+  RegisterDoneRoute: typeof RegisterDoneRoute
+  RegisterIndexRoute: typeof RegisterIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -159,6 +210,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppHomeRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/profile': {
+      id: '/_app/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AppProfileRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/dev/gallery': {
       id: '/dev/gallery'
       path: '/dev/gallery'
@@ -166,15 +224,38 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DevGalleryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/register/': {
+      id: '/register/'
+      path: '/register'
+      fullPath: '/register/'
+      preLoaderRoute: typeof RegisterIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register/academic': {
+      id: '/register/academic'
+      path: '/register/academic'
+      fullPath: '/register/academic'
+      preLoaderRoute: typeof RegisterAcademicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register/done': {
+      id: '/register/done'
+      path: '/register/done'
+      fullPath: '/register/done'
+      preLoaderRoute: typeof RegisterDoneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AppRouteChildren {
   AppHomeRoute: typeof AppHomeRoute
+  AppProfileRoute: typeof AppProfileRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppHomeRoute: AppHomeRoute,
+  AppProfileRoute: AppProfileRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -186,6 +267,9 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SignInRoute: SignInRoute,
   DevGalleryRoute: DevGalleryRoute,
+  RegisterAcademicRoute: RegisterAcademicRoute,
+  RegisterDoneRoute: RegisterDoneRoute,
+  RegisterIndexRoute: RegisterIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

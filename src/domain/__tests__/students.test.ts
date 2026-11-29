@@ -47,6 +47,10 @@ describe("student inputs", () => {
       academicInput.safeParse({ ...base, programId: "other" }).success
     ).toBe(false)
   })
+  it("asks for the semester in plain words", () => {
+    const r = academicInput.safeParse({ ...base, semester: undefined })
+    expect(r.error?.issues[0]?.message).toBe("Choose your semester.")
+  })
   it("rejects a password equal to the email or name", () => {
     const account = { fullName: "Ayesha Khan", email: "ayesha@example.com" }
     expect(

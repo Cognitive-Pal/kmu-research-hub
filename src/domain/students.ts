@@ -47,7 +47,11 @@ export const academicInput = z
     programId: z.string().min(1, "Choose your program."),
     otherProgramName: z.string().trim().max(200).optional(),
     programLevel: z.enum(PROGRAM_LEVELS).optional(),
-    semester: z.coerce.number().int().min(1).max(10),
+    semester: z.coerce
+      .number({ error: "Choose your semester." })
+      .int()
+      .min(1, "Choose your semester.")
+      .max(10, "Choose your semester."),
     enrollmentNo: z
       .string()
       .trim()
@@ -83,3 +87,10 @@ export const academicInput = z
     }
   })
 export type AcademicInput = z.infer<typeof academicInput>
+
+export const PROGRAM_LEVEL_LABELS: Record<ProgramLevel, string> = {
+  undergraduate: "Undergraduate",
+  ms_mphil: "MS / MPhil",
+  phd: "PhD",
+  diploma: "Diploma",
+}

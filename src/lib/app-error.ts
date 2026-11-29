@@ -39,7 +39,7 @@ const codeOf = (e: unknown): string | undefined =>
     : undefined
 
 /** Drizzle wraps driver errors; the Postgres SQLSTATE is on `cause`. */
-const pgCode = (e: unknown): string | undefined =>
+export const pgCode = (e: unknown): string | undefined =>
   codeOf(e) ??
   (typeof e === "object" && e !== null && "cause" in e
     ? codeOf(e.cause)

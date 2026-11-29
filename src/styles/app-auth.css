@@ -205,3 +205,133 @@
     margin-top: -8px;
   }
 }
+
+/* Form grids: desktop columns from the design; on phones one column, with `.half` fields paired. */
+.g2,
+.g3w,
+.g3o {
+  display: grid;
+  gap: 16px 20px;
+}
+.g2 {
+  grid-template-columns: 1fr 1fr;
+}
+.g3w {
+  grid-template-columns: 2fr 1fr 1fr;
+}
+.g3o {
+  grid-template-columns: 1.6fr 1.25fr 0.75fr;
+}
+.sect {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.sect-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.sect-h h3 {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.sect-h span {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.review {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.review__h {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+}
+.review dl {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 10px 16px;
+  padding: 14px 16px;
+  font-size: 14px;
+  line-height: 20px;
+  margin: 0;
+}
+.review__row {
+  display: contents;
+}
+.review dt {
+  color: var(--ink-muted);
+}
+.review dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.can {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 20px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.can li {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: 10px;
+}
+.can .rh-icon {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+  margin-top: 1px;
+}
+.can .yes {
+  color: var(--binding);
+}
+.can .no {
+  color: var(--ink-muted);
+}
+
+.auth-steps {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .g2,
+  .g3w,
+  .g3o {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 12px;
+  }
+  .g2 > *,
+  .g3w > *,
+  .g3o > * {
+    grid-column: 1 / -1;
+  }
+  .g2 > .half,
+  .g3w > .half,
+  .g3o > .half {
+    grid-column: auto;
+  }
+  .review dl {
+    grid-template-columns: 120px minmax(0, 1fr);
+    font-size: 13.5px;
+  }
+  .auth-steps {
+    display: flex;
+  }
+}

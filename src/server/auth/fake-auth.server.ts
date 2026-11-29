@@ -3,12 +3,14 @@ import type { AuthPort, SessionUser } from "./auth-port.server"
 
 type FakeUser = SessionUser & { password: string; banned: boolean }
 
+/** Shared across fakes, so two fakes in one test never hand out the same user id. */
+let seq = 0
+
 /** In-memory AuthPort for tests. `signedIn` stands for the current request's session. */
 export function fakeAuth() {
   const users = new Map<string, FakeUser>()
   const sent: Array<{ kind: "reset"; email: string; path: string }> = []
   let signedIn: string | null = null
-  let seq = 0
 
   const byEmail = (email: string) =>
     [...users.values()].find(

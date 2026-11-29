@@ -1,0 +1,137 @@
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router"
+import { useQueryClient } from "@tanstack/react-query"
+import { useState } from "react"
+import { Button, Field, Notice, TextInput } from "@/components/rh"
+import { AuthLayout } from "@/components/app/auth-layout"
+import { PasswordInput } from "@/components/app/password-input"
+import { PasswordRules } from "@/components/app/password-rules"
+import { accountInput } from "@/domain/students"
+import { registerFn } from "@/features/registration/registration.functions"
+import {
+  REGISTER_PITCH,
+  RegistrationSteps,
+  RegistrationTrack,
+} from "@/features/registration/registration-steps"
+import { isAppError } from "@/lib/app-error"
+
+export const Route = createFileRoute("/register/")({
+  head: () => ({ meta: [{ title: "Create your account · Research Hub" }] }),
+  component: RegisterAccount,
+})
+
+function RegisterAccount() {
+  const navigate = useNavigate()
+  const qc = useQueryClient()
+  const [form, setForm] = useState({ fullName: "", email: "", password: "" })
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [notice, setNotice] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const pw = form.password.toLowerCase()
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setNotice(null)
+    const r = accountInput.safeParse(form)
+    if (!r.success) {
+      const issues: Record<string, string> = {}
+      for (const i of r.error.issues) issues[String(i.path[0])] ??= i.message
+      return setErrors(issues)
+    }
+    setErrors({})
+    setBusy(true)
+    try {
+      await registerFn({ data: r.data })
+      await qc.invalidateQueries({ queryKey: ["session"] })
+      await navigate({ to: "/register/academic" })
+    } catch (err) {
+      if (isAppError(err)) {
+        setErrors(err.issues)
+        setNotice(err.message)
+      } else setNotice("We could not create the account. Try again.")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const field = (
+    name: keyof typeof form,
+    label: string,
+    input: React.ReactNode,
+    hint?: string
+  ) => (
+    <Field label={label} htmlFor={name} hint={hint} error={errors[name]}>
+      {input}
+    </Field>
+  )
+  const inputProps = (name: keyof typeof form) => ({
+    id: name,
+    name,
+    value: form[name],
+    invalid: !!errors[name],
+    "aria-describedby": errors[name] ? `${name}-err` : undefined,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+      setForm({ ...form, [name]: e.target.value }),
+  })
+
+  return (
+    <AuthLayout pitch={REGISTER_PITCH} side={<RegistrationTrack current={0} />}>
+      <RegistrationSteps current={0} />
+      <h1 className="auth-h">Create your student account</h1>
+      <p className="auth-sub">
+        Supervisors and admins get their account from their institute instead.
+      </p>
+      {notice && <Notice tone="blocked">{notice}</Notice>}
+      <form onSubmit={onSubmit} className="auth-form" noValidate>
+        {field(
+          "fullName",
+          "Full name",
+          <TextInput {...inputProps("fullName")} autoComplete="name" />,
+          "As it appears on your student card."
+        )}
+        {field(
+          "email",
+          "Email",
+          <TextInput
+            {...inputProps("email")}
+            type="email"
+            autoComplete="email"
+          />,
+          "Use an email you check. Password reset links go here."
+        )}
+        {field(
+          "password",
+          "Password",
+          <PasswordInput
+            {...inputProps("password")}
+            autoComplete="new-password"
+          />
+        )}
+        <PasswordRules
+          rules={[
+            { label: "8 or more characters", ok: form.password.length >= 8 },
+            {
+              label: "Not your email or name",
+              ok:
+                pw.length > 0 &&
+                pw !== form.email.trim().toLowerCase() &&
+                pw !== form.fullName.trim().toLowerCase(),
+            },
+          ]}
+        />
+        <div className="auth-actions">
+          <span className="auth-small">
+            Already registered? <Link to="/sign-in">Sign in</Link>
+          </span>
+          <Button
+            variant="primary"
+            type="submit"
+            iconRight="arrow-right"
+            loading={busy}
+          >
+            Continue
+          </Button>
+        </div>
+      </form>
+    </AuthLayout>
+  )
+}

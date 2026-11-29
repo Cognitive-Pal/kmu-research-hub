@@ -7,6 +7,7 @@
 @import "./tokens.css";
 @import "./rh.css";
 @import "./app-auth.css";
+@import "./app-page.css";
 
 /* Base UI portals the dialog to <body>: pin its viewport over the page. rh.css draws the scrim. */
 .rh-dialog-viewport {

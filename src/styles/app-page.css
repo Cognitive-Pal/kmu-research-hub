@@ -1,0 +1,27 @@
+/* Simple signed-in pages until each role gets its shell. */
+.app-page {
+  padding: 40px 24px 56px;
+  background: var(--canvas);
+  min-height: 100dvh;
+}
+.app-page__narrow {
+  max-width: 640px;
+  margin: 0 auto;
+}
+.app-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .app-page {
+    padding: 16px 16px 32px;
+  }
+  .app-fieldset {
+    gap: 16px;
+  }
+}

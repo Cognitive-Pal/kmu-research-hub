@@ -83,8 +83,8 @@ function SignIn() {
       </form>
       <div className="auth-or">or</div>
       <p className="auth-small">
-        New student? <a href="/register">Create an account</a>. Supervisors and
-        admins get their account from their institute.
+        New student? <Link to="/register">Create an account</Link>. Supervisors
+        and admins get their account from their institute.
       </p>
       <Notice tone="info" icon="library">
         You can search the library without signing in.
