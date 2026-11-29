@@ -335,3 +335,52 @@
     display: flex;
   }
 }
+
+.drop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.drop__ic {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: var(--radius-sm);
+  display: grid;
+  place-items: center;
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+}
+.drop__ic .rh-icon {
+  width: 20px;
+  height: 20px;
+}
+.drop b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+.drop span {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+.drop .rh-btn {
+  margin-left: auto;
+  flex: none;
+}
+@media (max-width: 900px) {
+  .drop {
+    flex-wrap: wrap;
+  }
+  .drop > div {
+    flex: 1 1 0;
+  }
+  .drop .rh-btn {
+    margin-left: 0;
+    width: 100%;
+  }
+}

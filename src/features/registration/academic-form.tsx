@@ -1,9 +1,9 @@
 import { Field, Notice, Select, TextInput } from "@/components/rh"
 import { PROGRAM_LEVELS, PROGRAM_LEVEL_LABELS } from "@/domain/students"
 import { batchOptions } from "./academic-draft"
+import { CardPhotoField } from "./card-photo-field"
 import type { AcademicDraft } from "./academic-draft"
 import type { RegistrationOptions } from "./registration.queries"
-import type { ReactNode } from "react"
 
 const OTHER = { value: "other", label: "Other, please specify" }
 const STATUS_LABELS = { constituent: "Constituent", affiliated: "Affiliated" }
@@ -14,8 +14,6 @@ export type AcademicFormProps = {
   onChange: (next: AcademicDraft) => void
   errors: Record<string, string>
   options: RegistrationOptions
-  /** Optional extra fields at the end, such as the student card photo. */
-  children?: ReactNode
 }
 
 /** Where the student studies and their numbers. Used by registration and the profile page. */
@@ -24,7 +22,6 @@ export function AcademicForm({
   onChange,
   errors,
   options,
-  children,
 }: AcademicFormProps) {
   const set = (patch: Partial<AcademicDraft>) => onChange({ ...v, ...patch })
   const otherInstitute = v.instituteId === "other"
@@ -240,7 +237,11 @@ export function AcademicForm({
             />
           </Field>
         </div>
-        {children}
+        <CardPhotoField
+          fileId={v.cardPhotoFileId}
+          error={errors.cardPhotoFileId}
+          onChange={(cardPhotoFileId) => set({ cardPhotoFileId })}
+        />
       </div>
     </>
   )

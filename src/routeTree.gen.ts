@@ -20,6 +20,7 @@ import { Route as DevGalleryRouteImport } from './routes/dev/gallery'
 import { Route as RegisterIndexRouteImport } from './routes/register/index'
 import { Route as RegisterAcademicRouteImport } from './routes/register/academic'
 import { Route as RegisterDoneRouteImport } from './routes/register/done'
+import { Route as ApiFilesKindRouteImport } from './routes/api/files.$kind'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -75,6 +76,11 @@ const RegisterDoneRoute = RegisterDoneRouteImport.update({
   path: '/register/done',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiFilesKindRoute = ApiFilesKindRouteImport.update({
+  id: '/api/files/$kind',
+  path: '/api/files/$kind',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -87,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
   '/register/': typeof RegisterIndexRoute
+  '/api/files/$kind': typeof ApiFilesKindRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -99,6 +106,7 @@ export interface FileRoutesByTo {
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
   '/register': typeof RegisterIndexRoute
+  '/api/files/$kind': typeof ApiFilesKindRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -113,6 +121,7 @@ export interface FileRoutesById {
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
   '/register/': typeof RegisterIndexRoute
+  '/api/files/$kind': typeof ApiFilesKindRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -127,6 +136,7 @@ export interface FileRouteTypes {
     | '/register/academic'
     | '/register/done'
     | '/register/'
+    | '/api/files/$kind'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -139,6 +149,7 @@ export interface FileRouteTypes {
     | '/register/academic'
     | '/register/done'
     | '/register'
+    | '/api/files/$kind'
   id:
     | '__root__'
     | '/'
@@ -152,6 +163,7 @@ export interface FileRouteTypes {
     | '/register/academic'
     | '/register/done'
     | '/register/'
+    | '/api/files/$kind'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -164,6 +176,7 @@ export interface RootRouteChildren {
   RegisterAcademicRoute: typeof RegisterAcademicRoute
   RegisterDoneRoute: typeof RegisterDoneRoute
   RegisterIndexRoute: typeof RegisterIndexRoute
+  ApiFilesKindRoute: typeof ApiFilesKindRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -245,6 +258,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterDoneRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/files/$kind': {
+      id: '/api/files/$kind'
+      path: '/api/files/$kind'
+      fullPath: '/api/files/$kind'
+      preLoaderRoute: typeof ApiFilesKindRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -270,6 +290,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterAcademicRoute: RegisterAcademicRoute,
   RegisterDoneRoute: RegisterDoneRoute,
   RegisterIndexRoute: RegisterIndexRoute,
+  ApiFilesKindRoute: ApiFilesKindRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

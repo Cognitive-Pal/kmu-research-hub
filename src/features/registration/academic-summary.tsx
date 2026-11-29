@@ -40,5 +40,6 @@ export function academicRows(
     ["Registration number", v.registrationNo, true],
     ["Mobile", formatMobile(normaliseMobile(v.mobile) ?? v.mobile), true],
     ["Batch", v.batch],
+    ["Student card photo", v.cardPhotoFileId ? "Added" : "Not added"],
   ]
 }
