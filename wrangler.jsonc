@@ -9,7 +9,7 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "<prod hyperdrive id>",
+      "id": "f6c1b5b8f41d49129943a7f6038184ba",
       "localConnectionString": "postgres://postgres:password@localhost:5452/main"
     }
   ],
@@ -38,7 +38,7 @@
       "hyperdrive": [
         {
           "binding": "HYPERDRIVE",
-          "id": "<dev hyperdrive id>",
+          "id": "2924a3fd44474c6f82d0e7ab9ac52e37",
           "localConnectionString": "postgres://postgres:password@localhost:5452/main"
         }
       ],
