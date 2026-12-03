@@ -236,3 +236,16 @@ export async function hasActiveRole(
     .limit(1)
   return Boolean(m)
 }
+
+/** Emails of everyone holding this role, for notices such as "an institute is live". */
+export async function activeRoleEmails(
+  ex: Executor,
+  role: Role
+): Promise<Array<string>> {
+  const rows = await ex
+    .selectDistinct({ email: profiles.email })
+    .from(memberships)
+    .innerJoin(profiles, eq(profiles.id, memberships.userId))
+    .where(and(eq(memberships.role, role), eq(memberships.status, "active")))
+  return rows.map((r) => r.email)
+}

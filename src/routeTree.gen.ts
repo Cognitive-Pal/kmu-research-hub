@@ -27,6 +27,8 @@ import { Route as RegisterIndexRouteImport } from './routes/register/index'
 import { Route as RegisterAcademicRouteImport } from './routes/register/academic'
 import { Route as RegisterDoneRouteImport } from './routes/register/done'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
+import { Route as AppAdminProfileRouteImport } from './routes/_app/admin/profile'
+import { Route as AppAdminProgramsRouteImport } from './routes/_app/admin/programs'
 import { Route as AppAdminSupervisorsRouteImport } from './routes/_app/admin/supervisors'
 import { Route as AppKmuIndexRouteImport } from './routes/_app/kmu/index'
 import { Route as ApiFilesKindRouteImport } from './routes/api/files.$kind'
@@ -125,6 +127,16 @@ const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppAdminRoute,
 } as any)
+const AppAdminProfileRoute = AppAdminProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminProgramsRoute = AppAdminProgramsRouteImport.update({
+  id: '/programs',
+  path: '/programs',
+  getParentRoute: () => AppAdminRoute,
+} as any)
 const AppAdminSupervisorsRoute = AppAdminSupervisorsRouteImport.update({
   id: '/supervisors',
   path: '/supervisors',
@@ -183,6 +195,8 @@ export interface FileRoutesByFullPath {
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
   '/register/': typeof RegisterIndexRoute
+  '/admin/profile': typeof AppAdminProfileRoute
+  '/admin/programs': typeof AppAdminProgramsRoute
   '/admin/supervisors': typeof AppAdminSupervisorsRoute
   '/api/files/$kind': typeof ApiFilesKindRoute
   '/institutes/request/$ref': typeof InstitutesRequestRefRoute
@@ -208,6 +222,8 @@ export interface FileRoutesByTo {
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
   '/register': typeof RegisterIndexRoute
+  '/admin/profile': typeof AppAdminProfileRoute
+  '/admin/programs': typeof AppAdminProgramsRoute
   '/admin/supervisors': typeof AppAdminSupervisorsRoute
   '/api/files/$kind': typeof ApiFilesKindRoute
   '/institutes/request/$ref': typeof InstitutesRequestRefRoute
@@ -237,6 +253,8 @@ export interface FileRoutesById {
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
   '/register/': typeof RegisterIndexRoute
+  '/_app/admin/profile': typeof AppAdminProfileRoute
+  '/_app/admin/programs': typeof AppAdminProgramsRoute
   '/_app/admin/supervisors': typeof AppAdminSupervisorsRoute
   '/api/files/$kind': typeof ApiFilesKindRoute
   '/institutes/request/$ref': typeof InstitutesRequestRefRoute
@@ -266,6 +284,8 @@ export interface FileRouteTypes {
     | '/register/academic'
     | '/register/done'
     | '/register/'
+    | '/admin/profile'
+    | '/admin/programs'
     | '/admin/supervisors'
     | '/api/files/$kind'
     | '/institutes/request/$ref'
@@ -291,6 +311,8 @@ export interface FileRouteTypes {
     | '/register/academic'
     | '/register/done'
     | '/register'
+    | '/admin/profile'
+    | '/admin/programs'
     | '/admin/supervisors'
     | '/api/files/$kind'
     | '/institutes/request/$ref'
@@ -319,6 +341,8 @@ export interface FileRouteTypes {
     | '/register/academic'
     | '/register/done'
     | '/register/'
+    | '/_app/admin/profile'
+    | '/_app/admin/programs'
     | '/_app/admin/supervisors'
     | '/api/files/$kind'
     | '/institutes/request/$ref'
@@ -477,6 +501,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminIndexRouteImport
       parentRoute: typeof AppAdminRoute
     }
+    '/_app/admin/profile': {
+      id: '/_app/admin/profile'
+      path: '/profile'
+      fullPath: '/admin/profile'
+      preLoaderRoute: typeof AppAdminProfileRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/programs': {
+      id: '/_app/admin/programs'
+      path: '/programs'
+      fullPath: '/admin/programs'
+      preLoaderRoute: typeof AppAdminProgramsRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
     '/_app/admin/supervisors': {
       id: '/_app/admin/supervisors'
       path: '/supervisors'
@@ -537,11 +575,15 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppAdminRouteChildren {
+  AppAdminProfileRoute: typeof AppAdminProfileRoute
+  AppAdminProgramsRoute: typeof AppAdminProgramsRoute
   AppAdminSupervisorsRoute: typeof AppAdminSupervisorsRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
 }
 
 const AppAdminRouteChildren: AppAdminRouteChildren = {
+  AppAdminProfileRoute: AppAdminProfileRoute,
+  AppAdminProgramsRoute: AppAdminProgramsRoute,
   AppAdminSupervisorsRoute: AppAdminSupervisorsRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
 }

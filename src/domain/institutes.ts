@@ -84,6 +84,31 @@ export const addInstituteInput = z.object({
 })
 export type AddInstituteInput = z.infer<typeof addInstituteInput>
 
+/** The institute admin (or KMU) confirms the profile. The code may change only until it locks. */
+export const profileInput = z.object({
+  instituteId: z.string().min(1).max(64),
+  name: z.string().trim().min(3, "Enter the institute's full name.").max(200),
+  city: z.string().trim().min(2, "Enter the city.").max(80),
+  status: z.enum(["constituent", "affiliated"]),
+  code: codeSchema.optional(),
+})
+export type ProfileInput = z.infer<typeof profileInput>
+
+export const programsInput = z
+  .object({
+    instituteId: z.string().min(1).max(64),
+    programs: z
+      .array(
+        programInput.extend({
+          id: z.string().max(64).optional(),
+          active: z.boolean(),
+        })
+      )
+      .max(60),
+  })
+  .superRefine((v, ctx) => uniqueProgramCodes(v.programs, ctx))
+export type ProgramsInput = z.infer<typeof programsInput>
+
 export const reviewInput = z.object({
   id: z.string().min(1).max(64),
   decision: z.enum(["approve", "changes", "decline"]),

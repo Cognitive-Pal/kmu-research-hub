@@ -11,9 +11,25 @@ const NAV: Array<{ label?: string; items: Array<NavItem> }> = [
   {
     items: [
       {
+        label: "Setup",
+        icon: "check-circle",
+        link: { to: "/admin", activeOptions: { exact: true } },
+      },
+      {
         label: "Supervisors",
         icon: "users",
         link: { to: "/admin/supervisors" },
+      },
+    ],
+  },
+  {
+    label: "Settings",
+    items: [
+      { label: "Programs", icon: "cap", link: { to: "/admin/programs" } },
+      {
+        label: "Institute profile",
+        icon: "building",
+        link: { to: "/admin/profile" },
       },
     ],
   },

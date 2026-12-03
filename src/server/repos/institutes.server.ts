@@ -214,18 +214,63 @@ export async function nameTaken(
 export async function insertPrograms(
   ex: Executor,
   instituteId: string,
-  list: Array<{ name: string; code: string; level: ProgramLevel }>
+  list: Array<{
+    name: string
+    code: string
+    level: ProgramLevel
+    active?: boolean
+  }>
 ) {
   if (!list.length) return
   const at = new Date()
   await ex.insert(programs).values(
     list.map((p) => ({
+      name: p.name,
+      code: p.code,
+      level: p.level,
+      active: p.active ?? true,
       id: newId("prg"),
       instituteId,
-      ...p,
-      active: true,
       createdAt: at,
       updatedAt: at,
     }))
   )
+}
+
+export function institutePrograms(ex: Executor, instituteId: string) {
+  return ex
+    .select()
+    .from(programs)
+    .where(eq(programs.instituteId, instituteId))
+    .orderBy(asc(programs.name))
+}
+
+export async function updateProgram(
+  ex: Executor,
+  id: string,
+  patch: { name: string; code: string; level: ProgramLevel; active: boolean }
+) {
+  await ex
+    .update(programs)
+    .set({ ...patch, updatedAt: new Date() })
+    .where(eq(programs.id, id))
+}
+
+/** Active programs and active supervisors: what the setup checklist counts. */
+export async function setupNumbers(ex: Executor, instituteId: string) {
+  const [activePrograms, supervisors] = await Promise.all([
+    ex.$count(
+      programs,
+      and(eq(programs.instituteId, instituteId), eq(programs.active, true))
+    ),
+    ex.$count(
+      memberships,
+      and(
+        eq(memberships.instituteId, instituteId),
+        eq(memberships.role, "supervisor"),
+        eq(memberships.status, "active")
+      )
+    ),
+  ])
+  return { activePrograms, supervisors }
 }
