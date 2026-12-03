@@ -12,6 +12,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core"
 import { PROGRAM_LEVELS } from "@/domain/students"
+import type { UniversityRules } from "@/domain/rules"
 
 const ts = (name: string) =>
   timestamp(name, { withTimezone: true, mode: "date" })
@@ -137,41 +138,12 @@ export const memberships = pgTable(
   ]
 )
 
-export type UniversityRules = {
-  warnAt: number
-  blockAt: number
-  maxStudents: number
-  maxCoSupervisors: number
-  groupPlaces: number
-  coAuthorInviteDays: number
-  supervisorInviteDays: number
-  slipDays: number
-  requestReminderDays: number
-  pdfAccess: "kmu_users" | "public"
-  keywordsMin: number
-  keywordsMax: number
-  meaningFloor: number
-  meaningCeil: number
-}
-
-export const DEFAULT_RULES: UniversityRules = {
-  warnAt: 50,
-  blockAt: 80,
-  maxStudents: 20,
-  maxCoSupervisors: 1,
-  groupPlaces: 1,
-  coAuthorInviteDays: 7,
-  supervisorInviteDays: 7,
-  slipDays: 14,
-  requestReminderDays: 7,
-  pdfAccess: "kmu_users",
-  keywordsMin: 3,
-  keywordsMax: 6,
-  meaningFloor: 0.55,
-  meaningCeil: 0.92,
-}
-
 /** Single row (id = 'current'). History in rule_versions. */
+export const counters = pgTable("counters", {
+  key: text("key").primaryKey(),
+  lastNumber: integer("last_number").notNull(),
+})
+
 export const universityRules = pgTable("university_rules", {
   id: text("id").primaryKey(),
   rules: jsonb("rules").$type<UniversityRules>().notNull(),

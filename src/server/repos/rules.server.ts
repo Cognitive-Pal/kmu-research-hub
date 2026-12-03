@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm"
-import { DEFAULT_RULES, universityRules } from "../db/schema.server"
-import type { UniversityRules } from "../db/schema.server"
+import { DEFAULT_RULES } from "@/domain/rules"
+import { universityRules } from "../db/schema.server"
+import type { UniversityRules } from "@/domain/rules"
 import type { Executor } from "../db/client.server"
 
 export async function getRules(ex: Executor): Promise<UniversityRules> {
