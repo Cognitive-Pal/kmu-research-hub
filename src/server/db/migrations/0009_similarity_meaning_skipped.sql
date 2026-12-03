@@ -1,0 +1,1 @@
+ALTER TABLE "similarity_checks" ADD COLUMN "meaning_skipped" boolean DEFAULT false NOT NULL;

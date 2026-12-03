@@ -397,6 +397,8 @@ export const similarityChecks = pgTable(
     band: similarityBand("band").notNull(),
     matches: jsonb("matches").$type<Array<MatchView>>().notNull(),
     rulesVersion: integer("rules_version").notNull(),
+    /** The embedding call failed, so only the exact and wording layers ran. */
+    meaningSkipped: boolean("meaning_skipped").notNull().default(false),
     createdAt: ts("created_at").notNull(),
   },
   (t) => [index("similarity_checks_research_idx").on(t.researchId)]
