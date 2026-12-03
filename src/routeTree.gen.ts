@@ -31,6 +31,7 @@ import { Route as AppAdminProfileRouteImport } from './routes/_app/admin/profile
 import { Route as AppAdminProgramsRouteImport } from './routes/_app/admin/programs'
 import { Route as AppAdminSupervisorsRouteImport } from './routes/_app/admin/supervisors'
 import { Route as AppKmuIndexRouteImport } from './routes/_app/kmu/index'
+import { Route as AppKmuRulesRouteImport } from './routes/_app/kmu/rules'
 import { Route as ApiFilesKindRouteImport } from './routes/api/files.$kind'
 import { Route as InstitutesRequestIndexRouteImport } from './routes/institutes/request/index'
 import { Route as InstitutesRequestRefRouteImport } from './routes/institutes/request/$ref'
@@ -147,6 +148,11 @@ const AppKmuIndexRoute = AppKmuIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppKmuRoute,
 } as any)
+const AppKmuRulesRoute = AppKmuRulesRouteImport.update({
+  id: '/rules',
+  path: '/rules',
+  getParentRoute: () => AppKmuRoute,
+} as any)
 const ApiFilesKindRoute = ApiFilesKindRouteImport.update({
   id: '/api/files/$kind',
   path: '/api/files/$kind',
@@ -198,6 +204,7 @@ export interface FileRoutesByFullPath {
   '/admin/profile': typeof AppAdminProfileRoute
   '/admin/programs': typeof AppAdminProgramsRoute
   '/admin/supervisors': typeof AppAdminSupervisorsRoute
+  '/kmu/rules': typeof AppKmuRulesRoute
   '/api/files/$kind': typeof ApiFilesKindRoute
   '/institutes/request/$ref': typeof InstitutesRequestRefRoute
   '/institutes/request/sent': typeof InstitutesRequestSentRoute
@@ -225,6 +232,7 @@ export interface FileRoutesByTo {
   '/admin/profile': typeof AppAdminProfileRoute
   '/admin/programs': typeof AppAdminProgramsRoute
   '/admin/supervisors': typeof AppAdminSupervisorsRoute
+  '/kmu/rules': typeof AppKmuRulesRoute
   '/api/files/$kind': typeof ApiFilesKindRoute
   '/institutes/request/$ref': typeof InstitutesRequestRefRoute
   '/institutes/request/sent': typeof InstitutesRequestSentRoute
@@ -256,6 +264,7 @@ export interface FileRoutesById {
   '/_app/admin/profile': typeof AppAdminProfileRoute
   '/_app/admin/programs': typeof AppAdminProgramsRoute
   '/_app/admin/supervisors': typeof AppAdminSupervisorsRoute
+  '/_app/kmu/rules': typeof AppKmuRulesRoute
   '/api/files/$kind': typeof ApiFilesKindRoute
   '/institutes/request/$ref': typeof InstitutesRequestRefRoute
   '/institutes/request/sent': typeof InstitutesRequestSentRoute
@@ -287,6 +296,7 @@ export interface FileRouteTypes {
     | '/admin/profile'
     | '/admin/programs'
     | '/admin/supervisors'
+    | '/kmu/rules'
     | '/api/files/$kind'
     | '/institutes/request/$ref'
     | '/institutes/request/sent'
@@ -314,6 +324,7 @@ export interface FileRouteTypes {
     | '/admin/profile'
     | '/admin/programs'
     | '/admin/supervisors'
+    | '/kmu/rules'
     | '/api/files/$kind'
     | '/institutes/request/$ref'
     | '/institutes/request/sent'
@@ -344,6 +355,7 @@ export interface FileRouteTypes {
     | '/_app/admin/profile'
     | '/_app/admin/programs'
     | '/_app/admin/supervisors'
+    | '/_app/kmu/rules'
     | '/api/files/$kind'
     | '/institutes/request/$ref'
     | '/institutes/request/sent'
@@ -529,6 +541,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppKmuIndexRouteImport
       parentRoute: typeof AppKmuRoute
     }
+    '/_app/kmu/rules': {
+      id: '/_app/kmu/rules'
+      path: '/rules'
+      fullPath: '/kmu/rules'
+      preLoaderRoute: typeof AppKmuRulesRouteImport
+      parentRoute: typeof AppKmuRoute
+    }
     '/api/files/$kind': {
       id: '/api/files/$kind'
       path: '/api/files/$kind'
@@ -593,12 +612,14 @@ const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
 )
 
 interface AppKmuRouteChildren {
+  AppKmuRulesRoute: typeof AppKmuRulesRoute
   AppKmuIndexRoute: typeof AppKmuIndexRoute
   AppKmuInstitutesIdRoute: typeof AppKmuInstitutesIdRoute
   AppKmuInstitutesIndexRoute: typeof AppKmuInstitutesIndexRoute
 }
 
 const AppKmuRouteChildren: AppKmuRouteChildren = {
+  AppKmuRulesRoute: AppKmuRulesRoute,
   AppKmuIndexRoute: AppKmuIndexRoute,
   AppKmuInstitutesIdRoute: AppKmuInstitutesIdRoute,
   AppKmuInstitutesIndexRoute: AppKmuInstitutesIndexRoute,

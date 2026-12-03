@@ -26,6 +26,11 @@ function KmuLayout() {
           count: data?.counts.requested,
           link: { to: "/kmu/institutes" },
         },
+        {
+          label: "University rules",
+          icon: "sliders",
+          link: { to: "/kmu/rules" },
+        },
       ],
     },
   ]

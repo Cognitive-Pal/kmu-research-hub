@@ -518,3 +518,10 @@
     align-items: stretch;
   }
 }
+
+.rules-t td:nth-child(2) {
+  white-space: nowrap;
+}
+.rules-t .rh-table {
+  min-width: 760px;
+}
