@@ -7,3 +7,6 @@ dist
 !.env.example
 *.tsbuildinfo
 .DS_Store
+
+# Real thesis titles for meaning-layer calibration
+docs/calibration/pairs.csv
