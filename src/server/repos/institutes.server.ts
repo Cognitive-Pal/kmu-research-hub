@@ -17,6 +17,7 @@ import {
   institutes,
   memberships,
   programs,
+  research,
   students,
 } from "../db/schema.server"
 import type { Executor } from "../db/client.server"
@@ -107,7 +108,7 @@ export async function codeTaken(
 }
 
 /**
- * Every institute with its live numbers. Research counts join here in plan 04.
+ * Every institute with its live numbers; `research` counts approved and completed titles.
  * The subqueries name `${institutes}.id` in full: Drizzle drops the table from a bare column here.
  */
 export function institutesWithCounts(
@@ -132,6 +133,8 @@ export function institutesWithCounts(
         where m.institute_id = ${institutes}.id and m.role = 'supervisor' and m.status = 'active')`,
         students: sql<number>`(select count(*)::int from ${students} s
         where s.institute_id = ${institutes}.id and s.details_completed_at is not null)`,
+        research: sql<number>`(select count(*)::int from ${research} r
+        where r.institute_id = ${institutes}.id and r.stage in ('title_approved', 'completed'))`,
       })
       .from(institutes)
       .where(

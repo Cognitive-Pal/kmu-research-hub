@@ -6,6 +6,7 @@ import {
   memberships,
   profiles,
   programs,
+  research,
   students,
 } from "@/server/db/schema.server"
 import { drainPendingJobs } from "@/server/jobs/jobs.server"
@@ -44,6 +45,7 @@ const iphss = {
 let t: ReturnType<typeof testDeps>
 beforeEach(async () => {
   await resetTestDb([
+    "research",
     "students",
     "supervisors",
     "invitations",
@@ -142,6 +144,25 @@ describe("listInstitutes", () => {
         updatedAt: at,
       })
     }
+    for (const [id, stage] of [
+      ["res_1", "title_approved"],
+      ["res_2", "completed"],
+      ["res_3", "draft"],
+    ] as const)
+      await testDb()
+        .insert(research)
+        .values({
+          id,
+          source: "submitted",
+          instituteId,
+          programId: "prg_1",
+          title: `Title ${id}`,
+          titleNorm: `title ${id}`,
+          stage,
+          version: 1,
+          createdAt: at,
+          updatedAt: at,
+        })
     const r = await listInstitutes(t.deps, kmu, { stage: "all" })
     expect(r.counts).toMatchObject({ setting_up: 1, live: 0, requested: 0 })
     expect(r.institutes[0]).toMatchObject({
@@ -150,6 +171,7 @@ describe("listInstitutes", () => {
       programs: 1,
       supervisors: 0,
       students: 0,
+      research: 2,
     })
     expect(r.unlistedRequests[0]).toMatchObject({ students: 2 })
     expect(

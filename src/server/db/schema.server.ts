@@ -7,13 +7,17 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
+  vector,
 } from "drizzle-orm/pg-core"
+import { RESEARCH_STAGES } from "@/domain/research"
 import { PROGRAM_LEVELS } from "@/domain/students"
 import type { InstituteRequestDetails } from "@/domain/institutes"
 import type { UniversityRules } from "@/domain/rules"
+import type { MatchView } from "@/domain/scoring"
 
 const ts = (name: string) =>
   timestamp(name, { withTimezone: true, mode: "date" })
@@ -301,4 +305,153 @@ export const invitations = pgTable(
     uniqueIndex("invitations_token_uq").on(t.tokenHash),
     index("invitations_user_idx").on(t.userId),
   ]
+)
+
+export const researchSource = pgEnum("research_source", [
+  "submitted",
+  "archive",
+])
+export const researchStage = pgEnum("research_stage", RESEARCH_STAGES)
+export const similarityBand = pgEnum("similarity_band", [
+  "original",
+  "review",
+  "blocked",
+])
+export const supervisionStatus = pgEnum("supervision_status", [
+  "pending",
+  "accepted",
+  "declined",
+  "withdrawn",
+])
+
+/** Permission a supervisor gives to approve a title the check blocked. */
+export type ApprovalPermission = {
+  by: string
+  reason: string
+  score: number
+  at: string
+}
+
+/**
+ * Submitted research and archive records in one table, so the check compares against both.
+ * Trigram, vector, Research ID and one-active-per-lead indexes live in the hand-written research_indexes migration.
+ */
+export const research = pgTable(
+  "research",
+  {
+    id: text("id").primaryKey(),
+    source: researchSource("source").notNull(),
+    instituteId: text("institute_id")
+      .notNull()
+      .references(() => institutes.id),
+    /** Null for archive rows whose program did not match one of the institute's programs. */
+    programId: text("program_id").references(() => programs.id),
+    /** The program as written in an archive import. */
+    programLabel: text("program_label"),
+    leadStudentId: text("lead_student_id").references(() => profiles.id),
+    title: text("title").notNull(),
+    titleNorm: text("title_norm").notNull(),
+    keywords: text("keywords")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    abstract: text("abstract"),
+    stage: researchStage("stage").notNull(),
+    supervisorId: text("supervisor_id").references(() => profiles.id),
+    /** Supervisor and student names as written in an archive import. */
+    supervisorName: text("supervisor_name"),
+    studentNames: text("student_names"),
+    coSupervisorId: text("co_supervisor_id").references(() => profiles.id),
+    researchCode: text("research_code"),
+    year: integer("year"),
+    latestCheckId: text("latest_check_id"),
+    permission: jsonb("permission").$type<ApprovalPermission>(),
+    revisionNote: text("revision_note"),
+    rejectNote: text("reject_note"),
+    embedding: vector("embedding", { dimensions: 1024 }),
+    embeddingModel: text("embedding_model"),
+    acceptedAt: ts("accepted_at"),
+    approvedAt: ts("approved_at"),
+    pdfFileId: text("pdf_file_id"),
+    importId: text("import_id"),
+    version: integer("version").notNull(),
+    createdAt: ts("created_at").notNull(),
+    updatedAt: ts("updated_at").notNull(),
+  },
+  (t) => [
+    index("research_inst_stage_idx").on(t.instituteId, t.stage),
+    index("research_supervisor_idx").on(t.supervisorId),
+  ]
+)
+
+/** Append-only (trigger). `researchId` is null for "test a title". */
+export const similarityChecks = pgTable(
+  "similarity_checks",
+  {
+    id: text("id").primaryKey(),
+    researchId: text("research_id").references(() => research.id),
+    userId: text("user_id").notNull(),
+    titleChecked: text("title_checked").notNull(),
+    keywordsChecked: text("keywords_checked").array().notNull(),
+    overall: integer("overall").notNull(),
+    band: similarityBand("band").notNull(),
+    matches: jsonb("matches").$type<Array<MatchView>>().notNull(),
+    rulesVersion: integer("rules_version").notNull(),
+    createdAt: ts("created_at").notNull(),
+  },
+  (t) => [index("similarity_checks_research_idx").on(t.researchId)]
+)
+
+/** One pending request per research (partial unique index in research_indexes). */
+export const supervisionRequests = pgTable(
+  "supervision_requests",
+  {
+    id: text("id").primaryKey(),
+    researchId: text("research_id")
+      .notNull()
+      .references(() => research.id),
+    supervisorId: text("supervisor_id")
+      .notNull()
+      .references(() => profiles.id),
+    status: supervisionStatus("status").notNull(),
+    declineReason: text("decline_reason"),
+    createdAt: ts("created_at").notNull(),
+    decidedAt: ts("decided_at"),
+    remindedAt: ts("reminded_at"),
+  },
+  (t) => [
+    index("supervision_requests_supervisor_idx").on(t.supervisorId, t.status),
+  ]
+)
+
+/** The supervisor confirmed this student is theirs. A new request after a decline starts with none. */
+export const supervisionConfirmations = pgTable(
+  "supervision_confirmations",
+  {
+    requestId: text("request_id")
+      .notNull()
+      .references(() => supervisionRequests.id),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => profiles.id),
+    confirmedBy: text("confirmed_by").notNull(),
+    confirmedAt: ts("confirmed_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.requestId, t.studentId] })]
+)
+
+/** Append-only (trigger). kind: created, edited, sent, student_confirmed, accepted, declined, revision_requested, approved, rejected, withdrawn, permission_granted. */
+export const researchEvents = pgTable(
+  "research_events",
+  {
+    id: text("id").primaryKey(),
+    researchId: text("research_id")
+      .notNull()
+      .references(() => research.id),
+    actorId: text("actor_id"),
+    kind: text("kind").notNull(),
+    data: jsonb("data").$type<Record<string, unknown>>(),
+    createdAt: ts("created_at").notNull(),
+  },
+  (t) => [index("research_events_research_idx").on(t.researchId, t.createdAt)]
 )

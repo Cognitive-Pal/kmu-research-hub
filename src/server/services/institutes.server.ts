@@ -109,9 +109,7 @@ export async function listInstitutes(
     stageCounts(deps.db),
     unlistedInstitutes(deps.db),
   ])
-  // Approved research arrives in plan 04.
-  const list = rows.map((r) => ({ ...r, research: 0 }))
-  return { institutes: list, counts, unlistedRequests }
+  return { institutes: rows, counts, unlistedRequests }
 }
 
 /** Suspended institutes leave registration and cannot submit; their records stay in the library. */
