@@ -66,7 +66,7 @@ export function adminInvitation(v: {
     : "a KMU admin on Research Hub. You will add institutes, review join requests and set the university rules."
   return mail({
     subject: v.instituteCode
-      ? `You are invited to run ${v.instituteCode} on Research Hub`
+      ? `Set up ${v.instituteCode} on Research Hub`
       : "You are invited to Research Hub as a KMU admin",
     paragraphs: [
       `Assalam-o-Alaikum ${v.name},`,

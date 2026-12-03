@@ -342,7 +342,7 @@ describe("inviteAccount", () => {
     await drain()
     expect(t.mailer.outbox[0]).toMatchObject({
       to: "sana@example.com",
-      subject: "You are invited to run PIC on Research Hub",
+      subject: "Set up PIC on Research Hub",
     })
   })
 
