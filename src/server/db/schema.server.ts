@@ -12,6 +12,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core"
 import { PROGRAM_LEVELS } from "@/domain/students"
+import type { InstituteRequestDetails } from "@/domain/institutes"
 import type { UniversityRules } from "@/domain/rules"
 
 const ts = (name: string) =>
@@ -63,7 +64,7 @@ export const institutes = pgTable(
     city: text("city").notNull(),
     stage: instituteStage("stage").notNull(),
     /** Request form fields (affiliation number, head, focal person, programs, letter file id, notes). */
-    request: jsonb("request").$type<Record<string, unknown>>(),
+    request: jsonb("request").$type<InstituteRequestDetails>(),
     requestRef: text("request_ref"),
     codeLockedAt: ts("code_locked_at"),
     liveAt: ts("live_at"),
@@ -214,6 +215,8 @@ export const files = pgTable("files", {
   sha256: text("sha256").notNull(),
   instituteId: text("institute_id"),
   uploadedBy: text("uploaded_by"),
+  /** What the file was attached to, for single-use uploads such as a request's authorisation letter. */
+  usedBy: text("used_by"),
   createdAt: ts("created_at").notNull(),
 })
 

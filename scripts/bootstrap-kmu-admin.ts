@@ -37,6 +37,7 @@ const ports: Ports = {
   mailer: { send: unused },
   embedder: { embed: unused },
   jobs: { send: unused },
+  turnstile: { verify: unused },
   now: () => new Date(),
 }
 

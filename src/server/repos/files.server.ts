@@ -1,10 +1,10 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, gt, isNull } from "drizzle-orm"
 import { files } from "../db/schema.server"
 import type { Executor } from "../db/client.server"
 
 export type FileRow = typeof files.$inferSelect
 
-export async function insertFile(ex: Executor, f: FileRow) {
+export async function insertFile(ex: Executor, f: typeof files.$inferInsert) {
   await ex.insert(files).values(f)
 }
 
@@ -25,5 +25,35 @@ export async function getOwnFile(
         eq(files.uploadedBy, uploadedBy)
       )
     )
+  return f
+}
+
+/**
+ * Attaches an unused authorisation letter, uploaded within the last hour, to an institute.
+ * Returns false when there is no such letter (missing, too old, or already used).
+ */
+export async function claimLetter(
+  ex: Executor,
+  fileId: string,
+  instituteId: string
+): Promise<boolean> {
+  const since = new Date(Date.now() - 60 * 60_000)
+  const r = await ex
+    .update(files)
+    .set({ usedBy: instituteId })
+    .where(
+      and(
+        eq(files.id, fileId),
+        eq(files.kind, "authorisation_letter"),
+        isNull(files.usedBy),
+        gt(files.createdAt, since)
+      )
+    )
+    .returning({ id: files.id })
+  return r.length > 0
+}
+
+export async function getFile(ex: Executor, id: string) {
+  const [f] = await ex.select().from(files).where(eq(files.id, id))
   return f
 }

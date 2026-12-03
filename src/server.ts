@@ -6,6 +6,7 @@ import { drainPendingJobs, runJob } from "@/server/jobs/jobs.server"
 import { resendMailer } from "@/server/mail/resend.server"
 import { markSent } from "@/server/repos/jobs.server"
 import { workerScope } from "@/server/scope.server"
+import { cloudflareTurnstile } from "@/server/turnstile.server"
 import { neonStorage } from "@/server/storage/neon-storage.server"
 import "@/server/jobs/register-all.server"
 import type { Ports } from "@/server/ports.server"
@@ -21,6 +22,7 @@ type Secrets = {
   AWS_SECRET_ACCESS_KEY: string
   AWS_ENDPOINT_URL_S3: string
   RESEND_API_KEY: string
+  TURNSTILE_SECRET: string
 }
 type AppEnv = Env & Secrets
 
@@ -47,6 +49,7 @@ function buildPorts(env: AppEnv): Ports {
         if (ids.length) await env.JOBS.sendBatch(ids.map((body) => ({ body })))
       },
     },
+    turnstile: cloudflareTurnstile(env.TURNSTILE_SECRET),
     now: () => new Date(),
   }
 }

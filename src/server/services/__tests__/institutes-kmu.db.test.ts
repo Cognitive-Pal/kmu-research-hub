@@ -5,6 +5,7 @@ import {
   institutes,
   memberships,
   profiles,
+  programs,
   students,
 } from "@/server/db/schema.server"
 import { drainPendingJobs } from "@/server/jobs/jobs.server"
@@ -102,12 +103,21 @@ describe("addInstitute", () => {
 
 describe("listInstitutes", () => {
   it("lists institutes with stage counts and students asking for unlisted institutes", async () => {
-    await addInstitute(t.deps, kmu, {
+    const { instituteId } = await addInstitute(t.deps, kmu, {
       ...iphss,
       code: "AAA",
       name: "Alpha Institute",
     })
     const at = new Date()
+    await testDb().insert(programs).values({
+      id: "prg_1",
+      instituteId,
+      code: "DPT",
+      name: "Doctor of Physical Therapy",
+      level: "undergraduate",
+      createdAt: at,
+      updatedAt: at,
+    })
     for (const [id, name] of [
       ["usr_s1", "Swat College"],
       ["usr_s2", "swat college"],
@@ -137,7 +147,7 @@ describe("listInstitutes", () => {
     expect(r.institutes[0]).toMatchObject({
       code: "AAA",
       stage: "setting_up",
-      programs: 0,
+      programs: 1,
       supervisors: 0,
       students: 0,
     })

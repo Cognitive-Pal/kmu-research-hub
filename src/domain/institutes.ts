@@ -71,6 +71,51 @@ export const instituteRequestInput = z
   })
 export type InstituteRequestInput = z.infer<typeof instituteRequestInput>
 
+/** KMU adds a constituent institute directly. */
+export const addInstituteInput = z.object({
+  name: z.string().trim().min(3, "Enter the institute's full name.").max(200),
+  code: codeSchema,
+  status: z.enum(["constituent", "affiliated"]),
+  city: z.string().trim().min(2, "Enter the city.").max(80),
+  focal: z.object({
+    name: z.string().trim().min(3, "Enter the focal person's name.").max(120),
+    email: z.email("Enter a valid email address.").max(254),
+  }),
+})
+export type AddInstituteInput = z.infer<typeof addInstituteInput>
+
+export const reviewInput = z.object({
+  id: z.string().min(1).max(64),
+  decision: z.enum(["approve", "changes", "decline"]),
+  note: z.string().trim().max(1000).optional(),
+})
+
+export const STAGES = [
+  "requested",
+  "setting_up",
+  "live",
+  "suspended",
+  "declined",
+] as const
+export type Stage = (typeof STAGES)[number]
+
+export type ProgramInput = z.infer<typeof programInput>
+
+/** What `institutes.request` holds: the request form's extra fields, review state and setup flags. */
+export type InstituteRequestDetails = {
+  affiliationNumber?: string
+  head?: { name: string; designation: string }
+  focal?: { name: string; email: string; mobile: string }
+  programs?: Array<ProgramInput>
+  letterFileId?: string
+  /** HMAC of the one-time link that reopens the form after KMU asks for changes. */
+  changeTokenHash?: string | null
+  reviewNote?: string | null
+  /** The code before it was released by a decline. */
+  declinedCode?: string
+  profileConfirmedAt?: string
+}
+
 export type SetupCounts = {
   profileComplete: boolean
   activePrograms: number

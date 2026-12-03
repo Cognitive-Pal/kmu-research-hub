@@ -1,0 +1,8 @@
+import type { z } from "zod"
+
+/** Zod issues as `{ "focal.email": "message" }`, the first message per field: the shape AppError.issues uses. */
+export function issuesByPath(error: z.ZodError): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const i of error.issues) out[i.path.join(".") || "_"] ??= i.message
+  return out
+}

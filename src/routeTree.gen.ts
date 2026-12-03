@@ -28,7 +28,13 @@ import { Route as RegisterAcademicRouteImport } from './routes/register/academic
 import { Route as RegisterDoneRouteImport } from './routes/register/done'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminSupervisorsRouteImport } from './routes/_app/admin/supervisors'
+import { Route as AppKmuIndexRouteImport } from './routes/_app/kmu/index'
 import { Route as ApiFilesKindRouteImport } from './routes/api/files.$kind'
+import { Route as InstitutesRequestIndexRouteImport } from './routes/institutes/request/index'
+import { Route as InstitutesRequestRefRouteImport } from './routes/institutes/request/$ref'
+import { Route as InstitutesRequestSentRouteImport } from './routes/institutes/request/sent'
+import { Route as AppKmuInstitutesIndexRouteImport } from './routes/_app/kmu/institutes/index'
+import { Route as AppKmuInstitutesIdRouteImport } from './routes/_app/kmu/institutes/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -124,10 +130,40 @@ const AppAdminSupervisorsRoute = AppAdminSupervisorsRouteImport.update({
   path: '/supervisors',
   getParentRoute: () => AppAdminRoute,
 } as any)
+const AppKmuIndexRoute = AppKmuIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppKmuRoute,
+} as any)
 const ApiFilesKindRoute = ApiFilesKindRouteImport.update({
   id: '/api/files/$kind',
   path: '/api/files/$kind',
   getParentRoute: () => rootRouteImport,
+} as any)
+const InstitutesRequestIndexRoute = InstitutesRequestIndexRouteImport.update({
+  id: '/institutes/request/',
+  path: '/institutes/request/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InstitutesRequestRefRoute = InstitutesRequestRefRouteImport.update({
+  id: '/institutes/request/$ref',
+  path: '/institutes/request/$ref',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InstitutesRequestSentRoute = InstitutesRequestSentRouteImport.update({
+  id: '/institutes/request/sent',
+  path: '/institutes/request/sent',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppKmuInstitutesIndexRoute = AppKmuInstitutesIndexRouteImport.update({
+  id: '/institutes/',
+  path: '/institutes/',
+  getParentRoute: () => AppKmuRoute,
+} as any)
+const AppKmuInstitutesIdRoute = AppKmuInstitutesIdRouteImport.update({
+  id: '/institutes/$id',
+  path: '/institutes/$id',
+  getParentRoute: () => AppKmuRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -138,7 +174,7 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/admin': typeof AppAdminRouteWithChildren
   '/home': typeof AppHomeRoute
-  '/kmu': typeof AppKmuRoute
+  '/kmu': typeof AppKmuRouteWithChildren
   '/profile': typeof AppProfileRoute
   '/supervisor': typeof AppSupervisorRoute
   '/dev/gallery': typeof DevGalleryRoute
@@ -149,7 +185,13 @@ export interface FileRoutesByFullPath {
   '/register/': typeof RegisterIndexRoute
   '/admin/supervisors': typeof AppAdminSupervisorsRoute
   '/api/files/$kind': typeof ApiFilesKindRoute
+  '/institutes/request/$ref': typeof InstitutesRequestRefRoute
+  '/institutes/request/sent': typeof InstitutesRequestSentRoute
   '/admin/': typeof AppAdminIndexRoute
+  '/kmu/': typeof AppKmuIndexRoute
+  '/institutes/request/': typeof InstitutesRequestIndexRoute
+  '/kmu/institutes/$id': typeof AppKmuInstitutesIdRoute
+  '/kmu/institutes/': typeof AppKmuInstitutesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -158,7 +200,6 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/home': typeof AppHomeRoute
-  '/kmu': typeof AppKmuRoute
   '/profile': typeof AppProfileRoute
   '/supervisor': typeof AppSupervisorRoute
   '/dev/gallery': typeof DevGalleryRoute
@@ -169,7 +210,13 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterIndexRoute
   '/admin/supervisors': typeof AppAdminSupervisorsRoute
   '/api/files/$kind': typeof ApiFilesKindRoute
+  '/institutes/request/$ref': typeof InstitutesRequestRefRoute
+  '/institutes/request/sent': typeof InstitutesRequestSentRoute
   '/admin': typeof AppAdminIndexRoute
+  '/kmu': typeof AppKmuIndexRoute
+  '/institutes/request': typeof InstitutesRequestIndexRoute
+  '/kmu/institutes/$id': typeof AppKmuInstitutesIdRoute
+  '/kmu/institutes': typeof AppKmuInstitutesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -181,7 +228,7 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/_app/admin': typeof AppAdminRouteWithChildren
   '/_app/home': typeof AppHomeRoute
-  '/_app/kmu': typeof AppKmuRoute
+  '/_app/kmu': typeof AppKmuRouteWithChildren
   '/_app/profile': typeof AppProfileRoute
   '/_app/supervisor': typeof AppSupervisorRoute
   '/dev/gallery': typeof DevGalleryRoute
@@ -192,7 +239,13 @@ export interface FileRoutesById {
   '/register/': typeof RegisterIndexRoute
   '/_app/admin/supervisors': typeof AppAdminSupervisorsRoute
   '/api/files/$kind': typeof ApiFilesKindRoute
+  '/institutes/request/$ref': typeof InstitutesRequestRefRoute
+  '/institutes/request/sent': typeof InstitutesRequestSentRoute
   '/_app/admin/': typeof AppAdminIndexRoute
+  '/_app/kmu/': typeof AppKmuIndexRoute
+  '/institutes/request/': typeof InstitutesRequestIndexRoute
+  '/_app/kmu/institutes/$id': typeof AppKmuInstitutesIdRoute
+  '/_app/kmu/institutes/': typeof AppKmuInstitutesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -215,7 +268,13 @@ export interface FileRouteTypes {
     | '/register/'
     | '/admin/supervisors'
     | '/api/files/$kind'
+    | '/institutes/request/$ref'
+    | '/institutes/request/sent'
     | '/admin/'
+    | '/kmu/'
+    | '/institutes/request/'
+    | '/kmu/institutes/$id'
+    | '/kmu/institutes/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -224,7 +283,6 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sign-in'
     | '/home'
-    | '/kmu'
     | '/profile'
     | '/supervisor'
     | '/dev/gallery'
@@ -235,7 +293,13 @@ export interface FileRouteTypes {
     | '/register'
     | '/admin/supervisors'
     | '/api/files/$kind'
+    | '/institutes/request/$ref'
+    | '/institutes/request/sent'
     | '/admin'
+    | '/kmu'
+    | '/institutes/request'
+    | '/kmu/institutes/$id'
+    | '/kmu/institutes'
   id:
     | '__root__'
     | '/'
@@ -257,7 +321,13 @@ export interface FileRouteTypes {
     | '/register/'
     | '/_app/admin/supervisors'
     | '/api/files/$kind'
+    | '/institutes/request/$ref'
+    | '/institutes/request/sent'
     | '/_app/admin/'
+    | '/_app/kmu/'
+    | '/institutes/request/'
+    | '/_app/kmu/institutes/$id'
+    | '/_app/kmu/institutes/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -274,6 +344,9 @@ export interface RootRouteChildren {
   RegisterDoneRoute: typeof RegisterDoneRoute
   RegisterIndexRoute: typeof RegisterIndexRoute
   ApiFilesKindRoute: typeof ApiFilesKindRoute
+  InstitutesRequestRefRoute: typeof InstitutesRequestRefRoute
+  InstitutesRequestSentRoute: typeof InstitutesRequestSentRoute
+  InstitutesRequestIndexRoute: typeof InstitutesRequestIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -411,12 +484,54 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminSupervisorsRouteImport
       parentRoute: typeof AppAdminRoute
     }
+    '/_app/kmu/': {
+      id: '/_app/kmu/'
+      path: '/'
+      fullPath: '/kmu/'
+      preLoaderRoute: typeof AppKmuIndexRouteImport
+      parentRoute: typeof AppKmuRoute
+    }
     '/api/files/$kind': {
       id: '/api/files/$kind'
       path: '/api/files/$kind'
       fullPath: '/api/files/$kind'
       preLoaderRoute: typeof ApiFilesKindRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/institutes/request/': {
+      id: '/institutes/request/'
+      path: '/institutes/request'
+      fullPath: '/institutes/request/'
+      preLoaderRoute: typeof InstitutesRequestIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/institutes/request/$ref': {
+      id: '/institutes/request/$ref'
+      path: '/institutes/request/$ref'
+      fullPath: '/institutes/request/$ref'
+      preLoaderRoute: typeof InstitutesRequestRefRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/institutes/request/sent': {
+      id: '/institutes/request/sent'
+      path: '/institutes/request/sent'
+      fullPath: '/institutes/request/sent'
+      preLoaderRoute: typeof InstitutesRequestSentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/kmu/institutes/': {
+      id: '/_app/kmu/institutes/'
+      path: '/institutes'
+      fullPath: '/kmu/institutes/'
+      preLoaderRoute: typeof AppKmuInstitutesIndexRouteImport
+      parentRoute: typeof AppKmuRoute
+    }
+    '/_app/kmu/institutes/$id': {
+      id: '/_app/kmu/institutes/$id'
+      path: '/institutes/$id'
+      fullPath: '/kmu/institutes/$id'
+      preLoaderRoute: typeof AppKmuInstitutesIdRouteImport
+      parentRoute: typeof AppKmuRoute
     }
   }
 }
@@ -435,10 +550,25 @@ const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
   AppAdminRouteChildren,
 )
 
+interface AppKmuRouteChildren {
+  AppKmuIndexRoute: typeof AppKmuIndexRoute
+  AppKmuInstitutesIdRoute: typeof AppKmuInstitutesIdRoute
+  AppKmuInstitutesIndexRoute: typeof AppKmuInstitutesIndexRoute
+}
+
+const AppKmuRouteChildren: AppKmuRouteChildren = {
+  AppKmuIndexRoute: AppKmuIndexRoute,
+  AppKmuInstitutesIdRoute: AppKmuInstitutesIdRoute,
+  AppKmuInstitutesIndexRoute: AppKmuInstitutesIndexRoute,
+}
+
+const AppKmuRouteWithChildren =
+  AppKmuRoute._addFileChildren(AppKmuRouteChildren)
+
 interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRouteWithChildren
   AppHomeRoute: typeof AppHomeRoute
-  AppKmuRoute: typeof AppKmuRoute
+  AppKmuRoute: typeof AppKmuRouteWithChildren
   AppProfileRoute: typeof AppProfileRoute
   AppSupervisorRoute: typeof AppSupervisorRoute
 }
@@ -446,7 +576,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRouteWithChildren,
   AppHomeRoute: AppHomeRoute,
-  AppKmuRoute: AppKmuRoute,
+  AppKmuRoute: AppKmuRouteWithChildren,
   AppProfileRoute: AppProfileRoute,
   AppSupervisorRoute: AppSupervisorRoute,
 }
@@ -467,6 +597,9 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterDoneRoute: RegisterDoneRoute,
   RegisterIndexRoute: RegisterIndexRoute,
   ApiFilesKindRoute: ApiFilesKindRoute,
+  InstitutesRequestRefRoute: InstitutesRequestRefRoute,
+  InstitutesRequestSentRoute: InstitutesRequestSentRoute,
+  InstitutesRequestIndexRoute: InstitutesRequestIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

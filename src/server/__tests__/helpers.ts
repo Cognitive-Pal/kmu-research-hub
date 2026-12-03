@@ -19,6 +19,7 @@ export function testDeps(overrides: Partial<Ports> = {}) {
     storage,
     embedder: fakeEmbedder(),
     jobs: { send: async (ids) => void sentJobs.push(...ids) },
+    turnstile: { verify: async () => true },
     now: () => new Date(),
     ...overrides,
   }

@@ -25,6 +25,9 @@ export interface MailerPort {
 export interface EmbedderPort {
   embed: (texts: Array<string>) => Promise<Array<Array<number>>>
 }
+export interface TurnstilePort {
+  verify: (token: string, ip: string | null) => Promise<boolean>
+}
 export interface JobSender {
   send: (jobIds: Array<string>) => Promise<void>
 }
@@ -34,6 +37,7 @@ export type Ports = {
   mailer: MailerPort
   embedder: EmbedderPort
   jobs: JobSender
+  turnstile: TurnstilePort
   now: () => Date
 }
 
@@ -48,8 +52,8 @@ export function getPorts(): Ports {
     ...workerScope.getStore()?.ports,
     ...testPorts,
   }
-  const { auth, storage, mailer, embedder, jobs } = merged
-  if (!auth || !storage || !mailer || !embedder || !jobs)
+  const { auth, storage, mailer, embedder, jobs, turnstile } = merged
+  if (!auth || !storage || !mailer || !embedder || !jobs || !turnstile)
     throw new Error(
       "Ports are not set: run inside the Worker scope or call setTestPorts()."
     )
@@ -59,6 +63,7 @@ export function getPorts(): Ports {
     mailer,
     embedder,
     jobs,
+    turnstile,
     now: merged.now ?? (() => new Date()),
   }
 }

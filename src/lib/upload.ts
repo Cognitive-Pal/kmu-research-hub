@@ -4,12 +4,16 @@ import type { AppErrorCode } from "@/lib/app-error"
 type UploadReply = { fileId?: string; code?: AppErrorCode; message?: string }
 
 /** Sends one file to /api/files/<kind> and returns its id. Errors come back as AppError. */
-export async function uploadFile(kind: string, file: File): Promise<string> {
+export async function uploadFile(
+  kind: string,
+  file: File,
+  headers?: Record<string, string>
+): Promise<string> {
   let res: Response
   try {
     res = await fetch(
       `/api/files/${kind}?name=${encodeURIComponent(file.name)}`,
-      { method: "POST", body: file }
+      { method: "POST", body: file, headers }
     )
   } catch {
     throw new AppError(

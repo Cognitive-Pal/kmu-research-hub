@@ -160,4 +160,27 @@ describe("handleFileUpload", () => {
       message: "Upload a PDF, JPG or PNG file.",
     })
   })
+
+  it("takes a public authorisation letter only with a passed Turnstile check", async () => {
+    testPorts({ turnstile: { verify: async (token) => token === "ok" } })
+    const pdf = new TextEncoder().encode("%PDF-1.7 letter")
+    const letter = (headers: Record<string, string>) =>
+      new Request(
+        "http://localhost:3000/api/files/authorisation-letter?name=letter.pdf",
+        { method: "POST", body: pdf, headers: { ...sameOrigin, ...headers } }
+      )
+    const refused = await handleFileUpload(letter({}), "authorisation-letter")
+    expect(refused.status).toBe(400)
+    const res = await handleFileUpload(
+      letter({ "x-turnstile-token": "ok" }),
+      "authorisation-letter"
+    )
+    expect(res.status).toBe(200)
+    const [row] = await testDb().select().from(files)
+    expect(row).toMatchObject({
+      kind: "authorisation_letter",
+      uploadedBy: null,
+      usedBy: null,
+    })
+  })
 })

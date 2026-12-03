@@ -12,6 +12,7 @@ import {
   or,
   sql,
 } from "drizzle-orm"
+import { newId } from "@/domain/ids"
 import {
   institutes,
   memberships,
@@ -19,6 +20,7 @@ import {
   students,
 } from "../db/schema.server"
 import type { Executor } from "../db/client.server"
+import type { ProgramLevel } from "@/domain/students"
 
 export async function getInstitute(ex: Executor, id: string) {
   const [i] = await ex.select().from(institutes).where(eq(institutes.id, id))
@@ -104,39 +106,48 @@ export async function codeTaken(
   return Boolean(i)
 }
 
-/** Every institute with its live numbers. Research counts join here in plan 04. */
+/**
+ * Every institute with its live numbers. Research counts join here in plan 04.
+ * The subqueries name `${institutes}.id` in full: Drizzle drops the table from a bare column here.
+ */
 export function institutesWithCounts(
   ex: Executor,
   f: { stage?: Stage; search?: string }
 ) {
   const like = f.search ? `%${f.search}%` : undefined
-  return ex
-    .select({
-      id: institutes.id,
-      name: institutes.name,
-      code: institutes.code,
-      status: institutes.status,
-      city: institutes.city,
-      stage: institutes.stage,
-      requestRef: institutes.requestRef,
-      createdAt: institutes.createdAt,
-      programs: sql<number>`(select count(*)::int from ${programs} p
-        where p.institute_id = ${institutes.id} and p.active)`,
-      supervisors: sql<number>`(select count(*)::int from ${memberships} m
-        where m.institute_id = ${institutes.id} and m.role = 'supervisor' and m.status = 'active')`,
-      students: sql<number>`(select count(*)::int from ${students} s
-        where s.institute_id = ${institutes.id} and s.details_completed_at is not null)`,
-    })
-    .from(institutes)
-    .where(
-      and(
-        f.stage ? eq(institutes.stage, f.stage) : undefined,
-        like
-          ? or(ilike(institutes.name, like), ilike(institutes.code, like))
-          : undefined
+  return (
+    ex
+      .select({
+        id: institutes.id,
+        name: institutes.name,
+        code: institutes.code,
+        status: institutes.status,
+        city: institutes.city,
+        stage: institutes.stage,
+        requestRef: institutes.requestRef,
+        createdAt: institutes.createdAt,
+        programs: sql<number>`(select count(*)::int from ${programs} p
+        where p.institute_id = ${institutes}.id and p.active)`,
+        supervisors: sql<number>`(select count(*)::int from ${memberships} m
+        where m.institute_id = ${institutes}.id and m.role = 'supervisor' and m.status = 'active')`,
+        students: sql<number>`(select count(*)::int from ${students} s
+        where s.institute_id = ${institutes}.id and s.details_completed_at is not null)`,
+      })
+      .from(institutes)
+      .where(
+        and(
+          f.stage ? eq(institutes.stage, f.stage) : undefined,
+          like
+            ? or(ilike(institutes.name, like), ilike(institutes.code, like))
+            : undefined
+        )
       )
-    )
-    .orderBy(asc(institutes.name))
+      // Requests to review first.
+      .orderBy(
+        sql`${institutes.stage} = 'requested' desc`,
+        asc(institutes.name)
+      )
+  )
 }
 
 export async function stageCounts(ex: Executor) {
@@ -171,4 +182,50 @@ export function unlistedInstitutes(ex: Executor, limit = 10) {
     .groupBy(key)
     .orderBy(desc(count()), asc(key))
     .limit(limit)
+}
+
+export async function instituteByRef(ex: Executor, ref: string) {
+  const [i] = await ex
+    .select()
+    .from(institutes)
+    .where(eq(institutes.requestRef, ref))
+  return i
+}
+
+/** Whether another institute, not declined, has this name (case ignored). */
+export async function nameTaken(
+  ex: Executor,
+  name: string,
+  exceptId: string
+): Promise<boolean> {
+  const [i] = await ex
+    .select({ id: institutes.id })
+    .from(institutes)
+    .where(
+      and(
+        sql`lower(${institutes.name}) = ${name.toLowerCase()}`,
+        ne(institutes.id, exceptId),
+        ne(institutes.stage, "declined")
+      )
+    )
+  return Boolean(i)
+}
+
+export async function insertPrograms(
+  ex: Executor,
+  instituteId: string,
+  list: Array<{ name: string; code: string; level: ProgramLevel }>
+) {
+  if (!list.length) return
+  const at = new Date()
+  await ex.insert(programs).values(
+    list.map((p) => ({
+      id: newId("prg"),
+      instituteId,
+      ...p,
+      active: true,
+      createdAt: at,
+      updatedAt: at,
+    }))
+  )
 }

@@ -29,7 +29,9 @@
     "APP_ORIGIN": "https://hub.example.edu.pk",
     "S3_BUCKET": "theses",
     "AWS_REGION": "ap-southeast-1",
-    "MAIL_FROM": "Research Hub <hub@example.edu.pk>"
+    "MAIL_FROM": "Research Hub <hub@example.edu.pk>",
+    // Cloudflare's always-pass test site key until the real widget is created (plan 07).
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
   },
   "env": {
     "preview": {
@@ -58,7 +60,8 @@
         "APP_ORIGIN": "https://kmu-research-hub-preview.iam-abdulrehman-dev.workers.dev",
         "S3_BUCKET": "theses",
         "AWS_REGION": "ap-southeast-1",
-        "MAIL_FROM": "Research Hub <hub@example.edu.pk>"
+        "MAIL_FROM": "Research Hub <hub@example.edu.pk>",
+        "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
       }
     }
   }
