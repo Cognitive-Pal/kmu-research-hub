@@ -3,7 +3,6 @@ import {
   listInstitutesFn,
   requestDetailsFn,
   requestForChangesFn,
-  turnstileSiteKeyFn,
 } from "./institutes.functions"
 import type { Stage } from "@/domain/institutes"
 
@@ -29,12 +28,6 @@ export const requestDetailsQuery = (id: string) =>
     queryKey: institutesKeys.request(id),
     queryFn: () => requestDetailsFn({ data: { id } }),
   })
-
-export const turnstileSiteKeyQuery = queryOptions({
-  queryKey: ["turnstile-site-key"],
-  queryFn: () => turnstileSiteKeyFn(),
-  staleTime: Infinity,
-})
 
 export const requestForChangesQuery = (ref: string, token: string) =>
   queryOptions({

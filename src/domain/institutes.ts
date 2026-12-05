@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { turnstileToken } from "./human-check"
 import { PROGRAM_LEVELS, normaliseMobile } from "./students"
 import { isValidCode } from "./text"
 import type { UniversityRules } from "./rules"
@@ -58,7 +59,7 @@ export const instituteRequestInput = z
     }),
     programs: z.array(programInput).min(1, "Add at least one program.").max(30),
     letterFileId: z.string().min(1, "Attach the authorisation letter.").max(64),
-    turnstileToken: z.string().min(1, "Please complete the check.").max(4096),
+    turnstileToken,
   })
   .superRefine((v, ctx) => {
     if (v.status === "affiliated" && !v.affiliationNumber)

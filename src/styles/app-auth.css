@@ -444,3 +444,8 @@
     position: static;
   }
 }
+
+/* Cloudflare's bot check; reserves the widget's height so the form does not jump. */
+.turnstile {
+  min-height: 65px;
+}

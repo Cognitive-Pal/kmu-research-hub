@@ -35,6 +35,8 @@ export const addSupervisorFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { currentDeps } = await import("@/server/deps.server")
     const { addSupervisor } = await import("@/server/services/staff.server")
+    const { enforceRateLimit } = await import("@/server/rate-limit.server")
+    await enforceRateLimit("slip", context.viewer.userId)
     return addSupervisor(currentDeps(), context.viewer, data)
   })
 
@@ -44,6 +46,8 @@ export const importFacultyFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { currentDeps } = await import("@/server/deps.server")
     const { importFaculty } = await import("@/server/services/staff.server")
+    const { enforceRateLimit } = await import("@/server/rate-limit.server")
+    await enforceRateLimit("slip", context.viewer.userId)
     return importFaculty(currentDeps(), context.viewer, data)
   })
 
@@ -53,6 +57,8 @@ export const newSlipFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { currentDeps } = await import("@/server/deps.server")
     const { newSlip } = await import("@/server/services/staff.server")
+    const { enforceRateLimit } = await import("@/server/rate-limit.server")
+    await enforceRateLimit("slip", context.viewer.userId)
     return newSlip(currentDeps(), context.viewer, data.userId)
   })
 

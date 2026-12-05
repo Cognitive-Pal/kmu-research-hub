@@ -1,9 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { turnstileSiteKeyQuery } from "@/features/auth/auth.queries"
 import { RequestForm } from "@/features/institutes/request-form"
 import { RequestPage } from "@/features/institutes/request-page"
 import { useSubmitInstituteRequest } from "@/features/institutes/institutes.mutations"
-import { turnstileSiteKeyQuery } from "@/features/institutes/institutes.queries"
 
 export const Route = createFileRoute("/institutes/request/")({
   loader: ({ context }) =>

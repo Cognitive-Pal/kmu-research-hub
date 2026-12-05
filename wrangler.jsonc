@@ -10,8 +10,8 @@
     {
       "binding": "HYPERDRIVE",
       "id": "f6c1b5b8f41d49129943a7f6038184ba",
-      "localConnectionString": "postgres://postgres:password@localhost:5452/main"
-    }
+      "localConnectionString": "postgres://postgres:password@localhost:5452/main",
+    },
   ],
   "queues": {
     "producers": [{ "binding": "JOBS", "queue": "kmu-jobs" }],
@@ -20,18 +20,41 @@
         "queue": "kmu-jobs",
         "max_batch_size": 10,
         "max_retries": 5,
-        "dead_letter_queue": "kmu-jobs-dlq"
-      }
-    ]
+        "dead_letter_queue": "kmu-jobs-dlq",
+      },
+    ],
   },
   "triggers": { "crons": ["*/5 * * * *"] },
+  // Per minute: sign-in, registration and reset per IP; public forms per IP; slips per admin; title checks per user.
+  "ratelimits": [
+    {
+      "name": "RL_AUTH",
+      "namespace_id": "1101",
+      "simple": { "limit": 10, "period": 60 },
+    },
+    {
+      "name": "RL_FORM",
+      "namespace_id": "1102",
+      "simple": { "limit": 5, "period": 60 },
+    },
+    {
+      "name": "RL_SLIP",
+      "namespace_id": "1103",
+      "simple": { "limit": 20, "period": 60 },
+    },
+    {
+      "name": "RL_CHECK",
+      "namespace_id": "1104",
+      "simple": { "limit": 20, "period": 60 },
+    },
+  ],
   "vars": {
     "APP_ORIGIN": "https://hub.example.edu.pk",
     "S3_BUCKET": "theses",
     "AWS_REGION": "ap-southeast-1",
     "MAIL_FROM": "Research Hub <hub@example.edu.pk>",
     // Cloudflare's always-pass test site key until the real widget is created (plan 07).
-    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
   },
   "env": {
     "preview": {
@@ -41,8 +64,8 @@
         {
           "binding": "HYPERDRIVE",
           "id": "2924a3fd44474c6f82d0e7ab9ac52e37",
-          "localConnectionString": "postgres://postgres:password@localhost:5452/main"
-        }
+          "localConnectionString": "postgres://postgres:password@localhost:5452/main",
+        },
       ],
       "queues": {
         "producers": [{ "binding": "JOBS", "queue": "kmu-jobs-preview" }],
@@ -51,18 +74,40 @@
             "queue": "kmu-jobs-preview",
             "max_batch_size": 10,
             "max_retries": 5,
-            "dead_letter_queue": "kmu-jobs-preview-dlq"
-          }
-        ]
+            "dead_letter_queue": "kmu-jobs-preview-dlq",
+          },
+        ],
       },
       "triggers": { "crons": ["*/5 * * * *"] },
+      "ratelimits": [
+        {
+          "name": "RL_AUTH",
+          "namespace_id": "2101",
+          "simple": { "limit": 10, "period": 60 },
+        },
+        {
+          "name": "RL_FORM",
+          "namespace_id": "2102",
+          "simple": { "limit": 5, "period": 60 },
+        },
+        {
+          "name": "RL_SLIP",
+          "namespace_id": "2103",
+          "simple": { "limit": 20, "period": 60 },
+        },
+        {
+          "name": "RL_CHECK",
+          "namespace_id": "2104",
+          "simple": { "limit": 20, "period": 60 },
+        },
+      ],
       "vars": {
         "APP_ORIGIN": "https://kmu-research-hub-preview.iam-abdulrehman-dev.workers.dev",
         "S3_BUCKET": "theses",
         "AWS_REGION": "ap-southeast-1",
         "MAIL_FROM": "Research Hub <hub@example.edu.pk>",
-        "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
-      }
-    }
-  }
+        "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+      },
+    },
+  },
 }

@@ -15,19 +15,17 @@ const link = z.object({
   token: z.string().min(1).max(200),
 })
 
-/** Public: the Turnstile site key for the request form. */
-export const turnstileSiteKeyFn = createServerFn({ method: "GET" })
-  .middleware([errorMiddleware])
-  .handler(() => process.env.TURNSTILE_SITE_KEY)
-
 export const submitInstituteRequestFn = createServerFn({ method: "POST" })
   .middleware([errorMiddleware])
   .validator(validate(instituteRequestInput))
   .handler(async ({ data }) => {
     const { currentDeps } = await import("@/server/deps.server")
     const { clientIp } = await import("@/server/request-ip.server")
+    const { enforceRateLimit, ipKey } =
+      await import("@/server/rate-limit.server")
     const { submitInstituteRequest } =
       await import("@/server/services/institutes-requests.server")
+    await enforceRateLimit("form", ipKey())
     return submitInstituteRequest(currentDeps(), data, clientIp())
   })
 
@@ -47,8 +45,11 @@ export const resubmitInstituteRequestFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { currentDeps } = await import("@/server/deps.server")
     const { clientIp } = await import("@/server/request-ip.server")
+    const { enforceRateLimit, ipKey } =
+      await import("@/server/rate-limit.server")
     const { resubmitInstituteRequest } =
       await import("@/server/services/institutes-requests.server")
+    await enforceRateLimit("form", ipKey())
     return resubmitInstituteRequest(currentDeps(), data, clientIp())
   })
 

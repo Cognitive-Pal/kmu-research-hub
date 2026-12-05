@@ -124,11 +124,16 @@ describe("institute setup", () => {
   })
 
   it("lets a student of an unlisted institute pick it once it is live", async () => {
-    const { userId } = await registerStudentAccount(t.deps, {
-      fullName: "Ayesha Khan",
-      email: "ayesha@example.com",
-      password: "hamstring-season-41",
-    })
+    const { userId } = await registerStudentAccount(
+      t.deps,
+      {
+        fullName: "Ayesha Khan",
+        email: "ayesha@example.com",
+        password: "hamstring-season-41",
+        turnstileToken: "ok",
+      },
+      null
+    )
     const student = viewer(userId, "student", null)
     const details = {
       semester: 7,
@@ -168,11 +173,16 @@ describe("institute setup", () => {
   })
 
   it("emails the KMU admins when an institute goes live", async () => {
-    const { userId } = await registerStudentAccount(t.deps, {
-      fullName: "Dr. Nadia Rehman",
-      email: "nadia@example.com",
-      password: "walnut-harbour-ledger",
-    })
+    const { userId } = await registerStudentAccount(
+      t.deps,
+      {
+        fullName: "Dr. Nadia Rehman",
+        email: "nadia@example.com",
+        password: "walnut-harbour-ledger",
+        turnstileToken: "ok",
+      },
+      null
+    )
     await testDb()
       .update(memberships)
       .set({ role: "kmu_admin" })

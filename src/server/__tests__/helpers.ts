@@ -13,18 +13,30 @@ export function testDeps(overrides: Partial<Ports> = {}) {
   const mailer = memoryMailer()
   const storage = memoryStorage()
   const sentJobs: Array<string> = []
-  const ports: Ports = {
+  const ports = fakePorts({
     auth: auth.port,
     mailer,
     storage,
-    embedder: fakeEmbedder(),
     jobs: { send: async (ids) => void sentJobs.push(...ids) },
+    ...overrides,
+  })
+  const deps: Deps = { db: testDb(), ports }
+  return { deps, auth, mailer, storage, sentJobs }
+}
+
+/** In-memory ports only, for unit tests that never touch the database. */
+export function fakePorts(overrides: Partial<Ports> = {}): Ports {
+  return {
+    auth: fakeAuth().port,
+    mailer: memoryMailer(),
+    storage: memoryStorage(),
+    embedder: fakeEmbedder(),
+    jobs: { send: async () => {} },
     turnstile: { verify: async () => true },
+    rateLimit: { limit: async () => true },
     now: () => new Date(),
     ...overrides,
   }
-  const deps: Deps = { db: testDb(), ports }
-  return { deps, auth, mailer, storage, sentJobs }
 }
 
 /** Installs in-memory ports for code that reads getPorts() (loadViewer, middleware). */

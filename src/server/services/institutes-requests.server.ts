@@ -24,6 +24,7 @@ import {
   updateInstitute,
 } from "../repos/institutes.server"
 import { profileIdByEmail } from "../repos/people.server"
+import { verifyHuman } from "../turnstile.server"
 import {
   FOCAL_HAS_ACCOUNT,
   checkCodeAndFocal,
@@ -40,15 +41,9 @@ import type {
   InstituteRequestInput,
 } from "@/domain/institutes"
 
-const CHECK_FAILED = "Please complete the check and try again."
 const LETTER_AGAIN = "Attach the authorisation letter again."
 const LINK_GONE =
   "This link has expired or was already used. Ask KMU for a new one."
-
-async function verifyHuman(deps: Deps, token: string, ip: string | null) {
-  if (!(await deps.ports.turnstile.verify(token, ip)))
-    throw new AppError("VALIDATION", CHECK_FAILED, { _: CHECK_FAILED })
-}
 
 /** The request form's fields as stored on the institute row. */
 function columnsFrom(input: InstituteRequestInput) {

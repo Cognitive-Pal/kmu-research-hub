@@ -38,6 +38,7 @@ const ports: Ports = {
   embedder: { embed: unused },
   jobs: { send: unused },
   turnstile: { verify: unused },
+  rateLimit: { limit: unused },
   now: () => new Date(),
 }
 

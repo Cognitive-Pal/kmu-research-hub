@@ -2,6 +2,7 @@ import { hasRole } from "@/domain/authz"
 import { AppError, toAppError } from "@/lib/app-error"
 import { currentDeps } from "../deps.server"
 import { getPorts } from "../ports.server"
+import { enforceRateLimit } from "../rate-limit.server"
 import { loadViewer } from "../viewer.server"
 import { attachThesisPdf, thesisPdfTarget } from "./pdf.server"
 import { receiveUpload } from "./uploads.server"
@@ -52,6 +53,7 @@ const KINDS: Record<string, (request: Request) => Promise<Upload>> = {
   "authorisation-letter": async (request) => {
     const token = request.headers.get("x-turnstile-token") ?? ""
     const ip = request.headers.get("cf-connecting-ip")
+    await enforceRateLimit("form", ip ?? "unknown")
     if (!token || !(await getPorts().turnstile.verify(token, ip)))
       throw new AppError(
         "VALIDATION",
@@ -91,6 +93,7 @@ const STATUS: Partial<Record<AppErrorCode, number>> = {
   PASSWORD_CHANGE_REQUIRED: 403,
   FORBIDDEN: 403,
   NOT_FOUND: 404,
+  RATE_LIMITED: 429,
 }
 
 /**

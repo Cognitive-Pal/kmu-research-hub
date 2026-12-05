@@ -83,11 +83,16 @@ const otherInstitute = {
 
 async function newStudent(email = "ayesha@example.com") {
   const t = testDeps()
-  const { userId } = await registerStudentAccount(t.deps, {
-    fullName: "Ayesha Khan",
-    email,
-    password: "hamstring-season-41",
-  })
+  const { userId } = await registerStudentAccount(
+    t.deps,
+    {
+      fullName: "Ayesha Khan",
+      email,
+      password: "hamstring-season-41",
+      turnstileToken: "ok",
+    },
+    null
+  )
   const user = (await t.auth.port.currentUser())!
   return { ...t, userId, viewer: await viewerFor(testDb(), user) }
 }
@@ -107,14 +112,36 @@ describe("student registration", () => {
     expect(t.mailer.outbox).toEqual([])
   })
 
+  it("refuses the account when the bot check fails", async () => {
+    const t = testDeps({ turnstile: { verify: async () => false } })
+    await expect(
+      registerStudentAccount(
+        t.deps,
+        {
+          fullName: "Ayesha Khan",
+          email: "ayesha@example.com",
+          password: "hamstring-season-41",
+          turnstileToken: "bad",
+        },
+        "1.1.1.1"
+      )
+    ).rejects.toMatchObject({ code: "VALIDATION" })
+    expect(t.auth.users.size).toBe(0)
+  })
+
   it("says plainly when the email already has an account", async () => {
     const t = await newStudent()
     await expect(
-      registerStudentAccount(t.deps, {
-        fullName: "Ayesha Khan",
-        email: "ayesha@example.com",
-        password: "another-password",
-      })
+      registerStudentAccount(
+        t.deps,
+        {
+          fullName: "Ayesha Khan",
+          email: "ayesha@example.com",
+          password: "another-password",
+          turnstileToken: "ok",
+        },
+        null
+      )
     ).rejects.toMatchObject({
       code: "CONFLICT",
       message: expect.stringContaining("Sign in instead"),

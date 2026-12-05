@@ -23,9 +23,10 @@ import {
   insertStudentShell,
   updateStudent,
 } from "../repos/students.server"
+import { verifyHuman } from "../turnstile.server"
 import type { Deps } from "../deps.server"
 import type { Viewer } from "@/domain/authz"
-import type { AcademicInput, AccountInput } from "@/domain/students"
+import type { AcademicInput, RegisterInput } from "@/domain/students"
 
 const TAKEN =
   "This enrollment number is already registered. Ask your institute admin."
@@ -35,8 +36,10 @@ const LOCKED =
 /** Creates the auth user and the student's empty records. No email is sent (spec D12). */
 export async function registerStudentAccount(
   deps: Deps,
-  input: AccountInput
+  input: RegisterInput,
+  ip: string | null
 ): Promise<{ userId: string }> {
+  await verifyHuman(deps, input.turnstileToken, ip)
   let userId: string
   try {
     ;({ userId } = await deps.ports.auth.signUp(

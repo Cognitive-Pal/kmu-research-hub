@@ -1,6 +1,7 @@
 import { homePathFor } from "@/domain/home"
 import { AppError } from "@/lib/app-error"
 import { touchLastSignIn } from "../repos/people.server"
+import { verifyHuman } from "../turnstile.server"
 import { viewerFor } from "../viewer.server"
 import type { Deps } from "../deps.server"
 
@@ -23,4 +24,15 @@ export async function signIn(
   }
   await touchLastSignIn(deps.db, user.id)
   return { to: homePathFor(viewer) }
+}
+
+/** Emails a reset link after the bot check. Says nothing about whether the email has an account. */
+export async function requestPasswordReset(
+  deps: Deps,
+  email: string,
+  turnstileToken: string,
+  ip: string | null
+): Promise<void> {
+  await verifyHuman(deps, turnstileToken, ip)
+  await deps.ports.auth.requestPasswordReset(email, "/reset-password")
 }

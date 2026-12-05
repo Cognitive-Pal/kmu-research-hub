@@ -186,10 +186,6 @@
   color: var(--ink-muted);
   font-size: 13px;
 }
-.turnstile {
-  min-height: 65px;
-}
-
 /* KMU admin */
 .stage {
   display: inline-flex;

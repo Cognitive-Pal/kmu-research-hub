@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import { closeTestDb, resetTestDb, testDb } from "@/server/db/test-db.server"
 import { memberships, profiles } from "@/server/db/schema.server"
-import { signIn } from "@/server/services/session.server"
+import { requestPasswordReset, signIn } from "@/server/services/session.server"
 import { testDeps } from "@/server/__tests__/helpers"
 
 afterAll(closeTestDb)
@@ -73,5 +73,21 @@ describe("signIn", () => {
     await expect(
       signIn(t.deps, "asma@example.com", "wrong-password")
     ).rejects.toMatchObject({ code: "VALIDATION" })
+  })
+})
+
+describe("password reset request", () => {
+  it("sends the link only after the bot check passes", async () => {
+    const pass = await supervisorWithSlip(60_000)
+    await requestPasswordReset(pass.deps, "asma@example.com", "ok", null)
+    expect(pass.auth.sent).toEqual([
+      { kind: "reset", email: "asma@example.com", path: "/reset-password" },
+    ])
+
+    const fail = testDeps({ turnstile: { verify: async () => false } })
+    await expect(
+      requestPasswordReset(fail.deps, "asma@example.com", "bad", null)
+    ).rejects.toMatchObject({ code: "VALIDATION" })
+    expect(fail.auth.sent).toEqual([])
   })
 })

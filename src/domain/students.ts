@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { turnstileToken } from "./human-check"
 
 export const PROGRAM_LEVELS = [
   "undergraduate",
@@ -38,6 +39,13 @@ export const accountInput = z
     }
   )
 export type AccountInput = z.infer<typeof accountInput>
+
+/** What the account step sends: the account plus the bot check. */
+export const registerInput = z.intersection(
+  accountInput,
+  z.object({ turnstileToken })
+)
+export type RegisterInput = z.infer<typeof registerInput>
 
 export const academicInput = z
   .object({

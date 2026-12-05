@@ -1,11 +1,17 @@
 import { Link, createFileRoute } from "@tanstack/react-router"
-import { useState } from "react"
-import { Button, Field, Icon, TextInput } from "@/components/rh"
+import { useSuspenseQuery } from "@tanstack/react-query"
+import { useRef, useState } from "react"
+import { Button, Field, Icon, Notice, TextInput } from "@/components/rh"
 import { AuthLayout } from "@/components/app/auth-layout"
+import { Turnstile } from "@/components/app/turnstile"
 import { forgotPasswordFn } from "@/features/auth/auth.functions"
+import { turnstileSiteKeyQuery } from "@/features/auth/auth.queries"
 import { isAppError } from "@/lib/app-error"
+import type { TurnstileHandle } from "@/components/app/turnstile"
 
 export const Route = createFileRoute("/forgot-password")({
+  loader: ({ context }) =>
+    context.queryClient.ensureQueryData(turnstileSiteKeyQuery),
   head: () => ({ meta: [{ title: "Reset password · Research Hub" }] }),
   component: ForgotPassword,
 })
@@ -13,22 +19,30 @@ export const Route = createFileRoute("/forgot-password")({
 function ForgotPassword() {
   const [sentTo, setSentTo] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const { data: siteKey } = useSuspenseQuery(turnstileSiteKeyQuery)
+  const [token, setToken] = useState<string | null>(null)
+  const turnstile = useRef<TurnstileHandle>(null)
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const email = String(new FormData(e.currentTarget).get("email")).trim()
-    setBusy(true)
     setError(null)
+    setNotice(null)
+    if (!token)
+      return setNotice("Wait for the check to finish, then try again.")
+    setBusy(true)
     try {
-      await forgotPasswordFn({ data: { email } })
+      await forgotPasswordFn({ data: { email, turnstileToken: token } })
       setSentTo(email)
     } catch (err) {
-      setError(
-        isAppError(err)
-          ? (err.issues.email ?? err.message)
-          : "Something went wrong. Try again."
-      )
+      if (isAppError(err) && err.issues.email) setError(err.issues.email)
+      else
+        setNotice(
+          isAppError(err) ? err.message : "Something went wrong. Try again."
+        )
+      turnstile.current?.reset()
     } finally {
       setBusy(false)
     }
@@ -56,6 +70,7 @@ function ForgotPassword() {
           <p className="auth-sub">
             Enter your email and we will send you a link to choose a new one.
           </p>
+          {notice && <Notice tone="blocked">{notice}</Notice>}
           <form onSubmit={onSubmit} className="auth-form" noValidate>
             <Field label="Email" htmlFor="email" error={error}>
               <TextInput
@@ -67,6 +82,7 @@ function ForgotPassword() {
                 invalid={!!error}
               />
             </Field>
+            <Turnstile ref={turnstile} siteKey={siteKey} onToken={setToken} />
             <Button
               variant="primary"
               size="lg"

@@ -20,6 +20,7 @@ function SignIn() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -28,6 +29,7 @@ function SignIn() {
     const password = String(f.get("password"))
     setBusy(true)
     setError(null)
+    setNotice(null)
     try {
       const r = await signInFn({
         data: {
@@ -40,7 +42,9 @@ function SignIn() {
       await qc.refetchQueries({ queryKey: ["session"] })
       await navigate({ href: r.to })
     } catch (err) {
-      setError(isAppError(err) ? err.message : "Sign-in failed. Try again.")
+      if (isAppError(err) && err.code === "RATE_LIMITED") setNotice(err.message)
+      else
+        setError(isAppError(err) ? err.message : "Sign-in failed. Try again.")
     } finally {
       setBusy(false)
     }
@@ -52,6 +56,7 @@ function SignIn() {
       <p className="auth-sub">
         Use the email you registered or were invited with.
       </p>
+      {notice && <Notice tone="blocked">{notice}</Notice>}
       <form onSubmit={onSubmit} className="auth-form" noValidate>
         <Field label="Email" htmlFor="email">
           <TextInput

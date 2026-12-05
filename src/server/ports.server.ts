@@ -1,5 +1,6 @@
 import { workerScope } from "./scope.server"
 import type { AuthPort } from "./auth/auth-port.server"
+import type { RateLimitName } from "./rate-limit.server"
 
 export interface StoragePort {
   put: (
@@ -28,6 +29,10 @@ export interface EmbedderPort {
 export interface TurnstilePort {
   verify: (token: string, ip: string | null) => Promise<boolean>
 }
+export interface RateLimitPort {
+  /** False once `key` has used up this action's limit for the current window. */
+  limit: (name: RateLimitName, key: string) => Promise<boolean>
+}
 export interface JobSender {
   send: (jobIds: Array<string>) => Promise<void>
 }
@@ -38,6 +43,7 @@ export type Ports = {
   embedder: EmbedderPort
   jobs: JobSender
   turnstile: TurnstilePort
+  rateLimit: RateLimitPort
   now: () => Date
 }
 
@@ -52,8 +58,16 @@ export function getPorts(): Ports {
     ...workerScope.getStore()?.ports,
     ...testPorts,
   }
-  const { auth, storage, mailer, embedder, jobs, turnstile } = merged
-  if (!auth || !storage || !mailer || !embedder || !jobs || !turnstile)
+  const { auth, storage, mailer, embedder, jobs, turnstile, rateLimit } = merged
+  if (
+    !auth ||
+    !storage ||
+    !mailer ||
+    !embedder ||
+    !jobs ||
+    !turnstile ||
+    !rateLimit
+  )
     throw new Error(
       "Ports are not set: run inside the Worker scope or call setTestPorts()."
     )
@@ -64,6 +78,7 @@ export function getPorts(): Ports {
     embedder,
     jobs,
     turnstile,
+    rateLimit,
     now: merged.now ?? (() => new Date()),
   }
 }

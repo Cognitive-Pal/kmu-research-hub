@@ -41,6 +41,8 @@ export const checkTitleFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { currentDeps } = await import("@/server/deps.server")
     const { runCheck } = await import("@/server/services/check.server")
+    const { enforceRateLimit } = await import("@/server/rate-limit.server")
+    await enforceRateLimit("check", context.viewer.userId)
     return runCheck(currentDeps(), context.viewer, {
       researchId: data.researchId ?? null,
       title: data.title,
@@ -93,5 +95,7 @@ export const testTitleFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { currentDeps } = await import("@/server/deps.server")
     const { testTitle } = await import("@/server/services/check.server")
+    const { enforceRateLimit } = await import("@/server/rate-limit.server")
+    await enforceRateLimit("check", context.viewer.userId)
     return testTitle(currentDeps(), context.viewer, data)
   })

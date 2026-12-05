@@ -4,6 +4,7 @@ import { neonAuth } from "@/server/auth/neon-auth.server"
 import { createDb } from "@/server/db/client.server"
 import { runHourlyTasks } from "@/server/jobs/hourly.server"
 import { drainPendingJobs, runJob } from "@/server/jobs/jobs.server"
+import { cloudflareRateLimits } from "@/server/rate-limit.server"
 import { pausedMailer } from "@/server/mail/paused-mailer.server"
 import { resendMailer } from "@/server/mail/resend.server"
 import { markSent } from "@/server/repos/jobs.server"
@@ -55,6 +56,7 @@ function buildPorts(env: AppEnv): Ports {
       },
     },
     turnstile: cloudflareTurnstile(env.TURNSTILE_SECRET),
+    rateLimit: cloudflareRateLimits(env),
     now: () => new Date(),
   }
 }

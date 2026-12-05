@@ -1,14 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { z } from "zod"
+import { turnstileSiteKeyQuery } from "@/features/auth/auth.queries"
 import { EmptyState, Notice } from "@/components/rh"
 import { RequestForm } from "@/features/institutes/request-form"
 import { RequestPage } from "@/features/institutes/request-page"
 import { useResubmitInstituteRequest } from "@/features/institutes/institutes.mutations"
-import {
-  requestForChangesQuery,
-  turnstileSiteKeyQuery,
-} from "@/features/institutes/institutes.queries"
+import { requestForChangesQuery } from "@/features/institutes/institutes.queries"
 
 export const Route = createFileRoute("/institutes/request/$ref")({
   validateSearch: z.object({ token: z.string().max(200).catch("") }),

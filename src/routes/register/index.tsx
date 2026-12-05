@@ -1,11 +1,13 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router"
-import { useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
+import { useRef, useState } from "react"
 import { Button, Field, Notice, TextInput } from "@/components/rh"
 import { AuthLayout } from "@/components/app/auth-layout"
 import { PasswordInput } from "@/components/app/password-input"
 import { PasswordRules } from "@/components/app/password-rules"
+import { Turnstile } from "@/components/app/turnstile"
 import { accountInput } from "@/domain/students"
+import { turnstileSiteKeyQuery } from "@/features/auth/auth.queries"
 import { registerFn } from "@/features/registration/registration.functions"
 import {
   REGISTER_PITCH,
@@ -13,8 +15,11 @@ import {
   RegistrationTrack,
 } from "@/features/registration/registration-steps"
 import { isAppError } from "@/lib/app-error"
+import type { TurnstileHandle } from "@/components/app/turnstile"
 
 export const Route = createFileRoute("/register/")({
+  loader: ({ context }) =>
+    context.queryClient.ensureQueryData(turnstileSiteKeyQuery),
   head: () => ({ meta: [{ title: "Create your account · Research Hub" }] }),
   component: RegisterAccount,
 })
@@ -26,6 +31,9 @@ function RegisterAccount() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const { data: siteKey } = useSuspenseQuery(turnstileSiteKeyQuery)
+  const [token, setToken] = useState<string | null>(null)
+  const turnstile = useRef<TurnstileHandle>(null)
   const pw = form.password.toLowerCase()
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -38,9 +46,11 @@ function RegisterAccount() {
       return setErrors(issues)
     }
     setErrors({})
+    if (!token)
+      return setNotice("Wait for the check to finish, then try again.")
     setBusy(true)
     try {
-      await registerFn({ data: r.data })
+      await registerFn({ data: { ...r.data, turnstileToken: token } })
       await qc.refetchQueries({ queryKey: ["session"] })
       await navigate({ to: "/register/academic" })
     } catch (err) {
@@ -48,6 +58,7 @@ function RegisterAccount() {
         setErrors(err.issues)
         setNotice(err.message)
       } else setNotice("We could not create the account. Try again.")
+      turnstile.current?.reset()
     } finally {
       setBusy(false)
     }
@@ -118,6 +129,7 @@ function RegisterAccount() {
             },
           ]}
         />
+        <Turnstile ref={turnstile} siteKey={siteKey} onToken={setToken} />
         <div className="auth-actions">
           <span className="auth-small">
             Already registered? <Link to="/sign-in">Sign in</Link>

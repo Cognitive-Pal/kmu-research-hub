@@ -10,10 +10,10 @@ import {
 import { instituteRequestInput } from "@/domain/institutes"
 import { PROGRAM_LEVELS, PROGRAM_LEVEL_LABELS } from "@/domain/students"
 import { isAppError } from "@/lib/app-error"
+import { Turnstile } from "@/components/app/turnstile"
 import { LetterField } from "./letter-field"
-import { Turnstile } from "./turnstile"
 import { issuesByPath } from "./zod-issues"
-import type { TurnstileHandle } from "./turnstile"
+import type { TurnstileHandle } from "@/components/app/turnstile"
 import type { InstituteRequestInput } from "@/domain/institutes"
 import type { ProgramLevel } from "@/domain/students"
 
