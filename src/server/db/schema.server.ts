@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm"
 import {
   bigint,
   boolean,
+  customType,
   index,
   integer,
   jsonb,
@@ -21,6 +22,10 @@ import type { MatchView } from "@/domain/scoring"
 
 const ts = (name: string) =>
   timestamp(name, { withTimezone: true, mode: "date" })
+
+const tsvector = customType<{ data: string }>({
+  dataType: () => "tsvector",
+})
 
 export const instituteStatus = pgEnum("institute_status", [
   "constituent",
@@ -375,6 +380,12 @@ export const research = pgTable(
     approvedAt: ts("approved_at"),
     pdfFileId: text("pdf_file_id"),
     importId: text("import_id"),
+    /** Hidden from the library by an institute admin (archive records only). */
+    hidden: boolean("hidden").notNull().default(false),
+    /** Weighted full-text search over title (A), keywords (B) and abstract (C); read-only. */
+    searchTsv: tsvector("search_tsv").generatedAlwaysAs(
+      sql`setweight(to_tsvector('english', f_unaccent(coalesce(title, ''))), 'A') || setweight(to_tsvector('english', f_unaccent(f_kw(keywords))), 'B') || setweight(to_tsvector('english', f_unaccent(coalesce(abstract, ''))), 'C')`
+    ),
     version: integer("version").notNull(),
     createdAt: ts("created_at").notNull(),
     updatedAt: ts("updated_at").notNull(),
@@ -382,6 +393,12 @@ export const research = pgTable(
   (t) => [
     index("research_inst_stage_idx").on(t.instituteId, t.stage),
     index("research_supervisor_idx").on(t.supervisorId),
+    index("research_search_gin").using("gin", t.searchTsv),
+    index("research_library_idx")
+      .on(t.year.desc(), t.id)
+      .where(
+        sql`(${t.stage} in ('title_approved', 'completed') or ${t.source} = 'archive') and not ${t.hidden}`
+      ),
   ]
 )
 

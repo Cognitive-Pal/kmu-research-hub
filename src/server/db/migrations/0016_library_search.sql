@@ -1,0 +1,4 @@
+ALTER TABLE "research" ADD COLUMN "hidden" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "research" ADD COLUMN "search_tsv" "tsvector" GENERATED ALWAYS AS (setweight(to_tsvector('english', f_unaccent(coalesce(title, ''))), 'A') || setweight(to_tsvector('english', f_unaccent(f_kw(keywords))), 'B') || setweight(to_tsvector('english', f_unaccent(coalesce(abstract, ''))), 'C')) STORED;--> statement-breakpoint
+CREATE INDEX "research_search_gin" ON "research" USING gin ("search_tsv");--> statement-breakpoint
+CREATE INDEX "research_library_idx" ON "research" USING btree ("year" DESC NULLS LAST,"id") WHERE ("research"."stage" in ('title_approved', 'completed') or "research"."source" = 'archive') and not "research"."hidden";
