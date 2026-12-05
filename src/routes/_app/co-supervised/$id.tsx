@@ -45,7 +45,7 @@ function CoSupervisedResearch() {
             <p className="rs-kw">{r.keywords.join(" · ")}</p>
           </Panel>
           {v.check ? (
-            <Panel className="sub-check" flush title="Similarity check">
+            <Panel flush title="Similarity check">
               <SimilarityReport
                 check={v.check}
                 rules={v.bands}
