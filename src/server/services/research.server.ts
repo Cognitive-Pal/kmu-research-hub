@@ -1,5 +1,5 @@
 import { requireRole } from "@/domain/authz"
-import { canTransition, researchInput } from "@/domain/research"
+import { ACTIVE_STAGES, canTransition, researchInput } from "@/domain/research"
 import { pickClientRules } from "@/domain/rules"
 import { BAND_LABEL } from "@/domain/similarity-bands"
 import { normaliseTitle } from "@/domain/text"
@@ -12,6 +12,7 @@ import {
   revisedTitleSent,
 } from "../mail/templates.server"
 import { getInstitute } from "../repos/institutes.server"
+import { deactivateMembers, insertMember } from "../repos/members.server"
 import { getProfile } from "../repos/people.server"
 import {
   acceptedThisYear,
@@ -19,7 +20,6 @@ import {
   getResearch,
   insertEvent,
   insertResearch,
-  isResearchMember,
   lockResearch,
   researchEventsOf,
   supervisorsWithPlaces,
@@ -33,6 +33,7 @@ import {
   insertRequest,
   pendingRequestFor,
 } from "../repos/supervision.server"
+import { researchAccess } from "./access.server"
 import { runCheck, toCheckView } from "./check.server"
 import { readRules } from "./rules.server"
 import type { Executor, Tx } from "../db/client.server"
@@ -53,26 +54,34 @@ const NOT_LISTED = "Choose a supervisor from the list."
 export const researchLink = (id: string) =>
   `${appEnv().APP_ORIGIN}/research/${id}`
 
-async function requireMember(ex: Executor, viewer: Viewer, id: string) {
-  if (!(await isResearchMember(ex, id, viewer.userId)))
+async function requireAccess(
+  ex: Executor,
+  viewer: Viewer,
+  id: string,
+  right: "canRead" | "canEdit"
+) {
+  if (!(await researchAccess(ex, id, viewer))[right])
     throw new AppError("FORBIDDEN", "You do not have access to this research.")
 }
 
-/** Locks the research and checks that the viewer is a member of it and that it is in one of `stages`. */
+/** Locks the research and checks that the viewer leads it and that it is in one of `stages`. */
 export async function lockOwnResearch(
   tx: Tx,
   viewer: Viewer,
   researchId: string,
   stages: Array<Stage>
 ): Promise<ResearchRow> {
-  await requireMember(tx, viewer, researchId)
+  await requireAccess(tx, viewer, researchId, "canEdit")
   const r = await lockResearch(tx, researchId)
   if (!r) throw new AppError("NOT_FOUND", "Research not found.")
   if (!stages.includes(r.stage)) throw new AppError("CONFLICT", MOVED_ON)
   return r
 }
 
-/** Moves the stage after checking the transition, so no service can skip a step. */
+/**
+ * Moves the stage after checking the transition, so no service can skip a step.
+ * Leaving the active stages frees every member to start or join another research.
+ */
 export async function moveStage(
   ex: Executor,
   r: Pick<ResearchRow, "id" | "stage">,
@@ -81,6 +90,7 @@ export async function moveStage(
 ): Promise<void> {
   if (!canTransition(r.stage, to)) throw new AppError("CONFLICT", MOVED_ON)
   await updateResearch(ex, r.id, { ...patch, stage: to })
+  if (!ACTIVE_STAGES.includes(to)) await deactivateMembers(ex, r.id)
 }
 
 /** Creates the student's draft, or edits it while it is a draft or under revision. */
@@ -118,6 +128,19 @@ export async function saveDraft(
           leadStudentId: viewer.userId,
           titleNorm,
           ...fields,
+        })
+        const at = new Date()
+        // The unique index on joined, active members refuses a second active research.
+        await insertMember(tx, {
+          researchId,
+          userId: viewer.userId,
+          role: "lead",
+          status: "joined",
+          active: true,
+          crossInstitute: false,
+          invitedBy: viewer.userId,
+          invitedAt: at,
+          respondedAt: at,
         })
         await insertEvent(tx, {
           researchId,
@@ -198,8 +221,13 @@ async function freshCheck(deps: Deps, viewer: Viewer, r: ResearchRow) {
   return { checkId: run.checkId, band: run.band, overall: run.overall }
 }
 
-async function readOwnResearch(deps: Deps, viewer: Viewer, id: string) {
-  await requireMember(deps.db, viewer, id)
+async function readOwnResearch(
+  deps: Deps,
+  viewer: Viewer,
+  id: string,
+  right: "canRead" | "canEdit"
+) {
+  await requireAccess(deps.db, viewer, id, right)
   const r = await getResearch(deps.db, id)
   if (!r) throw new AppError("NOT_FOUND", "Research not found.")
   return r
@@ -223,7 +251,7 @@ export async function sendToSupervisor(
   if (inst?.stage !== "live")
     throw new AppError("FORBIDDEN", "Your institute is not open for research.")
 
-  const r = await readOwnResearch(deps, viewer, input.researchId)
+  const r = await readOwnResearch(deps, viewer, input.researchId, "canEdit")
   if (r.stage !== "draft") throw new AppError("CONFLICT", MOVED_ON)
   const sup = await getSupervisor(deps.db, input.supervisorId)
   if (!sup || sup.instituteId !== r.instituteId || sup.deactivatedAt)
@@ -302,7 +330,7 @@ export async function resendAfterRevision(
   researchId: string
 ): Promise<void> {
   requireRole(viewer, "student")
-  const r = await readOwnResearch(deps, viewer, researchId)
+  const r = await readOwnResearch(deps, viewer, researchId, "canEdit")
   if (r.stage !== "revision" || !r.supervisorId)
     throw new AppError("CONFLICT", MOVED_ON)
   const check = await freshCheck(deps, viewer, r)
@@ -338,7 +366,7 @@ export async function researchView(
   researchId: string
 ) {
   requireRole(viewer, "student")
-  const r = await readOwnResearch(deps, viewer, researchId)
+  const r = await readOwnResearch(deps, viewer, researchId, "canRead")
   const [check, supervisor, pending, events, { rules }] = await Promise.all([
     r.latestCheckId ? getCheck(deps.db, r.latestCheckId) : undefined,
     r.supervisorId ? getProfile(deps.db, r.supervisorId) : undefined,

@@ -1,33 +1,31 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm"
 import { karachiYear } from "@/domain/dates"
 import { newId } from "@/domain/ids"
-import { ACTIVE_STAGES } from "@/domain/research"
 import {
   profiles,
   programs,
   research,
   researchEvents,
+  researchMembers,
   similarityChecks,
   students,
   supervisors,
 } from "../db/schema.server"
+import { liveMembership } from "./members.server"
 import type { Executor } from "../db/client.server"
 import type { EventData } from "@/domain/research-events"
 import type { Stage } from "@/domain/research"
 
 export type ResearchRow = typeof research.$inferSelect
 
-/** The lead student counts as a member; plan 05 adds joined co-authors. */
+/** The lead and joined co-authors are members; invited students are not yet. */
 export async function isResearchMember(
   ex: Executor,
   researchId: string,
   userId: string
 ): Promise<boolean> {
-  const [row] = await ex
-    .select({ id: research.id })
-    .from(research)
-    .where(and(eq(research.id, researchId), eq(research.leadStudentId, userId)))
-  return Boolean(row)
+  const m = await liveMembership(ex, researchId, userId)
+  return m?.status === "joined"
 }
 
 /** The students a supervisor confirms before accepting: the lead (plan 05 adds joined co-authors). */
@@ -63,21 +61,23 @@ export async function lockResearch(
   return r
 }
 
-/** The student's research in an active stage, if any (at most one, by index). */
+/** The research the student has joined that is in an active stage, if any (at most one, by index). */
 export async function activeResearchOf(
   ex: Executor,
   studentId: string
 ): Promise<ResearchRow | undefined> {
-  const [r] = await ex
-    .select()
+  const [row] = await ex
+    .select({ r: research })
     .from(research)
+    .innerJoin(researchMembers, eq(researchMembers.researchId, research.id))
     .where(
       and(
-        eq(research.leadStudentId, studentId),
-        inArray(research.stage, ACTIVE_STAGES)
+        eq(researchMembers.userId, studentId),
+        eq(researchMembers.status, "joined"),
+        eq(researchMembers.active, true)
       )
     )
-  return r
+  return row?.r
 }
 
 export async function insertResearch(

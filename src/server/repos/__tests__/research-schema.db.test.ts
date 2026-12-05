@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm"
+import { sql } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import { closeTestDb, resetTestDb, testDb } from "@/server/db/test-db.server"
 import { seedInstitute, seedStudent } from "@/server/__tests__/seed"
@@ -39,18 +39,6 @@ const draft = (id: string, lead: string) => ({
 })
 
 describe("research schema", () => {
-  it("allows one active research per lead student", async () => {
-    await testDb().insert(research).values(draft("res_1", "usr_ayesha"))
-    await expect(
-      testDb().insert(research).values(draft("res_2", "usr_ayesha"))
-    ).rejects.toThrow()
-    await testDb()
-      .update(research)
-      .set({ stage: "withdrawn" })
-      .where(eq(research.id, "res_1"))
-    await testDb().insert(research).values(draft("res_2", "usr_ayesha"))
-  })
-
   it("keeps checks and research events append-only", async () => {
     const at = new Date()
     // Drizzle wraps the driver error; the trigger's message is on `cause`.

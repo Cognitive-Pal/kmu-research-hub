@@ -5,6 +5,7 @@ import { testDeps } from "@/server/__tests__/helpers"
 import { seedInstitute, seedStudent, viewerFor } from "@/server/__tests__/seed"
 import { research, similarityChecks } from "@/server/db/schema.server"
 import { runCheck, testTitle } from "@/server/services/check.server"
+import { insertMember } from "@/server/repos/members.server"
 import { embeddingText } from "@/server/repos/similarity.server"
 import { normaliseTitle } from "@/domain/text"
 import { fakeEmbedder } from "@/server/ai/fake-embedder.server"
@@ -12,6 +13,7 @@ import { fakeEmbedder } from "@/server/ai/fake-embedder.server"
 afterAll(closeTestDb)
 beforeEach(async () => {
   await resetTestDb([
+    "research_members",
     "similarity_checks",
     "research",
     "students",
@@ -60,6 +62,18 @@ async function addRecord(
       version: 1,
       createdAt: new Date(),
       updatedAt: new Date(),
+    })
+  if (leadStudentId)
+    await insertMember(testDb(), {
+      researchId: id,
+      userId: leadStudentId,
+      role: "lead",
+      status: "joined",
+      active: stage === "draft",
+      crossInstitute: false,
+      invitedBy: leadStudentId,
+      invitedAt: new Date(),
+      respondedAt: new Date(),
     })
 }
 

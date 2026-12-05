@@ -334,7 +334,8 @@ export type ApprovalPermission = {
 
 /**
  * Submitted research and archive records in one table, so the check compares against both.
- * Trigram, vector, Research ID and one-active-per-lead indexes live in the hand-written research_indexes migration.
+ * Trigram, vector and Research ID indexes live in the hand-written research_indexes migration.
+ * Who is in the research lives in research_members; `leadStudentId` is kept for display and joins.
  */
 export const research = pgTable(
   "research",
@@ -456,4 +457,49 @@ export const researchEvents = pgTable(
     createdAt: ts("created_at").notNull(),
   },
   (t) => [index("research_events_research_idx").on(t.researchId, t.createdAt)]
+)
+
+export const memberRole = pgEnum("member_role", ["lead", "co_author"])
+export const memberStatus = pgEnum("member_status", [
+  "invited",
+  "awaiting_admins",
+  "joined",
+  "declined",
+  "expired",
+  "removed",
+])
+
+/**
+ * Who is in a research: the lead and co-authors, including open invitations.
+ * `active` mirrors whether the research is in an active stage. One-active-research-per-student
+ * and one-live-row-per-student-and-research indexes live in the hand-written members migration.
+ */
+export const researchMembers = pgTable(
+  "research_members",
+  {
+    id: text("id").primaryKey(),
+    researchId: text("research_id")
+      .notNull()
+      .references(() => research.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => profiles.id),
+    role: memberRole("role").notNull(),
+    status: memberStatus("status").notNull(),
+    active: boolean("active").notNull(),
+    crossInstitute: boolean("cross_institute").notNull(),
+    homeAdminApprovedBy: text("home_admin_approved_by"),
+    homeAdminApprovedAt: ts("home_admin_approved_at"),
+    otherAdminApprovedBy: text("other_admin_approved_by"),
+    otherAdminApprovedAt: ts("other_admin_approved_at"),
+    invitedBy: text("invited_by").notNull(),
+    invitedAt: ts("invited_at").notNull(),
+    expiresAt: ts("expires_at"),
+    respondedAt: ts("responded_at"),
+    createdAt: ts("created_at").notNull(),
+  },
+  (t) => [
+    index("research_members_research_idx").on(t.researchId),
+    index("research_members_user_idx").on(t.userId, t.status),
+  ]
 )
