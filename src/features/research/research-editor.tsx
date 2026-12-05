@@ -128,7 +128,7 @@ export function ResearchEditor({
       const researchId = await persist()
       if (mode === "revision") await resend.mutateAsync({ researchId })
       else await send.mutateAsync({ researchId, supervisorId: supervisorId! })
-      await navigate({ to: "/research/$id", params: { id: researchId } })
+      await navigate({ to: "/my-research/$id", params: { id: researchId } })
     })
 
   const sendLabel = !target

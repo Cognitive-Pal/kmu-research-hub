@@ -92,7 +92,7 @@ function Home() {
             <Button
               variant="primary"
               icon="plus"
-              link={{ to: "/research/new" }}
+              link={{ to: "/my-research/new" }}
             >
               Submit your research idea
             </Button>
@@ -165,7 +165,7 @@ function ResearchCard({ view }: { view: ResearchView }) {
         <Button
           size="sm"
           iconRight="arrow-right"
-          link={{ to: "/research/$id", params: { id: r.id } }}
+          link={{ to: "/my-research/$id", params: { id: r.id } }}
         >
           {view.canEdit && (r.stage === "draft" || r.stage === "revision")
             ? "Continue"

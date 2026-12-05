@@ -8,7 +8,7 @@ const NAV: Array<{ label?: string; items: Array<NavItem> }> = [
   {
     items: [
       { label: "Home", icon: "home", link: { to: "/home" } },
-      { label: "My research", icon: "file", link: { to: "/research/new" } },
+      { label: "My research", icon: "file", link: { to: "/my-research/new" } },
       { label: "Test a title", icon: "search", link: { to: "/test-a-title" } },
       { label: "Invitations", icon: "mail", link: { to: "/invitations" } },
     ],

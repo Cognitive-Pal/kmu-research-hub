@@ -32,7 +32,7 @@ export async function expireInvitations(db: Db, now: Date): Promise<void> {
           ...invitationExpired({
             leadName: lead.fullName,
             studentName: name,
-            link: `${origin}/research/${m.researchId}/team`,
+            link: `${origin}/my-research/${m.researchId}/team`,
           }),
         })
     }

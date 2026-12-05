@@ -5,7 +5,7 @@ import { AddCoAuthors } from "@/features/team/add-co-authors"
 import { TeamMembers } from "@/features/team/team-members"
 import { teamViewQuery } from "@/features/team/team.queries"
 
-export const Route = createFileRoute("/_app/_student/research/$id_/team")({
+export const Route = createFileRoute("/_app/_student/my-research/$id_/team")({
   loader: ({ context, params }) =>
     context.queryClient.ensureQueryData(teamViewQuery(params.id)),
   head: () => ({ meta: [{ title: "Research team · Research Hub" }] }),
@@ -30,7 +30,7 @@ function TeamPage() {
         <Button
           size="sm"
           icon="arrow-left"
-          link={{ to: "/research/$id", params: { id } }}
+          link={{ to: "/my-research/$id", params: { id } }}
         >
           Back to the research
         </Button>

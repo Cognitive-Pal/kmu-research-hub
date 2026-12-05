@@ -55,7 +55,7 @@ const ALREADY_IN = "You are already in another active research."
 const DRAFT_ONLY = "The team can change only while the research is a draft."
 
 export const teamLink = (researchId: string) =>
-  `${appEnv().APP_ORIGIN}/research/${researchId}/team`
+  `${appEnv().APP_ORIGIN}/my-research/${researchId}/team`
 const invitationsLink = () => `${appEnv().APP_ORIGIN}/invitations`
 const approvalsLink = () => `${appEnv().APP_ORIGIN}/admin/approvals`
 const inviteExpiry = (at: Date, rules: UniversityRules) =>

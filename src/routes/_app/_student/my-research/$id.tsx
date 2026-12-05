@@ -25,7 +25,7 @@ import { StageBadge } from "@/features/research/stage-badge"
 import { isAppError } from "@/lib/app-error"
 import type { ResearchView } from "@/features/research/research.queries"
 
-export const Route = createFileRoute("/_app/_student/research/$id")({
+export const Route = createFileRoute("/_app/_student/my-research/$id")({
   loader: ({ context, params }) =>
     context.queryClient.ensureQueryData(researchViewQuery(params.id)),
   head: () => ({ meta: [{ title: "My research · Research Hub" }] }),
@@ -89,7 +89,7 @@ function TeamSummary({ view }: { view: ResearchView }) {
           size="sm"
           variant={manage ? "primary" : "secondary"}
           icon={manage ? "users" : undefined}
-          link={{ to: "/research/$id/team", params: { id: r.id } }}
+          link={{ to: "/my-research/$id/team", params: { id: r.id } }}
         >
           {manage ? "Manage team" : "See the team"}
         </Button>
@@ -171,7 +171,7 @@ function StageNotice({ view }: { view: ResearchView }) {
         tone="blocked"
         title={`${view.supervisorName ?? "Your supervisor"} did not approve this title`}
         action={
-          <Button size="sm" link={{ to: "/research/new" }}>
+          <Button size="sm" link={{ to: "/my-research/new" }}>
             Start a new idea
           </Button>
         }

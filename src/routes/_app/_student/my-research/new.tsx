@@ -5,12 +5,12 @@ import { ResearchEditor } from "@/features/research/research-editor"
 import { newResearchOptionsQuery } from "@/features/research/research.queries"
 
 /** A new idea. A student with research in progress is taken to it instead. */
-export const Route = createFileRoute("/_app/_student/research/new")({
+export const Route = createFileRoute("/_app/_student/my-research/new")({
   loader: async ({ context }) => {
     const o = await context.queryClient.ensureQueryData(newResearchOptionsQuery)
     if (o.activeResearchId)
       throw redirect({
-        to: "/research/$id",
+        to: "/my-research/$id",
         params: { id: o.activeResearchId },
       })
   },

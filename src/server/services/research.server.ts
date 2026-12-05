@@ -58,7 +58,7 @@ const NO_PLACES = "No places left this year"
 const NOT_LISTED = "Choose a supervisor from the list."
 
 export const researchLink = (id: string) =>
-  `${appEnv().APP_ORIGIN}/research/${id}`
+  `${appEnv().APP_ORIGIN}/my-research/${id}`
 
 async function requireAccess(
   ex: Executor,

@@ -52,15 +52,15 @@ import { Route as ApiFilesKindRouteImport } from './routes/api/files.$kind'
 import { Route as InstitutesRequestIndexRouteImport } from './routes/institutes/request/index'
 import { Route as InstitutesRequestRefRouteImport } from './routes/institutes/request/$ref'
 import { Route as InstitutesRequestSentRouteImport } from './routes/institutes/request/sent'
-import { Route as AppStudentResearchIdRouteImport } from './routes/_app/_student/research/$id'
-import { Route as AppStudentResearchNewRouteImport } from './routes/_app/_student/research/new'
+import { Route as AppStudentMyResearchIdRouteImport } from './routes/_app/_student/my-research/$id'
+import { Route as AppStudentMyResearchNewRouteImport } from './routes/_app/_student/my-research/new'
 import { Route as AppAdminArchiveIndexRouteImport } from './routes/_app/admin/archive.index'
 import { Route as AppAdminArchiveImportIdRouteImport } from './routes/_app/admin/archive.$importId'
 import { Route as AppAdminArchiveNewRouteImport } from './routes/_app/admin/archive.new'
 import { Route as AppKmuInstitutesIndexRouteImport } from './routes/_app/kmu/institutes/index'
 import { Route as AppKmuInstitutesIdRouteImport } from './routes/_app/kmu/institutes/$id'
 import { Route as AppSupervisorResearchIdRouteImport } from './routes/_app/supervisor/research/$id'
-import { Route as AppStudentResearchIdTeamRouteImport } from './routes/_app/_student/research/$id_.team'
+import { Route as AppStudentMyResearchIdTeamRouteImport } from './routes/_app/_student/my-research/$id_.team'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -275,14 +275,14 @@ const InstitutesRequestSentRoute = InstitutesRequestSentRouteImport.update({
   path: '/institutes/request/sent',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppStudentResearchIdRoute = AppStudentResearchIdRouteImport.update({
-  id: '/research/$id',
-  path: '/research/$id',
+const AppStudentMyResearchIdRoute = AppStudentMyResearchIdRouteImport.update({
+  id: '/my-research/$id',
+  path: '/my-research/$id',
   getParentRoute: () => AppStudentRoute,
 } as any)
-const AppStudentResearchNewRoute = AppStudentResearchNewRouteImport.update({
-  id: '/research/new',
-  path: '/research/new',
+const AppStudentMyResearchNewRoute = AppStudentMyResearchNewRouteImport.update({
+  id: '/my-research/new',
+  path: '/my-research/new',
   getParentRoute: () => AppStudentRoute,
 } as any)
 const AppAdminArchiveIndexRoute = AppAdminArchiveIndexRouteImport.update({
@@ -315,10 +315,10 @@ const AppSupervisorResearchIdRoute = AppSupervisorResearchIdRouteImport.update({
   path: '/research/$id',
   getParentRoute: () => AppSupervisorRoute,
 } as any)
-const AppStudentResearchIdTeamRoute =
-  AppStudentResearchIdTeamRouteImport.update({
-    id: '/research/$id_/team',
-    path: '/research/$id/team',
+const AppStudentMyResearchIdTeamRoute =
+  AppStudentMyResearchIdTeamRouteImport.update({
+    id: '/my-research/$id_/team',
+    path: '/my-research/$id/team',
     getParentRoute: () => AppStudentRoute,
   } as any)
 
@@ -364,15 +364,15 @@ export interface FileRoutesByFullPath {
   '/kmu/': typeof AppKmuIndexRoute
   '/supervisor/': typeof AppSupervisorIndexRoute
   '/institutes/request/': typeof InstitutesRequestIndexRoute
-  '/research/$id': typeof AppStudentResearchIdRoute
-  '/research/new': typeof AppStudentResearchNewRoute
+  '/my-research/$id': typeof AppStudentMyResearchIdRoute
+  '/my-research/new': typeof AppStudentMyResearchNewRoute
   '/admin/archive/$importId': typeof AppAdminArchiveImportIdRoute
   '/admin/archive/new': typeof AppAdminArchiveNewRoute
   '/kmu/institutes/$id': typeof AppKmuInstitutesIdRoute
   '/supervisor/research/$id': typeof AppSupervisorResearchIdRoute
   '/admin/archive/': typeof AppAdminArchiveIndexRoute
   '/kmu/institutes/': typeof AppKmuInstitutesIndexRoute
-  '/research/$id/team': typeof AppStudentResearchIdTeamRoute
+  '/my-research/$id/team': typeof AppStudentMyResearchIdTeamRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -412,15 +412,15 @@ export interface FileRoutesByTo {
   '/kmu': typeof AppKmuIndexRoute
   '/supervisor': typeof AppSupervisorIndexRoute
   '/institutes/request': typeof InstitutesRequestIndexRoute
-  '/research/$id': typeof AppStudentResearchIdRoute
-  '/research/new': typeof AppStudentResearchNewRoute
+  '/my-research/$id': typeof AppStudentMyResearchIdRoute
+  '/my-research/new': typeof AppStudentMyResearchNewRoute
   '/admin/archive/$importId': typeof AppAdminArchiveImportIdRoute
   '/admin/archive/new': typeof AppAdminArchiveNewRoute
   '/kmu/institutes/$id': typeof AppKmuInstitutesIdRoute
   '/supervisor/research/$id': typeof AppSupervisorResearchIdRoute
   '/admin/archive': typeof AppAdminArchiveIndexRoute
   '/kmu/institutes': typeof AppKmuInstitutesIndexRoute
-  '/research/$id/team': typeof AppStudentResearchIdTeamRoute
+  '/my-research/$id/team': typeof AppStudentMyResearchIdTeamRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -467,15 +467,15 @@ export interface FileRoutesById {
   '/_app/kmu/': typeof AppKmuIndexRoute
   '/_app/supervisor/': typeof AppSupervisorIndexRoute
   '/institutes/request/': typeof InstitutesRequestIndexRoute
-  '/_app/_student/research/$id': typeof AppStudentResearchIdRoute
-  '/_app/_student/research/new': typeof AppStudentResearchNewRoute
+  '/_app/_student/my-research/$id': typeof AppStudentMyResearchIdRoute
+  '/_app/_student/my-research/new': typeof AppStudentMyResearchNewRoute
   '/_app/admin/archive/$importId': typeof AppAdminArchiveImportIdRoute
   '/_app/admin/archive/new': typeof AppAdminArchiveNewRoute
   '/_app/kmu/institutes/$id': typeof AppKmuInstitutesIdRoute
   '/_app/supervisor/research/$id': typeof AppSupervisorResearchIdRoute
   '/_app/admin/archive/': typeof AppAdminArchiveIndexRoute
   '/_app/kmu/institutes/': typeof AppKmuInstitutesIndexRoute
-  '/_app/_student/research/$id_/team': typeof AppStudentResearchIdTeamRoute
+  '/_app/_student/my-research/$id_/team': typeof AppStudentMyResearchIdTeamRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -521,15 +521,15 @@ export interface FileRouteTypes {
     | '/kmu/'
     | '/supervisor/'
     | '/institutes/request/'
-    | '/research/$id'
-    | '/research/new'
+    | '/my-research/$id'
+    | '/my-research/new'
     | '/admin/archive/$importId'
     | '/admin/archive/new'
     | '/kmu/institutes/$id'
     | '/supervisor/research/$id'
     | '/admin/archive/'
     | '/kmu/institutes/'
-    | '/research/$id/team'
+    | '/my-research/$id/team'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -569,15 +569,15 @@ export interface FileRouteTypes {
     | '/kmu'
     | '/supervisor'
     | '/institutes/request'
-    | '/research/$id'
-    | '/research/new'
+    | '/my-research/$id'
+    | '/my-research/new'
     | '/admin/archive/$importId'
     | '/admin/archive/new'
     | '/kmu/institutes/$id'
     | '/supervisor/research/$id'
     | '/admin/archive'
     | '/kmu/institutes'
-    | '/research/$id/team'
+    | '/my-research/$id/team'
   id:
     | '__root__'
     | '/'
@@ -623,15 +623,15 @@ export interface FileRouteTypes {
     | '/_app/kmu/'
     | '/_app/supervisor/'
     | '/institutes/request/'
-    | '/_app/_student/research/$id'
-    | '/_app/_student/research/new'
+    | '/_app/_student/my-research/$id'
+    | '/_app/_student/my-research/new'
     | '/_app/admin/archive/$importId'
     | '/_app/admin/archive/new'
     | '/_app/kmu/institutes/$id'
     | '/_app/supervisor/research/$id'
     | '/_app/admin/archive/'
     | '/_app/kmu/institutes/'
-    | '/_app/_student/research/$id_/team'
+    | '/_app/_student/my-research/$id_/team'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -959,18 +959,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InstitutesRequestSentRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/_student/research/$id': {
-      id: '/_app/_student/research/$id'
-      path: '/research/$id'
-      fullPath: '/research/$id'
-      preLoaderRoute: typeof AppStudentResearchIdRouteImport
+    '/_app/_student/my-research/$id': {
+      id: '/_app/_student/my-research/$id'
+      path: '/my-research/$id'
+      fullPath: '/my-research/$id'
+      preLoaderRoute: typeof AppStudentMyResearchIdRouteImport
       parentRoute: typeof AppStudentRoute
     }
-    '/_app/_student/research/new': {
-      id: '/_app/_student/research/new'
-      path: '/research/new'
-      fullPath: '/research/new'
-      preLoaderRoute: typeof AppStudentResearchNewRouteImport
+    '/_app/_student/my-research/new': {
+      id: '/_app/_student/my-research/new'
+      path: '/my-research/new'
+      fullPath: '/my-research/new'
+      preLoaderRoute: typeof AppStudentMyResearchNewRouteImport
       parentRoute: typeof AppStudentRoute
     }
     '/_app/admin/archive/': {
@@ -1015,11 +1015,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSupervisorResearchIdRouteImport
       parentRoute: typeof AppSupervisorRoute
     }
-    '/_app/_student/research/$id_/team': {
-      id: '/_app/_student/research/$id_/team'
-      path: '/research/$id/team'
-      fullPath: '/research/$id/team'
-      preLoaderRoute: typeof AppStudentResearchIdTeamRouteImport
+    '/_app/_student/my-research/$id_/team': {
+      id: '/_app/_student/my-research/$id_/team'
+      path: '/my-research/$id/team'
+      fullPath: '/my-research/$id/team'
+      preLoaderRoute: typeof AppStudentMyResearchIdTeamRouteImport
       parentRoute: typeof AppStudentRoute
     }
   }
@@ -1030,9 +1030,9 @@ interface AppStudentRouteChildren {
   AppStudentInvitationsRoute: typeof AppStudentInvitationsRoute
   AppStudentProfileRoute: typeof AppStudentProfileRoute
   AppStudentTestATitleRoute: typeof AppStudentTestATitleRoute
-  AppStudentResearchIdRoute: typeof AppStudentResearchIdRoute
-  AppStudentResearchNewRoute: typeof AppStudentResearchNewRoute
-  AppStudentResearchIdTeamRoute: typeof AppStudentResearchIdTeamRoute
+  AppStudentMyResearchIdRoute: typeof AppStudentMyResearchIdRoute
+  AppStudentMyResearchNewRoute: typeof AppStudentMyResearchNewRoute
+  AppStudentMyResearchIdTeamRoute: typeof AppStudentMyResearchIdTeamRoute
 }
 
 const AppStudentRouteChildren: AppStudentRouteChildren = {
@@ -1040,9 +1040,9 @@ const AppStudentRouteChildren: AppStudentRouteChildren = {
   AppStudentInvitationsRoute: AppStudentInvitationsRoute,
   AppStudentProfileRoute: AppStudentProfileRoute,
   AppStudentTestATitleRoute: AppStudentTestATitleRoute,
-  AppStudentResearchIdRoute: AppStudentResearchIdRoute,
-  AppStudentResearchNewRoute: AppStudentResearchNewRoute,
-  AppStudentResearchIdTeamRoute: AppStudentResearchIdTeamRoute,
+  AppStudentMyResearchIdRoute: AppStudentMyResearchIdRoute,
+  AppStudentMyResearchNewRoute: AppStudentMyResearchNewRoute,
+  AppStudentMyResearchIdTeamRoute: AppStudentMyResearchIdTeamRoute,
 }
 
 const AppStudentRouteWithChildren = AppStudentRoute._addFileChildren(
