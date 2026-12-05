@@ -109,7 +109,7 @@ async function mailStudents(
 function groupSummary(
   members: Array<{
     name: string
-    programCode: string | null
+    programName: string | null
     batch: string | null
   }>
 ) {
@@ -118,7 +118,11 @@ function groupSummary(
     memberNames: members.map((m) => m.name),
     names: listNames(members.map((m) => m.name)),
     mixNote: mixNote(
-      members.map((m) => ({ programName: m.programCode ?? "", batch: m.batch }))
+      members.map((m) => ({
+        name: m.name,
+        programName: m.programName ?? "",
+        batch: m.batch,
+      }))
     ),
   }
 }

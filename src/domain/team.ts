@@ -144,16 +144,49 @@ export function formatCitation(r: {
   return `${authors.join(", ")} (${r.year}). ${title}. Research Hub, Khyber Medical University (${r.instituteName}).${code}`
 }
 
-const distinct = (values: Array<string | null>) => [
-  ...new Set(values.filter((v): v is string => Boolean(v))),
-]
+const COUNT_WORDS = ["", "one", "two", "three", "four", "five", "six"]
 
-/** Tells the supervisor when a team mixes programs or batches; null when everyone shares both. */
+/** Groups names by a value, biggest group first; members without the value are left out. */
+function groupBy<T>(items: Array<T>, key: (t: T) => string | null) {
+  const groups = new Map<string, Array<T>>()
+  for (const item of items) {
+    const k = key(item)
+    if (k) groups.set(k, [...(groups.get(k) ?? []), item])
+  }
+  return [...groups].sort((a, b) => b[1].length - a[1].length)
+}
+
+type MixMember = { name: string; programName: string; batch: string | null }
+
+/** Tells the supervisor who sits outside the main program or batch; null when everyone shares both. */
 export function mixNote(
-  members: Array<{ programName: string; batch: string | null }>
-): string | null {
-  const programs = distinct(members.map((m) => m.programName))
-  const batches = distinct(members.map((m) => m.batch))
+  members: Array<MixMember>
+): { title: string; body: string } | null {
+  const programs = groupBy(members, (m) => m.programName)
+  const batches = groupBy(members, (m) => m.batch)
   if (programs.length <= 1 && batches.length <= 1) return null
-  return `Programs: ${programs.join(", ")} · Batches: ${batches.join(", ")}`
+  const who = (ms: Array<MixMember>) =>
+    `${listNames(ms.map((m) => m.name))} ${ms.length === 1 ? "is" : "are"}`
+  const otherPrograms = programs.slice(1)
+  const otherBatches = batches.slice(1)
+  const names = (ms: Array<MixMember>) => ms.map((m) => m.name).join("|")
+  // The same students outside both: say it once.
+  const sameStudents =
+    otherPrograms.length === 1 &&
+    otherBatches.length === 1 &&
+    names(otherPrograms[0]![1]) === names(otherBatches[0]![1])
+  const body = sameStudents
+    ? `${who(otherPrograms[0]![1])} in ${otherPrograms[0]![0]}, ${otherBatches[0]![0]} batch.`
+    : [
+        ...otherPrograms.map(([p, ms]) => `${who(ms)} in ${p}.`),
+        ...otherBatches.map(([b, ms]) => `${who(ms)} in the ${b} batch.`),
+      ].join(" ")
+  const counted = (n: number, noun: string) => `${COUNT_WORDS[n] ?? n} ${noun}`
+  const title =
+    programs.length > 1 && batches.length > 1
+      ? "This group mixes programs and batches"
+      : programs.length > 1
+        ? `This group mixes ${counted(programs.length, "programs")}`
+        : `This group mixes ${counted(batches.length, "batches")}`
+  return { title, body }
 }

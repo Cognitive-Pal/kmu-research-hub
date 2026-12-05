@@ -14,7 +14,7 @@ import { isAppError } from "@/lib/app-error"
 import { CaseSummary } from "./case-summary"
 import { ConfirmStudentDialog } from "./confirm-student-dialog"
 import { useAcceptRequest, useDeclineRequest } from "./supervision.mutations"
-import { requestDetailQuery } from "./supervision.queries"
+import { placesQuery, requestDetailQuery } from "./supervision.queries"
 import type { BandRules } from "@/components/rh"
 import type { RequestDetail } from "./supervision.queries"
 
@@ -29,6 +29,7 @@ export function RequestPanel({
   rules: BandRules
 }) {
   const { data: d } = useSuspenseQuery(requestDetailQuery(requestId))
+  const { data: places } = useSuspenseQuery(placesQuery)
   const accept = useAcceptRequest()
   const decline = useDeclineRequest()
   const [confirming, setConfirming] = useState<Member | null>(null)
@@ -54,56 +55,28 @@ export function RequestPanel({
   return (
     <Panel className="sv-detail" flush>
       <div className="rh-panel__body">
+        {group ? (
+          <GroupSummary
+            detail={d}
+            pending={pending}
+            onConfirm={setConfirming}
+          />
+        ) : null}
         <CaseSummary
           file={d}
           rules={rules}
           sub={`${group ? `Lead of a group of ${d.members.length} · ` : ""}Requested ${formatListDate(d.request.createdAt)}`}
           badge={
-            pending || allConfirmed ? (
+            // A group shows its confirmed count in the summary above.
+            !group && (pending || allConfirmed) ? (
               <StatusBadge status={allConfirmed ? "verified" : "pending"}>
-                {allConfirmed
-                  ? "Confirmed by you"
-                  : group
-                    ? `${confirmed} of ${d.members.length} confirmed`
-                    : "Not confirmed yet"}
+                {allConfirmed ? "Confirmed by you" : "Not confirmed yet"}
               </StatusBadge>
             ) : undefined
           }
         />
-        {group ? <GroupSummary detail={d} /> : null}
         {pending ? (
-          group ? (
-            <ul className="members" aria-label="Students to confirm">
-              {d.members.map((m) => (
-                <li key={m.id}>
-                  <Person
-                    name={m.name}
-                    sub={[
-                      m.lead ? "Lead" : null,
-                      m.programCode ?? m.program,
-                      m.batch,
-                      m.enrollmentNo,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  />
-                  {m.confirmedAt ? (
-                    <StatusBadge status="verified">
-                      Confirmed by you
-                    </StatusBadge>
-                  ) : (
-                    <Button
-                      size="sm"
-                      icon="shield"
-                      onClick={() => setConfirming(m)}
-                    >
-                      Confirm
-                    </Button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : (
+          group ? null : (
             <SingleConfirm member={d.members[0]!} onConfirm={setConfirming} />
           )
         ) : (
@@ -125,7 +98,7 @@ export function RequestPanel({
                 ? `Confirm every student first: ${confirmed} of ${d.members.length} confirmed.`
                 : "Confirm the student first, then accept."
               : group
-                ? `Uses 1 place. All ${d.members.length} students are notified.`
+                ? `Uses 1 of your ${places.places} places. All ${d.members.length} are notified.`
                 : `Accepting adds ${first} to My students. You review the title next.`}
           </p>
           <div>
@@ -196,8 +169,21 @@ function SingleConfirm({
   )
 }
 
-/** Size, programs and batches at a glance, with a note when the group mixes them. */
-function GroupSummary({ detail: d }: { detail: RequestDetail }) {
+/**
+ * The group at a glance first: confirmed count, programs, batches and who mixes them.
+ * The full list folds away once everyone is confirmed.
+ */
+function GroupSummary({
+  detail: d,
+  pending,
+  onConfirm,
+}: {
+  detail: RequestDetail
+  pending: boolean
+  onConfirm: (m: Member) => void
+}) {
+  const confirmed = d.members.filter((m) => m.confirmedAt).length
+  const [open, setOpen] = useState(pending && confirmed < d.members.length)
   const count = (values: Array<string | null>) => {
     const by = new Map<string, number>()
     for (const v of values) if (v) by.set(v, (by.get(v) ?? 0) + 1)
@@ -206,11 +192,14 @@ function GroupSummary({ detail: d }: { detail: RequestDetail }) {
   const programs = count(d.members.map((m) => m.programCode ?? m.program))
   const batches = count(d.members.map((m) => m.batch))
   return (
-    <>
+    <section className="group-sum" aria-label={`Group of ${d.members.length}`}>
+      <h3>Group of {d.members.length}</h3>
       <div className="mix">
         <div>
-          <b>{d.members.length}</b>
-          <span>students, all joined</span>
+          <b>
+            {confirmed} of {d.members.length}
+          </b>
+          <span>confirmed, all joined</span>
         </div>
         <div>
           <b>
@@ -226,14 +215,47 @@ function GroupSummary({ detail: d }: { detail: RequestDetail }) {
         </div>
       </div>
       {d.group.mixNote ? (
-        <Notice tone="info" title="This group mixes programs or batches">
-          {d.group.mixNote}
+        <Notice tone="info" title={d.group.mixNote.title}>
+          {d.group.mixNote.body}
         </Notice>
       ) : null}
       <div className="team-line">
         <AvatarStack names={d.group.memberNames} max={5} />
-        <span className="muted-s">{d.group.names}</span>
+        <Button
+          variant="link"
+          size="sm"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? "Hide the list" : `See all ${d.members.length} students`}
+        </Button>
       </div>
-    </>
+      {open ? (
+        <ul className="members" aria-label="Students in this group">
+          {d.members.map((m) => (
+            <li key={m.id}>
+              <Person
+                name={m.name}
+                sub={[
+                  m.lead ? "Lead" : null,
+                  m.programCode ?? m.program,
+                  m.batch,
+                  m.enrollmentNo,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              />
+              {m.confirmedAt ? (
+                <StatusBadge status="verified">Confirmed by you</StatusBadge>
+              ) : pending ? (
+                <Button size="sm" icon="shield" onClick={() => onConfirm(m)}>
+                  Confirm
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
   )
 }

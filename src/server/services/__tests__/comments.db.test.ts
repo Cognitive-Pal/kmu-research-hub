@@ -152,6 +152,7 @@ describe("researchTimeline", () => {
     ])
     expect(items[4]).toMatchObject({
       who: "usr_farah",
+      role: "Main supervisor",
       text: "Narrow the title to night shifts.",
     })
     expect(items[5]?.fields).toEqual([

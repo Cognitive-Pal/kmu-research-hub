@@ -13,6 +13,7 @@ import { dayLabel } from "@/domain/dates"
 import { eventLine } from "@/domain/research-events"
 import { ResearchJourney } from "@/features/research/research-journey"
 import { myResearchQuery } from "@/features/research/research.queries"
+import { SupervisorPeople } from "@/features/research/supervisor-people"
 import { StageBadge } from "@/features/research/stage-badge"
 import { studentHomeQuery } from "@/features/registration/registration.queries"
 import { InvitationCard } from "@/features/team/invitation-card"
@@ -133,7 +134,9 @@ function ResearchCard({ view }: { view: ResearchView }) {
     <>
       <section className="home-card">
         <div className="home-card__top">
-          <span className="rh-overline">My research</span>
+          <span className="rh-overline">
+            {view.team.length > 1 ? "Group research" : "My research"}
+          </span>
           <StageBadge stage={r.stage} />
         </div>
         <p className="home-card__title">{r.title}</p>
@@ -150,13 +153,14 @@ function ResearchCard({ view }: { view: ResearchView }) {
           </div>
         ) : null}
         <ResearchJourney view={view} />
-        {view.supervisorName ? (
-          <div className="people">
-            <Person name={view.supervisorName} sub="Main supervisor" />
-            {view.coSupervisorName ? (
-              <Person name={view.coSupervisorName} sub="Co-supervisor" />
-            ) : null}
-          </div>
+        <SupervisorPeople view={view} />
+        {view.team.length > 1 && !view.canEdit ? (
+          <Notice
+            tone="info"
+            title={`Only ${view.team.find((m) => m.lead)?.name ?? "the lead"} edits the title`}
+          >
+            Everyone can comment. Each change shows who made it.
+          </Notice>
         ) : null}
         <Button
           size="sm"

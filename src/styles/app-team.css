@@ -353,3 +353,16 @@
   align-items: flex-start;
   gap: 12px;
 }
+
+.group-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.group-sum h3 {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}

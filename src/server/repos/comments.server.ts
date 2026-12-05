@@ -22,6 +22,7 @@ export function commentsOf(ex: Executor, researchId: string) {
       id: researchComments.id,
       body: researchComments.body,
       at: researchComments.createdAt,
+      authorId: researchComments.authorId,
       authorName: profiles.fullName,
     })
     .from(researchComments)

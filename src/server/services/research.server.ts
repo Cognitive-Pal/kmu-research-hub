@@ -12,6 +12,7 @@ import {
   revisedTitleSent,
 } from "../mail/templates.server"
 import { getInstitute } from "../repos/institutes.server"
+import { pendingCosupervisorRequest } from "../repos/cosupervisors.server"
 import {
   countMembers,
   deactivateMembers,
@@ -404,6 +405,7 @@ export async function researchView(
     openInvitations,
     access,
     { rules },
+    outsideRequest,
   ] = await Promise.all([
     r.latestCheckId ? getCheck(deps.db, r.latestCheckId) : undefined,
     r.supervisorId ? getProfile(deps.db, r.supervisorId) : undefined,
@@ -414,6 +416,7 @@ export async function researchView(
     countMembers(deps.db, r.id, ["invited", "awaiting_admins"]),
     researchAccess(deps.db, r.id, viewer),
     readRules(deps),
+    pendingCosupervisorRequest(deps.db, r.id),
   ])
   const waitingOn = pending
     ? await getProfile(deps.db, pending.supervisorId)
@@ -443,6 +446,10 @@ export async function researchView(
     openInvitations,
     supervisorName: supervisor?.fullName ?? null,
     coSupervisorName: coSupervisor?.fullName ?? null,
+    // An outside co-supervisor waits for the institute admin; students see that honestly.
+    pendingCoSupervisor: outsideRequest
+      ? { name: outsideRequest.name, organisation: outsideRequest.organisation }
+      : null,
     pending: pending
       ? { supervisorName: waitingOn?.fullName ?? "", since: pending.createdAt }
       : null,

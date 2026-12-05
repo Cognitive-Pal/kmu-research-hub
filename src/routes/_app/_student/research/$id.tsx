@@ -20,6 +20,7 @@ import {
   newResearchOptionsQuery,
   researchViewQuery,
 } from "@/features/research/research.queries"
+import { SupervisorPeople } from "@/features/research/supervisor-people"
 import { StageBadge } from "@/features/research/stage-badge"
 import { isAppError } from "@/lib/app-error"
 import type { ResearchView } from "@/features/research/research.queries"
@@ -127,14 +128,7 @@ function Status({ view }: { view: ResearchView }) {
           ) : null}
           <StageNotice view={view} />
           <ResearchJourney view={view} />
-          {view.supervisorName ? (
-            <div className="people">
-              <Person name={view.supervisorName} sub="Main supervisor" />
-              {view.coSupervisorName ? (
-                <Person name={view.coSupervisorName} sub="Co-supervisor" />
-              ) : null}
-            </div>
-          ) : null}
+          <SupervisorPeople view={view} />
           <div>
             <h2 className="rs-h">Abstract</h2>
             <p className="rs-abs">{r.abstract}</p>

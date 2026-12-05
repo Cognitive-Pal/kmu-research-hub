@@ -89,7 +89,8 @@ export function searchSupervisors(
       name: profiles.fullName,
       designation: supervisors.designation,
       expertise: supervisors.expertise,
-      institute: institutes.name,
+      // The short code ("PIC") keeps the picker line on one row.
+      institute: institutes.code,
       places: supervisors.placesPerSession,
       used: sql<number>`(
         select count(*)::int from ${research}

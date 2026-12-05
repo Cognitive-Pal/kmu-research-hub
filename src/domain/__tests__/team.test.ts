@@ -141,17 +141,42 @@ describe("names and citations", () => {
   it("notes mixed programs and batches only when they differ", () => {
     expect(
       mixNote([
-        { programName: "DPT", batch: "2021 to 2026" },
-        { programName: "DPT", batch: "2021 to 2026" },
+        member("Ayesha Khan", "DPT", "2021 to 2026"),
+        member("Usman Ali", "DPT", "2021 to 2026"),
       ])
     ).toBeNull()
+  })
+
+  it("names the students outside the main program and batch", () => {
     expect(
       mixNote([
-        { programName: "DPT", batch: "2021 to 2026" },
-        { programName: "MSPT", batch: "2024 to 2026" },
+        member("Ayesha Khan", "DPT", "2021 to 2026"),
+        member("Usman Ali", "DPT", "2021 to 2026"),
+        member("Iqra Gul", "BS Occupational Therapy", "2021 to 2026"),
+        member("Areeba Zia", "BS Occupational Therapy", "2021 to 2026"),
+        member("Sana Javed", "DPT", "2021 to 2026"),
       ])
-    ).toBe("Programs: DPT, MSPT · Batches: 2021 to 2026, 2024 to 2026")
+    ).toEqual({
+      title: "This group mixes two programs",
+      body: "Iqra Gul and Areeba Zia are in BS Occupational Therapy.",
+    })
+    expect(
+      mixNote([
+        member("Maryam Siddiqui", "DPT", "2021 to 2026"),
+        member("Hamza Yousaf", "DPT", "2021 to 2026"),
+        member("Zara Malik", "BS Cardiac Perfusion", "2022 to 2026"),
+      ])
+    ).toEqual({
+      title: "This group mixes programs and batches",
+      body: "Zara Malik is in BS Cardiac Perfusion, 2022 to 2026 batch.",
+    })
   })
+})
+
+const member = (name: string, programName: string, batch: string) => ({
+  name,
+  programName,
+  batch,
 })
 
 describe("splitNumbers", () => {

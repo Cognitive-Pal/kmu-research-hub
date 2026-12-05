@@ -77,6 +77,8 @@ export type TimelineItem = {
   who: string | null
   kind: string
   text?: string
+  /** For a comment: the author's part in the research, such as "Main supervisor". */
+  role?: string
   fields?: Array<FieldChange>
 }
 
@@ -88,10 +90,20 @@ export async function researchTimeline(
 ): Promise<Array<TimelineItem>> {
   if (!(await researchAccess(deps.db, researchId, viewer)).canRead)
     throw new AppError("FORBIDDEN", NO_ACCESS)
-  const [events, comments] = await Promise.all([
+  const [events, comments, r, members] = await Promise.all([
     researchEventsOf(deps.db, researchId),
     commentsOf(deps.db, researchId),
+    getResearch(deps.db, researchId),
+    joinedMembers(deps.db, [researchId]),
   ])
+  const roles = new Map<string, string>(
+    members.map((m) => [
+      m.userId,
+      m.role === "lead" ? "Lead author" : "Co-author",
+    ])
+  )
+  if (r?.supervisorId) roles.set(r.supervisorId, "Main supervisor")
+  if (r?.coSupervisorId) roles.set(r.coSupervisorId, "Co-supervisor")
   const items: Array<TimelineItem> = [
     ...events.map((e) => ({
       at: e.at,
@@ -105,6 +117,7 @@ export async function researchTimeline(
       who: c.authorName,
       kind: "comment",
       text: c.body,
+      role: roles.get(c.authorId),
     })),
   ]
   // Stable: an event and a comment in the same millisecond keep events first.

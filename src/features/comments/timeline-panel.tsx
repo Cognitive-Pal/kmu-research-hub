@@ -51,7 +51,10 @@ function Entry({ entry: e }: { entry: TimelineEntry }) {
       <div>
         <p className="who">
           {comment ? (e.who ?? "Someone") : e.text}
-          <time>{formatListDate(e.at)}</time>
+          <time>
+            {e.role ? `${e.role} · ` : ""}
+            {formatListDate(e.at)}
+          </time>
         </p>
         {comment ? <p>{e.text}</p> : null}
         {e.fields?.length ? (

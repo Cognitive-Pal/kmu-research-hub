@@ -24,7 +24,11 @@ import {
   searchCoSupervisors,
 } from "@/server/services/cosupervisor.server"
 import { acceptInvitation } from "@/server/services/onboarding.server"
-import { saveDraft, sendToSupervisor } from "@/server/services/research.server"
+import {
+  researchView,
+  saveDraft,
+  sendToSupervisor,
+} from "@/server/services/research.server"
 import {
   acceptRequest,
   approveTitle,
@@ -124,7 +128,7 @@ describe("KMU co-supervisors", () => {
     })
     expect(found.map((s) => s.userId)).toEqual(["usr_bilal"])
     expect(found[0]).toMatchObject({
-      institute: "PIC institute",
+      institute: "PIC",
       placesLeft: 8,
     })
 
@@ -185,6 +189,9 @@ describe("outside co-supervisors", () => {
       "usr_ipmr_admin@example.com",
     ])
     expect(await coSupervisorOf(id)).toBeNull()
+    expect(
+      (await researchView(t.deps, ayesha, id)).pendingCoSupervisor
+    ).toEqual({ name: outside.name, organisation: outside.organisation })
 
     await expect(
       decideOutsideCoSupervisor(t.deps, picAdmin, {

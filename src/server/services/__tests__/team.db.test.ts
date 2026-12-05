@@ -426,7 +426,10 @@ describe("sending a group", () => {
     expect(row?.group).toMatchObject({
       size: 3,
       names: "usr_ayesha, usr_usman and usr_hamza",
-      mixNote: "Programs: DPT, MSPT · Batches: 2021 to 2026",
+      mixNote: {
+        title: "This group mixes two programs",
+        body: "usr_hamza is in MS Physical Therapy.",
+      },
     })
   })
 })

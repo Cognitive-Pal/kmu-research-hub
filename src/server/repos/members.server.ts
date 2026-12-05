@@ -121,6 +121,7 @@ export function joinedMembers(ex: Executor, researchIds: Array<string>) {
       name: profiles.fullName,
       email: profiles.email,
       programCode: programs.code,
+      programName: programs.name,
       batch: students.batch,
     })
     .from(researchMembers)
