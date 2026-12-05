@@ -308,7 +308,7 @@ git add -A && git commit -m "feat(research): comments and change history timelin
 
 - [x] **Step 1: Build each screen against its design frame at 375 px and 1280 px, light and dark.**
 
-- [ ] **Step 2: Manual end-to-end on `dev`**: a lead invites three students (one from PIC), both admins approve the PIC student, all join, the group is sent, the supervisor confirms every member and accepts, the supervisor adds a PIC co-supervisor, everyone comments.
+- [x] **Step 2: Manual end-to-end on `dev`**: a lead invites three students (one from PIC), both admins approve the PIC student, all join, the group is sent, the supervisor confirms every member and accepts, the supervisor adds a PIC co-supervisor, everyone comments.
 
 - [x] **Step 3: Commit**
 
