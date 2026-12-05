@@ -82,7 +82,7 @@ async function lockPendingRequest(tx: Tx, viewer: Viewer, requestId: string) {
 }
 
 /** Locks research the viewer supervises, in one of `stages`. */
-async function lockSupervisedResearch(
+export async function lockSupervisedResearch(
   tx: Tx,
   viewer: Viewer,
   researchId: string,

@@ -53,6 +53,14 @@ export function eventLine(e: ResearchEvent): string {
       return `${name(d)}'s invitation expired`
     case "cross_institute_approved":
       return `${who} agreed to ${name(d)} joining from another institute`
+    case "co_supervisor_added":
+      return `${name(d)} joined as co-supervisor`
+    case "co_supervisor_removed":
+      return `${who} removed the co-supervisor`
+    case "co_supervisor_requested":
+      return `${who} asked the institute admin to approve ${name(d)} as co-supervisor`
+    case "co_supervisor_refused":
+      return `${who} did not approve ${name(d)} as co-supervisor`
     case "cross_institute_refused":
       return `${who} did not agree to ${name(d)} joining from another institute`
     default:

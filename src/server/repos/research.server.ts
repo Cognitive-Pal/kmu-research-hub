@@ -162,7 +162,8 @@ export function researchEventsOf(ex: Executor, researchId: string) {
     .orderBy(asc(researchEvents.createdAt))
 }
 
-const acceptedThisYearSql = (now: Date) => sql`
+/** Research accepted this Karachi year and still alive: what uses a supervisor's places. */
+export const acceptedThisYearSql = (now: Date) => sql`
   extract(year from ${research.acceptedAt} at time zone 'Asia/Karachi') = ${karachiYear(now)}
   and ${research.stage} not in ('rejected', 'withdrawn')`
 

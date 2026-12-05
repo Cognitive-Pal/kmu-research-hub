@@ -10,7 +10,11 @@ import {
 } from "../crypto/tokens.server"
 import { appEnv } from "../env.server"
 import { enqueueJob } from "../jobs/jobs.server"
-import { adminInvitation, supervisorInvitation } from "../mail/templates.server"
+import {
+  adminInvitation,
+  outsideCoSupervisorInvitation,
+  supervisorInvitation,
+} from "../mail/templates.server"
 import { writeAudit } from "../repos/audit.server"
 import { getInstitute } from "../repos/institutes.server"
 import {
@@ -533,6 +537,67 @@ export async function inviteAccount(
         subjectId: id,
         instituteId,
       })
+    }
+  )
+  return { userId }
+}
+
+/**
+ * Creates the limited account of a co-supervisor from outside KMU and emails the invitation.
+ * `rows` links the account to the research in the same transaction. The caller checks who may do this.
+ */
+export async function inviteOutsideCoSupervisor(
+  deps: Deps,
+  actor: Viewer,
+  input: {
+    fullName: string
+    email: string
+    supervisorName: string
+    title: string
+  },
+  rows: (tx: Tx, userId: string) => Promise<void>
+): Promise<{ userId: string }> {
+  const rules = await getRules(deps.db)
+  const userId = await createAccount(
+    deps,
+    {
+      fullName: input.fullName,
+      email: input.email,
+      password: unusablePassword(),
+      addedVia: "invitation",
+    },
+    async (tx, id) => {
+      await addMembership(tx, {
+        userId: id,
+        role: "external_cosupervisor",
+        instituteId: null,
+      })
+      await sendInvitation(
+        tx,
+        {
+          userId: id,
+          email: input.email,
+          purpose: "external_cosupervisor",
+          instituteId: null,
+          createdBy: actor.userId,
+          days: rules.supervisorInviteDays,
+        },
+        (link) =>
+          outsideCoSupervisorInvitation({
+            name: input.fullName,
+            supervisorName: input.supervisorName,
+            title: input.title,
+            link,
+            days: rules.supervisorInviteDays,
+          })
+      )
+      await writeAudit(tx, {
+        actorId: actor.userId,
+        action: "external_cosupervisor.invited",
+        subjectType: "profile",
+        subjectId: id,
+      })
+      await rows(tx, id)
     }
   )
   return { userId }

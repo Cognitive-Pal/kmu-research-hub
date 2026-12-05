@@ -378,3 +378,93 @@ export function invitationExpired(v: {
     button: { label: "Open your team", link: v.link },
   })
 }
+
+export function coSupervisorAdded(v: {
+  name: string
+  supervisorName: string
+  title: string
+  link: string
+}): Mail {
+  return mail({
+    subject: `${v.supervisorName} added you as co-supervisor`,
+    paragraphs: [
+      `Assalam-o-Alaikum ${v.name},`,
+      `${v.supervisorName} has added you as co-supervisor of "${v.title}". You can read the research and comment. Decisions stay with the main supervisor.`,
+    ],
+    button: { label: "Open the research", link: v.link },
+  })
+}
+
+export function coSupervisorJoinedMail(v: {
+  studentName: string
+  coSupervisorName: string
+  title: string
+  link: string
+}): Mail {
+  return mail({
+    subject: `${v.coSupervisorName} is your co-supervisor`,
+    paragraphs: [
+      `Assalam-o-Alaikum ${v.studentName},`,
+      `${v.coSupervisorName} is now co-supervisor of "${v.title}". They can read your research and comment.`,
+    ],
+    button: { label: "Open your research", link: v.link },
+  })
+}
+
+export function outsideCoSupervisorRequested(v: {
+  supervisorName: string
+  name: string
+  organisation: string
+  title: string
+  reason: string
+  link: string
+}): Mail {
+  return mail({
+    subject: `${v.supervisorName} asks for an outside co-supervisor`,
+    paragraphs: [
+      `${v.supervisorName} wants ${v.name} (${v.organisation}) as co-supervisor of "${v.title}". The reason given:`,
+      v.reason,
+      "People from outside KMU get an account only after you agree.",
+    ],
+    button: { label: "Review the request", link: v.link },
+  })
+}
+
+export function outsideCoSupervisorRefused(v: {
+  supervisorName: string
+  name: string
+  adminName: string
+  note: string | null
+  link: string
+}): Mail {
+  return mail({
+    subject: `${v.name} was not approved as co-supervisor`,
+    paragraphs: [
+      `Assalam-o-Alaikum ${v.supervisorName},`,
+      `${v.adminName} did not approve ${v.name} as an outside co-supervisor.`,
+      ...(v.note ? ["The reason given:", v.note] : []),
+    ],
+    button: { label: "Open the research", link: v.link },
+  })
+}
+
+export function outsideCoSupervisorInvitation(v: {
+  name: string
+  supervisorName: string
+  title: string
+  link: string
+  days: number
+}): Mail {
+  return mail({
+    subject: "You are invited to Research Hub as a co-supervisor",
+    paragraphs: [
+      `Assalam-o-Alaikum ${v.name},`,
+      `${v.supervisorName} at Khyber Medical University has added you as co-supervisor of "${v.title}". Your account opens this research only: you can read it and comment.`,
+    ],
+    button: { label: "Set your password", link: v.link },
+    after: [
+      `This link works for ${v.days} days. If it expires, ask ${v.supervisorName} to request a new one.`,
+      `If you are not ${v.name}, ignore this email.`,
+    ],
+  })
+}

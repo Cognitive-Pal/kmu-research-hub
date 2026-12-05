@@ -503,3 +503,38 @@ export const researchMembers = pgTable(
     index("research_members_user_idx").on(t.userId, t.status),
   ]
 )
+
+export const cosupervisorRequestStatus = pgEnum("cosupervisor_request_status", [
+  "pending",
+  "approved",
+  "refused",
+  "withdrawn",
+])
+
+/** A main supervisor's request for a co-supervisor from outside KMU, decided by the research's institute admin. */
+export const cosupervisorRequests = pgTable(
+  "cosupervisor_requests",
+  {
+    id: text("id").primaryKey(),
+    researchId: text("research_id")
+      .notNull()
+      .references(() => research.id),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    organisation: text("organisation").notNull(),
+    designation: text("designation").notNull(),
+    reason: text("reason").notNull(),
+    status: cosupervisorRequestStatus("status").notNull(),
+    requestedBy: text("requested_by").notNull(),
+    decidedBy: text("decided_by"),
+    decidedAt: ts("decided_at"),
+    note: text("note"),
+    createdAt: ts("created_at").notNull(),
+  },
+  (t) => [
+    index("cosupervisor_requests_research_idx").on(t.researchId),
+    uniqueIndex("cosupervisor_requests_one_pending")
+      .on(t.researchId)
+      .where(sql`${t.status} = 'pending'`),
+  ]
+)
