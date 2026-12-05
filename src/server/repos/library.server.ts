@@ -1,0 +1,283 @@
+import { and, desc, eq, inArray, isNotNull, ne, or, sql } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
+import {
+  files,
+  institutes,
+  profiles,
+  programs,
+  research,
+  supervisors,
+} from "../db/schema.server"
+import type { SQL } from "drizzle-orm"
+import type { PgSelect } from "drizzle-orm/pg-core"
+import type { Executor } from "../db/client.server"
+import type { LibrarySort } from "@/domain/library"
+
+/** What the library shows: approved or completed research and archive records, unless hidden. */
+export const inLibrary = and(
+  or(
+    inArray(research.stage, ["title_approved", "completed"]),
+    eq(research.source, "archive")
+  ),
+  eq(research.hidden, false)
+)!
+
+const supervisor = alias(profiles, "supervisor")
+const programKey = sql<string>`coalesce(${programs.code}, ${research.programLabel})`
+const programName = sql<string>`coalesce(${programs.name}, ${research.programLabel})`
+const supervisorName = sql<
+  string | null
+>`coalesce(${supervisor.fullName}, ${research.supervisorName})`
+const students = sql<string>`coalesce(${research.studentNames}, (
+  select string_agg(p.full_name, ', ' order by m.role <> 'lead', m.responded_at)
+  from research_members m join profiles p on p.id = m.user_id
+  where m.research_id = ${research.id} and m.status = 'joined'), '')`
+
+/** How the search text matches: full-text words, or trigram word similarity for typos. */
+export type LibraryMatch =
+  { kind: "words"; q: string } | { kind: "typo"; titleNorm: string }
+
+export type LibraryFilters = {
+  match?: LibraryMatch
+  programs?: Array<string>
+  years?: Array<{ from: number; to: number }>
+  supervisors?: Array<string>
+  institutes?: Array<string>
+  hasPdf?: boolean
+}
+type Facet = "program" | "year" | "supervisor" | "institute" | "hasPdf"
+
+const tsQuery = (q: string) =>
+  sql`websearch_to_tsquery('english', f_unaccent(${q}))`
+
+function matches(m: LibraryMatch): SQL {
+  return m.kind === "words"
+    ? sql`${research.searchTsv} @@ ${tsQuery(m.q)}`
+    : sql`${m.titleNorm} <% ${research.titleNorm}`
+}
+
+/** Every filter except `skip`, so a facet's counts ignore its own selection. */
+function where(f: LibraryFilters, skip?: Facet): SQL {
+  const conditions: Array<SQL | undefined> = [inLibrary]
+  if (f.match) conditions.push(matches(f.match))
+  if (f.programs?.length && skip !== "program")
+    conditions.push(inArray(programKey, f.programs))
+  if (f.years?.length && skip !== "year")
+    conditions.push(
+      or(
+        ...f.years.map(
+          (y) => sql`${research.year} between ${y.from} and ${y.to}`
+        )
+      )
+    )
+  if (f.supervisors?.length && skip !== "supervisor")
+    conditions.push(inArray(supervisorName, f.supervisors))
+  if (f.institutes?.length && skip !== "institute")
+    conditions.push(inArray(institutes.code, f.institutes))
+  if (f.hasPdf && skip !== "hasPdf")
+    conditions.push(isNotNull(research.pdfFileId))
+  return and(...conditions)!
+}
+
+/** The joins every library query shares. */
+function withJoins<T extends PgSelect>(q: T) {
+  return q
+    .innerJoin(institutes, eq(institutes.id, research.instituteId))
+    .leftJoin(programs, eq(programs.id, research.programId))
+    .leftJoin(supervisor, eq(supervisor.id, research.supervisorId))
+}
+
+function orderFor(sort: LibrarySort, m: LibraryMatch | undefined): Array<SQL> {
+  switch (sort) {
+    case "relevance":
+      if (m?.kind === "words")
+        return [
+          sql`ts_rank_cd(${research.searchTsv}, ${tsQuery(m.q)}) desc`,
+          sql`${research.id}`,
+        ]
+      if (m?.kind === "typo")
+        return [
+          sql`word_similarity(${m.titleNorm}, ${research.titleNorm}) desc`,
+          sql`${research.id}`,
+        ]
+      return orderFor("newest", m)
+    case "newest":
+      return [sql`${research.year} desc nulls last`, sql`${research.id}`]
+    case "oldest":
+      return [sql`${research.year} asc nulls last`, sql`${research.id}`]
+    case "title":
+      return [sql`${research.title} asc`, sql`${research.id}`]
+  }
+}
+
+export function libraryPage(
+  ex: Executor,
+  f: LibraryFilters,
+  sort: LibrarySort,
+  { offset, limit }: { offset: number; limit: number }
+) {
+  return withJoins(
+    ex
+      .select({
+        id: research.id,
+        researchCode: research.researchCode,
+        title: research.title,
+        abstract: research.abstract,
+        students,
+        supervisor: supervisorName,
+        program: sql<string | null>`${programKey}`,
+        institute: institutes.code,
+        year: research.year,
+        hasPdf: sql<boolean>`${research.pdfFileId} is not null`,
+      })
+      .from(research)
+      .$dynamic()
+  )
+    .where(where(f))
+    .orderBy(...orderFor(sort, f.match))
+    .offset(offset)
+    .limit(limit)
+}
+
+export async function libraryCount(ex: Executor, f: LibraryFilters) {
+  const [r] = await withJoins(
+    ex
+      .select({
+        n: sql<number>`count(*)::int`,
+      })
+      .from(research)
+      .$dynamic()
+  ).where(where(f))
+  return r?.n ?? 0
+}
+
+/** Counts per program, supervisor or institute over the filtered set (ignoring its own filter). */
+export function facetCounts(
+  ex: Executor,
+  f: LibraryFilters,
+  facet: "program" | "supervisor" | "institute"
+) {
+  const key = {
+    program: programKey,
+    supervisor: supervisorName,
+    institute: sql<string>`${institutes.code}`,
+  }[facet]
+  const label = {
+    program: sql<string>`min(${programName})`,
+    supervisor: sql<string>`min(${supervisorName})`,
+    institute: sql<string>`min(${institutes.name})`,
+  }[facet]
+  return withJoins(
+    ex
+      .select({ value: key, label, count: sql<number>`count(*)::int` })
+      .from(research)
+      .$dynamic()
+  )
+    .where(and(where(f, facet), isNotNull(key)))
+    .groupBy(key)
+    .orderBy(desc(sql`count(*)`), sql`2`)
+    .limit(50)
+}
+
+/** One count per year range, in the order given. */
+export async function yearCounts(
+  ex: Executor,
+  f: LibraryFilters,
+  ranges: Array<{ from: number; to: number }>
+): Promise<Array<number>> {
+  const counts = sql.join(
+    ranges.map(
+      (y) =>
+        sql`count(*) filter (where ${research.year} between ${y.from} and ${y.to})::int`
+    ),
+    sql`, `
+  )
+  const [r] = await withJoins(
+    ex
+      .select({
+        counts: sql<Array<number>>`array[${counts}]`,
+      })
+      .from(research)
+      .$dynamic()
+  ).where(where(f, "year"))
+  return r?.counts ?? ranges.map(() => 0)
+}
+
+export async function pdfCount(ex: Executor, f: LibraryFilters) {
+  const [r] = await withJoins(
+    ex
+      .select({
+        n: sql<number>`count(*)::int`,
+      })
+      .from(research)
+      .$dynamic()
+  ).where(and(where(f, "hasPdf"), isNotNull(research.pdfFileId)))
+  return r?.n ?? 0
+}
+
+const coSupervisor = alias(profiles, "co_supervisor")
+const supervisorStaff = alias(supervisors, "supervisor_staff")
+const coSupervisorStaff = alias(supervisors, "co_supervisor_staff")
+
+/** One library record by Research ID or archive id, with its people, institute and PDF size. */
+export async function libraryRecord(
+  ex: Executor,
+  by: { researchCode: string } | { archiveId: string }
+) {
+  const [r] = await ex
+    .select({
+      research,
+      instituteCode: institutes.code,
+      instituteName: institutes.name,
+      instituteCity: institutes.city,
+      programCode: programs.code,
+      programName: programs.name,
+      supervisorName: supervisor.fullName,
+      supervisorDesignation: supervisorStaff.designation,
+      coSupervisorName: coSupervisor.fullName,
+      coSupervisorDesignation: coSupervisorStaff.designation,
+      pdfSizeBytes: files.sizeBytes,
+    })
+    .from(research)
+    .innerJoin(institutes, eq(institutes.id, research.instituteId))
+    .leftJoin(programs, eq(programs.id, research.programId))
+    .leftJoin(supervisor, eq(supervisor.id, research.supervisorId))
+    .leftJoin(
+      supervisorStaff,
+      eq(supervisorStaff.userId, research.supervisorId)
+    )
+    .leftJoin(coSupervisor, eq(coSupervisor.id, research.coSupervisorId))
+    .leftJoin(
+      coSupervisorStaff,
+      eq(coSupervisorStaff.userId, research.coSupervisorId)
+    )
+    .leftJoin(files, eq(files.id, research.pdfFileId))
+    .where(
+      and(
+        inLibrary,
+        "researchCode" in by
+          ? and(
+              eq(research.researchCode, by.researchCode),
+              eq(research.source, "submitted")
+            )
+          : and(eq(research.id, by.archiveId), eq(research.source, "archive"))
+      )
+    )
+  return r
+}
+
+/** Up to three library records closest in meaning, for "Related research". */
+export function relatedRecords(ex: Executor, id: string) {
+  const self = sql`(select embedding from research where id = ${id})`
+  return ex
+    .select({
+      id: research.id,
+      researchCode: research.researchCode,
+      title: research.title,
+      year: research.year,
+    })
+    .from(research)
+    .where(and(inLibrary, ne(research.id, id), isNotNull(research.embedding)))
+    .orderBy(sql`${research.embedding} <=> ${self}`)
+    .limit(3)
+}

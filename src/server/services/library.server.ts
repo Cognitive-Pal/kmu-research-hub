@@ -1,0 +1,200 @@
+import { karachiYear } from "@/domain/dates"
+import {
+  PAGE_SIZE,
+  formatCitation,
+  libraryQuery,
+  splitNames,
+  yearBuckets,
+  yearRanges,
+} from "@/domain/library"
+import { normaliseTitle } from "@/domain/text"
+import { AppError } from "@/lib/app-error"
+import { parseInput } from "@/lib/validate"
+import {
+  facetCounts,
+  libraryCount,
+  libraryPage,
+  libraryRecord,
+  pdfCount,
+  relatedRecords,
+  yearCounts,
+} from "../repos/library.server"
+import { joinedMembers } from "../repos/members.server"
+import { getRules } from "../repos/rules.server"
+import type { LibraryFilters, LibraryMatch } from "../repos/library.server"
+import type { Viewer } from "@/domain/authz"
+import type { LibraryQuery } from "@/domain/library"
+import type { UniversityRules } from "@/domain/rules"
+import type { Deps } from "../deps.server"
+
+export type Facet = { value: string; label: string; count: number }
+const SNIPPET = 240
+
+const hrefFor = (r: { id: string; researchCode: string | null }) =>
+  r.researchCode ? `/research/${r.researchCode}` : `/archive/${r.id}`
+
+function snippet(text: string | null) {
+  if (!text || text.length <= SNIPPET) return text ?? ""
+  return `${text.slice(0, text.lastIndexOf(" ", SNIPPET) || SNIPPET)}…`
+}
+
+/** Library search: one page of results, facet counts and, after a typo fallback, the best title. */
+export async function searchLibrary(deps: Deps, input: LibraryQuery) {
+  const q = parseInput(libraryQuery, input)
+  const page = q.page ?? 1
+  const filters: LibraryFilters = {
+    programs: q.program,
+    years: q.year && yearRanges(q.year),
+    supervisors: q.supervisor,
+    institutes: q.institute,
+    hasPdf: q.hasPdf,
+  }
+  let match: LibraryMatch | undefined = q.q
+    ? { kind: "words", q: q.q }
+    : undefined
+  let total = await libraryCount(deps.db, { ...filters, match })
+  let fallback = false
+  if (q.q && total === 0) {
+    match = { kind: "typo", titleNorm: normaliseTitle(q.q) }
+    total = Math.min(
+      await libraryCount(deps.db, { ...filters, match }),
+      PAGE_SIZE
+    )
+    fallback = true
+  }
+  const f = { ...filters, match }
+  const sort = fallback
+    ? "relevance"
+    : (q.sort ?? (q.q ? "relevance" : "newest"))
+  const offset = fallback ? 0 : (page - 1) * PAGE_SIZE
+
+  const buckets = yearBuckets(karachiYear(deps.ports.now()))
+  const [rows, program, supervisor, institute, years, hasPdf] =
+    await Promise.all([
+      libraryPage(deps.db, f, sort, { offset, limit: PAGE_SIZE }),
+      facetCounts(deps.db, f, "program"),
+      facetCounts(deps.db, f, "supervisor"),
+      facetCounts(deps.db, f, "institute"),
+      yearCounts(deps.db, f, yearRanges(buckets.map((b) => b.value))),
+      pdfCount(deps.db, f),
+    ])
+
+  return {
+    total,
+    page: fallback ? 1 : page,
+    results: rows.map((r) => ({
+      id: r.id,
+      researchCode: r.researchCode,
+      title: r.title,
+      abstractSnippet: snippet(r.abstract),
+      students: r.students,
+      supervisor: r.supervisor,
+      program: r.program,
+      institute: r.institute,
+      year: r.year,
+      hasPdf: r.hasPdf,
+      href: hrefFor(r),
+    })),
+    facets: {
+      program,
+      year: buckets
+        .map((b, i) => ({ ...b, count: years[i] ?? 0 }))
+        .filter((b) => b.count > 0),
+      supervisor,
+      institute,
+      hasPdf,
+    },
+    didYouMean: fallback ? (rows[0]?.title ?? null) : null,
+  }
+}
+export type LibraryResult = Awaited<ReturnType<typeof searchLibrary>>
+export type LibraryItem = LibraryResult["results"][number]
+
+/** Under `kmu_users`, any signed-in person with an active membership may download. */
+export const canDownloadPdf = (rules: UniversityRules, viewer: Viewer | null) =>
+  rules.pdfAccess === "public" ||
+  (viewer !== null && viewer.memberships.length > 0)
+
+type RecordRow = NonNullable<Awaited<ReturnType<typeof libraryRecord>>>
+
+async function toRecord(
+  deps: Deps,
+  viewer: Viewer | null,
+  row: RecordRow,
+  authors: Array<string>
+) {
+  const r = row.research
+  const person = (name: string | null, designation: string | null) =>
+    name ? { name, designation } : null
+  const [rules, related] = await Promise.all([
+    getRules(deps.db),
+    r.embedding ? relatedRecords(deps.db, r.id) : [],
+  ])
+  return {
+    id: r.id,
+    researchCode: r.researchCode,
+    title: r.title,
+    abstract: r.abstract,
+    keywords: r.keywords,
+    year: r.year,
+    stage: r.stage,
+    approvedAt: r.approvedAt,
+    authors,
+    supervisor: person(
+      row.supervisorName ?? r.supervisorName,
+      row.supervisorDesignation
+    ),
+    coSupervisor: person(row.coSupervisorName, row.coSupervisorDesignation),
+    institute: {
+      code: row.instituteCode,
+      name: row.instituteName,
+      city: row.instituteCity,
+    },
+    program: row.programName ?? r.programLabel,
+    citation: formatCitation({
+      authors,
+      title: r.title,
+      programCode: row.programCode,
+      city: row.instituteCity,
+      year: r.year,
+    }),
+    pdf: {
+      available: r.pdfFileId !== null,
+      canDownload: canDownloadPdf(rules, viewer),
+      sizeBytes: row.pdfSizeBytes,
+    },
+    related: related.map((x) => ({ ...x, href: hrefFor(x) })),
+  }
+}
+export type LibraryRecord = Awaited<ReturnType<typeof toRecord>>
+
+const notFound = () =>
+  new AppError("NOT_FOUND", "We could not find this thesis in the library.")
+
+/** Approved or completed research by its Research ID; members as authors, lead first. */
+export async function researchRecord(
+  deps: Deps,
+  viewer: Viewer | null,
+  researchCode: string
+): Promise<LibraryRecord> {
+  const row = await libraryRecord(deps.db, { researchCode })
+  if (!row) throw notFound()
+  const members = await joinedMembers(deps.db, [row.research.id])
+  return toRecord(
+    deps,
+    viewer,
+    row,
+    members.map((m) => m.name)
+  )
+}
+
+/** An archive record; authors come from the imported student names. */
+export async function archiveRecord(
+  deps: Deps,
+  viewer: Viewer | null,
+  id: string
+): Promise<LibraryRecord> {
+  const row = await libraryRecord(deps.db, { archiveId: id })
+  if (!row) throw notFound()
+  return toRecord(deps, viewer, row, splitNames(row.research.studentNames))
+}

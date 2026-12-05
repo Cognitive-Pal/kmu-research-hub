@@ -1,0 +1,32 @@
+import { createServerFn } from "@tanstack/react-start"
+import { z } from "zod"
+import { libraryQuery } from "@/domain/library"
+import { publicMiddleware } from "@/features/shared/middleware"
+import { validate } from "@/lib/validate"
+
+export const searchLibraryFn = createServerFn({ method: "GET" })
+  .middleware([publicMiddleware])
+  .validator(validate(libraryQuery))
+  .handler(async ({ data }) => {
+    const { currentDeps } = await import("@/server/deps.server")
+    const { searchLibrary } = await import("@/server/services/library.server")
+    return searchLibrary(currentDeps(), data)
+  })
+
+export const researchRecordFn = createServerFn({ method: "GET" })
+  .middleware([publicMiddleware])
+  .validator(validate(z.object({ code: z.string().max(64) })))
+  .handler(async ({ data, context }) => {
+    const { currentDeps } = await import("@/server/deps.server")
+    const { researchRecord } = await import("@/server/services/library.server")
+    return researchRecord(currentDeps(), context.viewer, data.code)
+  })
+
+export const archiveRecordFn = createServerFn({ method: "GET" })
+  .middleware([publicMiddleware])
+  .validator(validate(z.object({ id: z.string().max(64) })))
+  .handler(async ({ data, context }) => {
+    const { currentDeps } = await import("@/server/deps.server")
+    const { archiveRecord } = await import("@/server/services/library.server")
+    return archiveRecord(currentDeps(), context.viewer, data.id)
+  })
