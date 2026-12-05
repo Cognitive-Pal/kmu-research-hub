@@ -39,12 +39,14 @@ src/routes/_app/research/$id.team.tsx, _app/invitations.tsx, _app/admin/approval
 ### Task 1: Members table and access
 
 **Files:**
+
 - Modify: `src/server/db/schema.server.ts`; custom migration `…_members.sql`
 - Create: `src/server/repos/members.server.ts`, `src/server/services/access.server.ts`
 - Modify: `src/server/repos/research.server.ts` (`isResearchMember` delegates to members), `src/server/services/research.server.ts` (`saveDraft` inserts the lead as a joined member; stage changes to rejected, withdrawn or completed set `active = false` on all members)
 - Test: `src/server/services/__tests__/access.db.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - Table `researchMembers`: `id`, `researchId`, `userId`, `role` (`"lead" | "co_author"`), `status` (`"invited" | "awaiting_admins" | "joined" | "declined" | "expired" | "removed"`), `active` (boolean, true while the research is active), `crossInstitute` (boolean), `homeAdminApprovedBy`, `homeAdminApprovedAt`, `otherAdminApprovedBy`, `otherAdminApprovedAt`, `invitedBy`, `invitedAt`, `expiresAt`, `respondedAt`, `createdAt`.
   - `type Access = { canRead: boolean; canEdit: boolean; canComment: boolean; canDecide: boolean; role: "lead" | "co_author" | "supervisor" | "co_supervisor" | "institute_admin" | "kmu_admin" | null }`
@@ -64,11 +66,11 @@ CREATE UNIQUE INDEX members_one_active_research ON research_members (user_id) WH
 CREATE UNIQUE INDEX members_once_per_research ON research_members (research_id, user_id) WHERE status IN ('invited','awaiting_admins','joined');
 ```
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Cover with `seed.ts` helpers: the lead can edit; a joined co-author can read and comment but not edit; an invited (not yet joined) student cannot read; the supervisor can decide; another institute's admin cannot read a draft but can read nothing private (`canRead` false); a second joined active membership for the same student is rejected by the database.
 
-- [ ] **Step 2: Run, implement, pass, commit**
+- [x] **Step 2: Run, implement, pass, commit**
 
 ```bash
 git add -A && git commit -m "feat(team): research members as the source of truth, one active research per student, access rules"
@@ -79,10 +81,12 @@ git add -A && git commit -m "feat(team): research members as the source of truth
 ### Task 2: Team rules in the domain
 
 **Files:**
+
 - Create: `src/domain/team.ts`
 - Test: `src/domain/__tests__/team.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `type CandidateStudent = { userId: string; enrollmentNo: string; name: string; instituteId: string; inActiveResearch: boolean; alreadyInThisTeam: boolean; programName: string; batch: string | null }`
   - `type InviteCheck = { enrollmentNo: string; result: "ready" | "cross_institute" | "not_found" | "in_other_research" | "already_in_team" | "is_you" | "team_full"; name?: string; note: string }`
@@ -91,13 +95,25 @@ git add -A && git commit -m "feat(team): research members as the source of truth
   - `formatCitation(r: { authors: string[]; year: number; title: string; researchCode: string | null; instituteName: string }): string`
   - `mixNote(members: { programName: string; batch: string | null }[]): string | null` — null when all share one program and batch, else "Programs: DPT, MSPT · Batches: 2021 to 2026, 2022 to 2027".
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 import { describe, expect, it } from "vitest"
 import { checkInvites, formatCitation, listNames, mixNote } from "@/domain/team"
 
-const s = (over: Partial<Parameters<typeof checkInvites>[0]["found"][number]>) => ({ userId: "u", enrollmentNo: "N", name: "Name", instituteId: "ins_ipmr", inActiveResearch: false, alreadyInThisTeam: false, programName: "DPT", batch: "2021 to 2026", ...over })
+const s = (
+  over: Partial<Parameters<typeof checkInvites>[0]["found"][number]>
+) => ({
+  userId: "u",
+  enrollmentNo: "N",
+  name: "Name",
+  instituteId: "ins_ipmr",
+  inActiveResearch: false,
+  alreadyInThisTeam: false,
+  programName: "DPT",
+  batch: "2021 to 2026",
+  ...over,
+})
 
 describe("checkInvites", () => {
   it("explains each number and stops at the team limit", () => {
@@ -108,8 +124,29 @@ describe("checkInvites", () => {
       s({ userId: "u5", enrollmentNo: "21-IPMR-0153" }),
       s({ userId: "lead", enrollmentNo: "21-IPMR-0147" }),
     ]
-    const r = checkInvites({ leadUserId: "lead", leadInstituteId: "ins_ipmr", placesLeft: 2, numbers: ["21-IPMR-0150", "21-ipmr-0150", "21-IPMR-0152", "22-PIC-0042", "21-IPMR-0153", "99-X-1", "21-IPMR-0147"], found })
-    expect(r.map((x) => x.result)).toEqual(["ready", "in_other_research", "cross_institute", "team_full", "not_found", "is_you"])
+    const r = checkInvites({
+      leadUserId: "lead",
+      leadInstituteId: "ins_ipmr",
+      placesLeft: 2,
+      numbers: [
+        "21-IPMR-0150",
+        "21-ipmr-0150",
+        "21-IPMR-0152",
+        "22-PIC-0042",
+        "21-IPMR-0153",
+        "99-X-1",
+        "21-IPMR-0147",
+      ],
+      found,
+    })
+    expect(r.map((x) => x.result)).toEqual([
+      "ready",
+      "in_other_research",
+      "cross_institute",
+      "team_full",
+      "not_found",
+      "is_you",
+    ])
   })
 })
 
@@ -118,22 +155,45 @@ describe("names and citations", () => {
     expect(listNames(["A"])).toBe("A")
     expect(listNames(["A", "B"])).toBe("A and B")
     expect(listNames(["A", "B", "C"])).toBe("A, B and C")
-    expect(listNames(["Ayesha Khan", ...Array.from({ length: 17 }, (_, i) => `S${i}`)])).toBe("Ayesha Khan and 17 others")
+    expect(
+      listNames([
+        "Ayesha Khan",
+        ...Array.from({ length: 17 }, (_, i) => `S${i}`),
+      ])
+    ).toBe("Ayesha Khan and 17 others")
   })
   it("cites the first six authors, then et al.", () => {
     const authors = Array.from({ length: 9 }, (_, i) => `Student ${i + 1}`)
-    expect(formatCitation({ authors, year: 2026, title: "Core stability in nurses", researchCode: "IPMR-DPT-2026-045", instituteName: "IPMR" })).toBe(
+    expect(
+      formatCitation({
+        authors,
+        year: 2026,
+        title: "Core stability in nurses",
+        researchCode: "IPMR-DPT-2026-045",
+        instituteName: "IPMR",
+      })
+    ).toBe(
       "Student 1, Student 2, Student 3, Student 4, Student 5, Student 6, et al. (2026). Core stability in nurses. Research Hub, Khyber Medical University (IPMR). IPMR-DPT-2026-045."
     )
   })
   it("notes mixed programs and batches only when they differ", () => {
-    expect(mixNote([{ programName: "DPT", batch: "2021 to 2026" }, { programName: "DPT", batch: "2021 to 2026" }])).toBeNull()
-    expect(mixNote([{ programName: "DPT", batch: "2021 to 2026" }, { programName: "MSPT", batch: "2024 to 2026" }])).toBe("Programs: DPT, MSPT · Batches: 2021 to 2026, 2024 to 2026")
+    expect(
+      mixNote([
+        { programName: "DPT", batch: "2021 to 2026" },
+        { programName: "DPT", batch: "2021 to 2026" },
+      ])
+    ).toBeNull()
+    expect(
+      mixNote([
+        { programName: "DPT", batch: "2021 to 2026" },
+        { programName: "MSPT", batch: "2024 to 2026" },
+      ])
+    ).toBe("Programs: DPT, MSPT · Batches: 2021 to 2026, 2024 to 2026")
   })
 })
 ```
 
-- [ ] **Step 2: Run, implement, pass, commit**
+- [x] **Step 2: Run, implement, pass, commit**
 
 Implementation notes: normalise numbers with `normaliseEnrollment`, de-duplicate keeping the first; the lead's own number is `is_you`; `note` strings: ready "Ready to invite.", cross_institute "From {institute}. Both institute admins must agree.", not_found "No student with this number.", in_other_research "Already in another active research.", already_in_team "Already in this team.", is_you "This is your own number.", team_full "The team is full ({max} students).".
 
@@ -146,11 +206,13 @@ git add -A && git commit -m "feat(domain): invite checks, name lists, citations,
 ### Task 3: Inviting, joining and admin approvals
 
 **Files:**
+
 - Create: `src/server/services/team.server.ts`, `src/server/jobs/team.jobs.server.ts`
 - Modify: `src/server/services/research.server.ts` (`sendToSupervisor` refuses while invitations are open), `src/server/services/supervision.server.ts` (`requestsInbox` adds `group: { size, names, mixNote }`), `src/server/services/check.server.ts` (`runCheck` accepts joined co-authors via `researchAccess`)
 - Test: `src/server/services/__tests__/team.db.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `checkCoAuthors(deps, viewer, { researchId, numbers: string[] }): Promise<{ checks: InviteCheck[]; placesLeft: number }>` — lead only, research in `draft`.
   - `inviteCoAuthors(deps, viewer, { researchId, numbers: string[] }): Promise<{ invited: number; awaitingAdmins: number; checks: InviteCheck[] }>` — re-runs the checks inside a transaction (locks the research row), inserts `invited` rows (expiry `rules.coAuthorInviteDays`) or `awaiting_admins` rows, emails each invited student, emails both admins for cross-institute rows.
@@ -161,11 +223,11 @@ git add -A && git commit -m "feat(domain): invite checks, name lists, citations,
   - `myInvitations(deps, viewer)`: open invitations with the research title, lead name, team size, expiry.
   - Job `expire_invitations`: rows `invited` past `expiresAt` → `expired`; emails the lead "{name}'s invitation expired. The place is free again."
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Cover: lead invites three IPMR students → three `invited` rows and three emails; after the group is sent, `acceptRequest` refuses until the lead and every joined co-author are confirmed, and each confirmation sets that student's `firstConfirmedAt`; one joins and appears as joined; one declines and frees a place (`placesLeft` back up); sending while one invitation is open → `VALIDATION` "Wait until every invitation is answered, or withdraw the open ones."; a student who is joined elsewhere cannot join (`CONFLICT`); cross-institute row needs both admins (one approval keeps it `awaiting_admins`, the second makes it `invited`); with `maxStudents = 3` the fourth number is `team_full`; the expiry job expires an 8-day-old invitation; the supervisor inbox shows `group.size` and `group.mixNote` when programs differ.
 
-- [ ] **Step 2: Run, implement, pass, commit**
+- [x] **Step 2: Run, implement, pass, commit**
 
 ```bash
 git add -A && git commit -m "feat(team): invite co-authors, join or decline, cross-institute approval, expiry"
@@ -176,11 +238,13 @@ git add -A && git commit -m "feat(team): invite co-authors, join or decline, cro
 ### Task 4: Co-supervisors
 
 **Files:**
+
 - Modify: schema (`research.coSupervisorId` already exists; add table `cosupervisorRequests`)
 - Create: `src/server/services/cosupervisor.server.ts`
 - Test: `src/server/services/__tests__/cosupervisor.db.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - Table `cosupervisorRequests`: `id`, `researchId`, `name`, `email`, `organisation`, `designation`, `reason`, `status` (`"pending" | "approved" | "refused" | "withdrawn"`), `requestedBy`, `decidedBy`, `decidedAt`, `note`, `createdAt`.
   - `searchCoSupervisors(deps, viewer, { researchId, query })`: active supervisors in any live institute except the main supervisor, matched on name or expertise (`ilike` on `array_to_string(expertise, ' ')`), with places info, top 20.
@@ -190,11 +254,11 @@ git add -A && git commit -m "feat(team): invite co-authors, join or decline, cro
   - `removeCoSupervisor(deps, viewer, researchId)`: main supervisor.
   - `coSupervisedList(deps, viewer)`: research where the viewer is co-supervisor.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Cover: main supervisor adds a KMU co-supervisor from PIC → set and emailed; a second one → `VALIDATION` "This research already has a co-supervisor."; a co-supervisor cannot approve titles (`FORBIDDEN` from `approveTitle`); outside request → pending until the IPMR admin approves → the external person gets an invitation and, after accepting it, `researchAccess` gives read and comment; the PIC admin cannot approve an IPMR research's outside co-supervisor.
 
-- [ ] **Step 2: Run, implement, pass, commit**
+- [x] **Step 2: Run, implement, pass, commit**
 
 ```bash
 git add -A && git commit -m "feat(cosupervisor): KMU and outside co-supervisors with admin approval"
@@ -205,17 +269,19 @@ git add -A && git commit -m "feat(cosupervisor): KMU and outside co-supervisors 
 ### Task 5: Comments and change history
 
 **Files:**
+
 - Modify: schema (`researchComments` append-only: `id`, `researchId`, `authorId`, `body` 1–2,000, `createdAt`; trigger `forbid_change`)
 - Create: `src/server/services/comments.server.ts`
 - Modify: `src/server/services/research.server.ts` (`saveDraft` records field-level diffs in `research_events.data`: `{ fields: ["title", "keywords"], before: {...}, after: {...} }`)
 - Test: `src/server/services/__tests__/comments.db.test.ts`
 
 **Interfaces:**
+
 - Produces: `addComment(deps, viewer, { researchId, body })` (requires `canComment`; emails the other members, supervisor and co-supervisor at most once per hour per research per recipient, tracked with a `last_notified_at` map in a small `comment_notifications` table keyed `(research_id, user_id)`), `researchTimeline(deps, viewer, researchId)`: comments and events merged by time, each `{ at, who, kind, text?, fields? }`.
 
-- [ ] **Step 1: Write the failing tests**: a joined co-author can comment, an invited one cannot; comments cannot be updated (trigger); the timeline merges events and comments in order; editing the title records before/after.
+- [x] **Step 1: Write the failing tests**: a joined co-author can comment, an invited one cannot; comments cannot be updated (trigger); the timeline merges events and comments in order; editing the title records before/after.
 
-- [ ] **Step 2: Run, implement, pass, commit**
+- [x] **Step 2: Run, implement, pass, commit**
 
 ```bash
 git add -A && git commit -m "feat(research): comments and change history timeline"
@@ -226,10 +292,12 @@ git add -A && git commit -m "feat(research): comments and change history timelin
 ### Task 6: Screens
 
 **Files:**
+
 - Create: `src/routes/_app/research/$id.team.tsx`, `src/routes/_app/invitations.tsx`, `src/routes/_app/admin/approvals.tsx`, `src/routes/_app/co-supervised.tsx`
 - Modify: `src/routes/_app/research/$id.tsx` (team summary, timeline with comment box, co-supervisor panel for the main supervisor), `src/routes/_app/home.tsx` (group home and invitation card), supervisor request detail (group summary)
 
 **Interfaces:** per `ScreenGroupResearch` and `ScreenCoSupervisor`:
+
 - Team page (desktop): `Team` with status filter chips (All, Joined, Invited, Declined, Waiting for admin) and search once the team has more than 6 people; "17 of 20 places" counter (declined rows not counted); "Add co-authors" with a textarea for pasting numbers (one per line or comma separated) → per-number results list with icons and notes → "Invite N students".
 - Invitation (phone): the research card, lead, team size, "Join research" / "Decline", expiry note.
 - Group home (phone): `AvatarStack` with `listNames`, the shared Research ID, team status.
@@ -238,11 +306,11 @@ git add -A && git commit -m "feat(research): comments and change history timelin
 - Co-supervisor screens: the main supervisor's "Add a co-supervisor" dialog (KMU faculty / Outside KMU choice, search by expertise, places shown), the co-supervisor's read-only research view with the comment box, and the student's view showing the co-supervisor.
 - Record citation block uses `formatCitation`.
 
-- [ ] **Step 1: Build each screen against its design frame at 375 px and 1280 px, light and dark.**
+- [x] **Step 1: Build each screen against its design frame at 375 px and 1280 px, light and dark.**
 
 - [ ] **Step 2: Manual end-to-end on `dev`**: a lead invites three students (one from PIC), both admins approve the PIC student, all join, the group is sent, the supervisor confirms every member and accepts, the supervisor adds a PIC co-supervisor, everyone comments.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add -A && git commit -m "feat(ui): team management, invitations, admin approvals, co-supervisor screens"

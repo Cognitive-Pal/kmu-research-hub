@@ -38,6 +38,7 @@ src/routes/_app/admin/archive.tsx, _app/admin/archive.$importId.tsx
 ### Task 1: Search index
 
 **Files:**
+
 - Custom migration `…_library_search.sql`
 - Modify: `src/server/db/schema.server.ts` (`research.hidden boolean not null default false`, `research.searchTsv` declared as a custom type, read-only)
 - Test: `src/server/repos/__tests__/library-index.db.test.ts`
@@ -69,10 +70,12 @@ git add -A && git commit -m "feat(library): weighted full-text search column and
 ### Task 2: Search, facets and records
 
 **Files:**
+
 - Create: `src/server/repos/library.server.ts`, `src/server/services/library.server.ts`, `src/features/library/library.functions.ts`, `library.queries.ts`
 - Test: `src/server/services/__tests__/library.db.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `type LibraryQuery = { q?: string; program?: string[]; year?: number[] | { from: number; to: number }; supervisor?: string[]; institute?: string[]; hasPdf?: boolean; sort?: "relevance" | "newest" | "oldest" | "title"; page?: number }` (zod `libraryQuery` in `src/domain/library.ts`, used as the route's `validateSearch`).
   - `searchLibrary(deps, q: LibraryQuery): Promise<{ total: number; page: number; results: LibraryItem[]; facets: { program: Facet[]; year: Facet[]; supervisor: Facet[]; institute: Facet[]; hasPdf: number }; didYouMean: string | null }>` where `LibraryItem = { id, researchCode, title, abstractSnippet, students: string, supervisor: string | null, program: string | null, institute: string, year: number | null, hasPdf: boolean, href: string }` and `Facet = { value: string; label: string; count: number }`.
@@ -94,11 +97,13 @@ git add -A && git commit -m "feat(library): search with facets, typo fallback, r
 ### Task 3: PDF download and upload
 
 **Files:**
+
 - Create: `src/server/services/pdf.server.ts`
 - Modify: `src/server/services/upload-route.server.ts` (`thesis-pdf`: institute admin of the record's institute; query `researchId`; PDF only; 25 MB; after `receiveUpload` sets `research.pdfFileId`, replacing and deleting any previous file object)
 - Test: `src/server/services/__tests__/pdf.db.test.ts`
 
 **Interfaces:**
+
 - Produces: `pdfDownloadLink(deps, viewer: Viewer | null, researchId): Promise<{ url: string; expiresInSeconds: 300 }>` — `UNAUTHENTICATED` "Sign in with your Research Hub account to download the full thesis." for signed-out viewers when `pdfAccess = kmu_users`; `NOT_FOUND` if no PDF; file name `{ResearchID or 'KMU-archive'}-{slug(title, 60)}.pdf`; audit `pdf.downloaded` (actor, record) for counts in a later phase.
 
 - [ ] **Step 1: Write the failing tests**: signed-out viewer refused under `kmu_users`, allowed when the rule is `public`; a signed-in student from PIC can download an IPMR thesis; the URL comes from `storage.presignGet` with `expiresIn 300`; an upload by another institute's admin is refused; replacing a PDF deletes the old object from storage.
@@ -114,11 +119,13 @@ git add -A && git commit -m "feat(library): permission-checked PDF downloads and
 ### Task 4: Archive import
 
 **Files:**
+
 - Create: `src/domain/archive.ts`, `src/server/services/archive.server.ts`, `src/server/jobs/archive.jobs.server.ts`, `src/features/archive/archive.functions.ts`
 - Modify: schema (table `archiveImports`: `id`, `instituteId`, `fileName`, `status` (`"importing" | "done" | "undone"`), `rowCount`, `importedCount`, `skipped jsonb`, `createdBy`, `createdAt`, `finishedAt`, `undoUntil`, `undoneAt`, `undoneBy`)
 - Test: `src/domain/__tests__/archive.test.ts`, `src/server/services/__tests__/archive.db.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - Domain: `ARCHIVE_FIELDS = ["title", "year", "studentNames", "supervisorName", "program", "institute", "keywords", "abstract", "pdfFileName"]`; `guessArchiveColumn(header)`; `archiveRow` zod (title 5–400, year 1990–current, keywords split on `;` or `,` into at most 10); `fileChecks(rows): { missingYear: number[]; duplicateTitles: { title: string; rows: number[] }[]; badYear: number[] }` (row numbers are 1-based spreadsheet rows, header = 1).
   - `startArchiveImport(deps, viewer, { instituteId, fileName, rowCount }): Promise<{ importId }>`
@@ -145,10 +152,12 @@ git add -A && git commit -m "feat(archive): batched Excel import with checks, em
 ### Task 5: Screens
 
 **Files:**
+
 - Create: `src/routes/library.tsx`, `src/routes/research.$code.tsx`, `src/routes/archive.$id.tsx`, `src/routes/_app/admin/archive.tsx`, `src/routes/_app/admin/archive.$importId.tsx`
 - Modify: `src/routes/index.tsx` (public home: redirects to `/library` for signed-out visitors, to `homePathFor` for signed-in ones)
 
 **Interfaces:** per `ScreenLibrary`, `ScreenRecord`, `ScreenAdminImport`:
+
 - `/library` (public, SSR): `PublicHeader`, hero "Search {total} theses from KMU institutes" with the search bar and popular searches (the 4 most frequent keywords of the last year), facets column (`FacetGroup` per facet, "Clear all"), results (`ResearchCard` list with the query highlighted), active filter chips, sort select, `Pagination`. All state lives in the URL search params (`validateSearch: libraryQuery`), so results are shareable and the back button works. Loader: `ensureQueryData(libraryQuery(search))`.
 - `/research/$code` and `/archive/$id` (public, SSR): title in `thesis-display`, authors, supervisor and co-supervisor, `MetaList` (Research ID stamp, program, institute, year), keywords, abstract, citation with a "Copy citation" button, "Download thesis PDF" (or "Sign in to download the full thesis"), "Check a similar idea" link to `/test-a-title` with the title prefilled. Sets `<title>` and a meta description from the abstract.
 - `/admin/archive`: past imports (file, rows, imported, status, undo deadline) and "Import past theses".

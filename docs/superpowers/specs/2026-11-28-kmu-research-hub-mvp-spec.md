@@ -27,20 +27,20 @@ Out of scope (later phases): the 7-stage journey after title approval (synopsis,
 
 ## 2. Decisions already made
 
-| # | Decision | Source |
-|---|---|---|
-| D1 | Students choose their supervisor. The supervisor accepts or declines. | User |
-| D2 | Supervisors and admins never self-register. | User |
-| D3 | The student form fields: University (fixed to KMU), Institute (the form's "Department"), Institute status (Constituent or Affiliated, from the institute), Institute city (from the institute), Program name, Program level (from the program), Semester, Enrollment number, Registration number, Mobile number, Batch. CNIC or B-Form was dropped on 29 Nov (see D12); confirm with Prof. Sajida Mazhar. | Prof. Sajida Mazhar, changed by User 29 Nov |
-| D4 | Institute and program lists end with "Other, please specify". | Prof. Sajida Mazhar |
-| D5 | A thesis can have up to 20 students. One co-supervisor per thesis. A group takes one supervisor place. | User |
-| D6 | Students from different programs and batches of the same institute may work on one thesis; the supervisor sees a note. A student from another institute only as an exception approved by both institute admins. | Prof. Sajida Mazhar |
-| D7 | Institutes must be registered and live before their students can submit research. | User |
-| D8 | An institute admin can add supervisors without sending an email (sign-in slip). | User |
-| D9 | No official accounts: people sign in with a personal email address. Nothing depends on a KMU email domain. | User, 28 Nov |
-| D10 | Neon is the database, the auth provider (Neon Managed Better Auth) and the PDF store (Neon Object Storage). | User, 28 Nov |
-| D11 | Hosting: Cloudflare Workers (app, queues, cron, Workers AI), connected to Neon through Hyperdrive. | This spec (was "maybe Cloudflare") |
-| D12 | No student list and no email verification for students. The supervisor confirms the identity of every student on a research (the lead and each joined co-author) before accepting it, again for each research. No CNIC is collected. | User, 29 Nov |
+| #   | Decision                                                                                                                                                                                                                                                                                                                                                                                                  | Source                                      |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| D1  | Students choose their supervisor. The supervisor accepts or declines.                                                                                                                                                                                                                                                                                                                                     | User                                        |
+| D2  | Supervisors and admins never self-register.                                                                                                                                                                                                                                                                                                                                                               | User                                        |
+| D3  | The student form fields: University (fixed to KMU), Institute (the form's "Department"), Institute status (Constituent or Affiliated, from the institute), Institute city (from the institute), Program name, Program level (from the program), Semester, Enrollment number, Registration number, Mobile number, Batch. CNIC or B-Form was dropped on 29 Nov (see D12); confirm with Prof. Sajida Mazhar. | Prof. Sajida Mazhar, changed by User 29 Nov |
+| D4  | Institute and program lists end with "Other, please specify".                                                                                                                                                                                                                                                                                                                                             | Prof. Sajida Mazhar                         |
+| D5  | A thesis can have up to 20 students. One co-supervisor per thesis. A group takes one supervisor place.                                                                                                                                                                                                                                                                                                    | User                                        |
+| D6  | Students from different programs and batches of the same institute may work on one thesis; the supervisor sees a note. A student from another institute only as an exception approved by both institute admins.                                                                                                                                                                                           | Prof. Sajida Mazhar                         |
+| D7  | Institutes must be registered and live before their students can submit research.                                                                                                                                                                                                                                                                                                                         | User                                        |
+| D8  | An institute admin can add supervisors without sending an email (sign-in slip).                                                                                                                                                                                                                                                                                                                           | User                                        |
+| D9  | No official accounts: people sign in with a personal email address. Nothing depends on a KMU email domain.                                                                                                                                                                                                                                                                                                | User, 28 Nov                                |
+| D10 | Neon is the database, the auth provider (Neon Managed Better Auth) and the PDF store (Neon Object Storage).                                                                                                                                                                                                                                                                                               | User, 28 Nov                                |
+| D11 | Hosting: Cloudflare Workers (app, queues, cron, Workers AI), connected to Neon through Hyperdrive.                                                                                                                                                                                                                                                                                                        | This spec (was "maybe Cloudflare")          |
+| D12 | No student list and no email verification for students. The supervisor confirms the identity of every student on a research (the lead and each joined co-author) before accepting it, again for each research. No CNIC is collected.                                                                                                                                                                      | User, 29 Nov                                |
 
 ## 3. Organisation model
 
@@ -61,20 +61,20 @@ University (KMU)      one row, fixed
 
 Authentication (who you are) is Neon Managed Better Auth. Authorisation (what you may do) lives in our database, in `memberships`. The Better Auth `admin` role is held only by one service account that the server uses for admin API calls. No person gets the Better Auth `admin` role, because it would let them call Neon's admin API directly and bypass our institute boundaries.
 
-| Action | KMU admin | Institute admin | Supervisor | Co-supervisor | Student | Public |
-|---|---|---|---|---|---|---|
-| Add an institute, review requests, set university rules | yes | | | | | |
-| Manage own institute: profile, programs, faculty | | own | | | | |
-| Add supervisors (slip or invitation), deactivate accounts | | own | | | | |
-| Confirm a student's identity for a research | | | own requests | | | |
-| Import old theses | | own | | | | |
-| Approve outside co-supervisors, approve cross-institute group members | | own | | | | |
-| Accept or decline supervision requests, approve titles, grant permission for blocked titles | | | own students | | | |
-| Add a co-supervisor | | | own students | | | |
-| Read and comment on a research | | own institute | own | assigned | own | |
-| Submit research, choose a supervisor, invite co-authors | | | | | yes | |
-| Search the library, read records | yes | yes | yes | yes | yes | yes |
-| Download full thesis PDFs | yes | yes | yes | yes | yes | no (rule R10) |
+| Action                                                                                      | KMU admin | Institute admin | Supervisor   | Co-supervisor | Student | Public        |
+| ------------------------------------------------------------------------------------------- | --------- | --------------- | ------------ | ------------- | ------- | ------------- |
+| Add an institute, review requests, set university rules                                     | yes       |                 |              |               |         |               |
+| Manage own institute: profile, programs, faculty                                            |           | own             |              |               |         |               |
+| Add supervisors (slip or invitation), deactivate accounts                                   |           | own             |              |               |         |               |
+| Confirm a student's identity for a research                                                 |           |                 | own requests |               |         |               |
+| Import old theses                                                                           |           | own             |              |               |         |               |
+| Approve outside co-supervisors, approve cross-institute group members                       |           | own             |              |               |         |               |
+| Accept or decline supervision requests, approve titles, grant permission for blocked titles |           |                 | own students |               |         |               |
+| Add a co-supervisor                                                                         |           |                 | own students |               |         |               |
+| Read and comment on a research                                                              |           | own institute   | own          | assigned      | own     |               |
+| Submit research, choose a supervisor, invite co-authors                                     |           |                 |              |               | yes     |               |
+| Search the library, read records                                                            | yes       | yes             | yes          | yes           | yes     | yes           |
+| Download full thesis PDFs                                                                   | yes       | yes             | yes          | yes           | yes     | no (rule R10) |
 
 A person can hold more than one membership (a supervisor who is also the institute admin).
 
@@ -82,20 +82,20 @@ A person can hold more than one membership (a supervisor who is also the institu
 
 All of these live in `university_rules` and are changed only by the KMU admin. Every change is a new version row with who changed it.
 
-| Rule | Value |
-|---|---|
-| R1 Similarity warning | 50% |
-| R2 Similarity blocked | 80% |
-| R3 Students per research | up to 20 (1 lead + 19 co-authors) |
-| R4 Co-supervisors per research | 1 |
-| R5 Supervisor places used by a group | 1 |
-| R6 Co-author invitation expiry | 7 days |
-| R7 Supervisor invitation link expiry | 7 days |
-| R8 Sign-in slip expiry | 14 days |
-| R9 Supervision request reminder to admin | after 7 days |
-| R10 Full thesis PDFs | signed-in KMU users (any institute) |
-| R11 Keywords per research | 3 to 6 |
-| R12 Research ID format | `CODE-PROG-YYYY-NNN`, fixed |
+| Rule                                     | Value                               |
+| ---------------------------------------- | ----------------------------------- |
+| R1 Similarity warning                    | 50%                                 |
+| R2 Similarity blocked                    | 80%                                 |
+| R3 Students per research                 | up to 20 (1 lead + 19 co-authors)   |
+| R4 Co-supervisors per research           | 1                                   |
+| R5 Supervisor places used by a group     | 1                                   |
+| R6 Co-author invitation expiry           | 7 days                              |
+| R7 Supervisor invitation link expiry     | 7 days                              |
+| R8 Sign-in slip expiry                   | 14 days                             |
+| R9 Supervision request reminder to admin | after 7 days                        |
+| R10 Full thesis PDFs                     | signed-in KMU users (any institute) |
+| R11 Keywords per research                | 3 to 6                              |
+| R12 Research ID format                   | `CODE-PROG-YYYY-NNN`, fixed         |
 
 ## 6. Flows
 
@@ -156,19 +156,19 @@ All of these live in `university_rules` and are changed only by the KMU admin. E
 
 ## 7. Architecture
 
-| Part | Choice |
-|---|---|
-| Runtime | Cloudflare Workers, one Worker: `fetch` (TanStack Start app), `queue` (background jobs), `scheduled` (cron every 5 minutes) |
-| App | TanStack Start (React 19, SSR), TanStack Router and Query, zod 4 |
-| Database | Neon Postgres 18 in `aws-ap-southeast-1` (Singapore, the closest region with Managed Auth and Object Storage), extensions `pg_trgm`, `unaccent`, `vector` (pgvector) |
-| DB access | Drizzle ORM + `pg` through a Hyperdrive binding on Workers; direct `DATABASE_URL` for migrations, scripts and tests |
-| Auth | Neon Managed Better Auth through `@neon/auth` (`createAuthServer`), cookies on our own domain. Email and password (no email verification), password reset, admin API via a service account |
-| Files | Neon Object Storage, one private bucket `theses` (thesis PDFs, authorisation letters, student card photos), S3 API signed with `aws4fetch` from the Worker; downloads through short-lived presigned URLs |
-| Embeddings | Workers AI `@cf/baai/bge-m3` (1,024 dimensions), called only from our Worker. Titles never go to outside AI services |
-| Background work | Cloudflare Queue `jobs`: embeddings, emails, archive imports |
-| Email | Resend: app emails (invitations, requests, decisions) over its HTTP API, and Neon Auth's production SMTP. One provider, one domain |
-| Bot protection | Cloudflare Turnstile on the public institute request form and student registration; Workers Rate Limiting on sign-in-adjacent server functions |
-| Local dev | Podman Postgres (`pgvector/pgvector:pg18`) for the app and tests; a Neon `dev` branch for auth and object storage |
+| Part            | Choice                                                                                                                                                                                                   |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Runtime         | Cloudflare Workers, one Worker: `fetch` (TanStack Start app), `queue` (background jobs), `scheduled` (cron every 5 minutes)                                                                              |
+| App             | TanStack Start (React 19, SSR), TanStack Router and Query, zod 4                                                                                                                                         |
+| Database        | Neon Postgres 18 in `aws-ap-southeast-1` (Singapore, the closest region with Managed Auth and Object Storage), extensions `pg_trgm`, `unaccent`, `vector` (pgvector)                                     |
+| DB access       | Drizzle ORM + `pg` through a Hyperdrive binding on Workers; direct `DATABASE_URL` for migrations, scripts and tests                                                                                      |
+| Auth            | Neon Managed Better Auth through `@neon/auth` (`createAuthServer`), cookies on our own domain. Email and password (no email verification), password reset, admin API via a service account               |
+| Files           | Neon Object Storage, one private bucket `theses` (thesis PDFs, authorisation letters, student card photos), S3 API signed with `aws4fetch` from the Worker; downloads through short-lived presigned URLs |
+| Embeddings      | Workers AI `@cf/baai/bge-m3` (1,024 dimensions), called only from our Worker. Titles never go to outside AI services                                                                                     |
+| Background work | Cloudflare Queue `jobs`: embeddings, emails, archive imports                                                                                                                                             |
+| Email           | Resend: app emails (invitations, requests, decisions) over its HTTP API, and Neon Auth's production SMTP. One provider, one domain                                                                       |
+| Bot protection  | Cloudflare Turnstile on the public institute request form and student registration; Workers Rate Limiting on sign-in-adjacent server functions                                                           |
+| Local dev       | Podman Postgres (`pgvector/pgvector:pg18`) for the app and tests; a Neon `dev` branch for auth and object storage                                                                                        |
 
 Neon is not an email service: Managed Auth sends its own password reset emails, and everything else goes through Resend. This is the one service outside Neon and Cloudflare.
 
@@ -193,6 +193,7 @@ Input: title (required) and keywords (used with the title for the meaning layer)
 4. Meaning layer: cosine similarity between bge-m3 embeddings of `title + ". " + keywords`, through an HNSW index. Mapped to 0 to 100 with `clamp((cos - 0.55) / (0.92 - 0.55), 0, 1) * 100`, rounded. The two constants are calibrated in plan 04 against 50 hand-labelled pairs from the IPMR archive and stored in `university_rules`.
 5. Candidate set: top 20 by wording plus top 20 by meaning, merged. Each candidate's score is the maximum of its three layers. The overall score is the highest candidate score. The band is Looks original (< R1), Similar work exists (R1 to < R2), Blocked (≥ R2).
 6. Every check is stored (append-only) with the title it checked, the score, the band and the top 5 matches, so a supervisor sees exactly what the student saw.
+7. If the embedding call fails, the check still runs the exact and wording layers, scores the meaning layer as 0 and stores the check with `meaning_skipped = true`. The report then shows: "The meaning check was not available just now. Wording was checked; check again before you send."
 
 ## 9. Research ID
 

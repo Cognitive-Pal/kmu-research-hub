@@ -16,21 +16,21 @@ Goal: prove the four things the architecture depends on (spec D10: Neon for data
 
 Local is `wrangler dev --remote`. Deployed is `https://neon-on-workers-spike.iam-abdulrehman-dev.workers.dev`. Both runs returned the same values.
 
-| Check | Local | Deployed | Observed value |
-|---|---|---|---|
-| `/db` extensions through Hyperdrive | pass | pass | `pg_trgm` 1.6, `unaccent` 1.1, `vector` 0.8.7 |
-| `/ai` `@cf/baai/bge-m3` | pass | pass | `dims: 1024`. Output has both `data` and `response` keys |
-| `/storage` put / get / body | pass | pass | 200 / 200 / `%PDF-1.4 spike` |
-| `/storage` presigned GET | pass | pass | 200 |
-| `/storage` 20 MB put | pass | pass | 200 |
-| `/storage` delete | pass | pass | 204 |
-| `/auth` service sign-in | pass | pass | `ok` |
-| `/auth` admin namespace on the SDK | pass | pass | `hasAdminNamespace: true` |
-| `/auth` `createUser`, `setUserPassword`, `banUser`, `unbanUser`, `revokeUserSessions` | pass | pass | user id, then `ok` for each |
-| `/auth` new user signs in, then `changePassword` | pass | pass | `ok`, `ok` |
-| `/auth` session has `emailVerified` | pass | pass | `true` |
-| `/auth` `sendVerificationEmail`, password reset methods exist | pass | pass | `true`, `true` |
-| `/auth` self sign-up | pass | pass | `ok`, `signUpGivesSession: true` |
+| Check                                                                                 | Local | Deployed | Observed value                                           |
+| ------------------------------------------------------------------------------------- | ----- | -------- | -------------------------------------------------------- |
+| `/db` extensions through Hyperdrive                                                   | pass  | pass     | `pg_trgm` 1.6, `unaccent` 1.1, `vector` 0.8.7            |
+| `/ai` `@cf/baai/bge-m3`                                                               | pass  | pass     | `dims: 1024`. Output has both `data` and `response` keys |
+| `/storage` put / get / body                                                           | pass  | pass     | 200 / 200 / `%PDF-1.4 spike`                             |
+| `/storage` presigned GET                                                              | pass  | pass     | 200                                                      |
+| `/storage` 20 MB put                                                                  | pass  | pass     | 200                                                      |
+| `/storage` delete                                                                     | pass  | pass     | 204                                                      |
+| `/auth` service sign-in                                                               | pass  | pass     | `ok`                                                     |
+| `/auth` admin namespace on the SDK                                                    | pass  | pass     | `hasAdminNamespace: true`                                |
+| `/auth` `createUser`, `setUserPassword`, `banUser`, `unbanUser`, `revokeUserSessions` | pass  | pass     | user id, then `ok` for each                              |
+| `/auth` new user signs in, then `changePassword`                                      | pass  | pass     | `ok`, `ok`                                               |
+| `/auth` session has `emailVerified`                                                   | pass  | pass     | `true`                                                   |
+| `/auth` `sendVerificationEmail`, password reset methods exist                         | pass  | pass     | `true`, `true`                                           |
+| `/auth` self sign-up                                                                  | pass  | pass     | `ok`, `signUpGivesSession: true`                         |
 
 ## Decisions
 
