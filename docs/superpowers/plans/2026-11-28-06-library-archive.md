@@ -57,9 +57,9 @@ CREATE INDEX research_library_idx ON research (year DESC, id) WHERE (stage IN ('
 
 `array_to_string` is immutable only for non-polymorphic text arrays; if Postgres rejects the generated column, add `CREATE FUNCTION f_kw(text[]) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT array_to_string($1, ' ') $$;` and use `f_kw(keywords)`.
 
-- [ ] **Step 1: Write the failing test**: insert an archive record "Reliability of the Urdu version of the Oswestry Disability Index"; `select id from research where search_tsv @@ websearch_to_tsquery('english', 'oswestry urdu')` returns it; a `draft` with the same words is excluded by the library predicate.
+- [x] **Step 1: Write the failing test**: insert an archive record "Reliability of the Urdu version of the Oswestry Disability Index"; `select id from research where search_tsv @@ websearch_to_tsquery('english', 'oswestry urdu')` returns it; a `draft` with the same words is excluded by the library predicate.
 
-- [ ] **Step 2: Run, write the migration, pass, commit**
+- [x] **Step 2: Run, write the migration, pass, commit**
 
 ```bash
 git add -A && git commit -m "feat(library): weighted full-text search column and library index"
@@ -84,9 +84,9 @@ git add -A && git commit -m "feat(library): weighted full-text search column and
   - `researchRecord(deps, viewer, code)`: approved research by Research ID with members (joined, lead first), supervisor, co-supervisor, institute, program, year, keywords, abstract, citation (`formatCitation`), `pdf: { available: boolean; canDownload: boolean }`.
   - `archiveRecord(deps, viewer, id)`: the same shape for archive rows (authors from `studentNames`, supervisor from `supervisorName`, no Research ID).
 
-- [ ] **Step 1: Write the failing tests**: seed 30 records across two institutes, three programs, years 2014–2026, some with PDFs; cover: query relevance puts a title match above an abstract match; program facet counts ignore their own filter; hasPdf filter; pagination totals; sort by title; the typo "oswestri" returns the Oswestry record through the fallback with `didYouMean`; a draft never appears; a hidden archive row never appears.
+- [x] **Step 1: Write the failing tests**: seed 30 records across two institutes, three programs, years 2014–2026, some with PDFs; cover: query relevance puts a title match above an abstract match; program facet counts ignore their own filter; hasPdf filter; pagination totals; sort by title; the typo "oswestri" returns the Oswestry record through the fallback with `didYouMean`; a draft never appears; a hidden archive row never appears.
 
-- [ ] **Step 2: Run, implement, pass, commit**
+- [x] **Step 2: Run, implement, pass, commit**
 
 ```bash
 git add -A && git commit -m "feat(library): search with facets, typo fallback, record lookups"
@@ -106,9 +106,9 @@ git add -A && git commit -m "feat(library): search with facets, typo fallback, r
 
 - Produces: `pdfDownloadLink(deps, viewer: Viewer | null, researchId): Promise<{ url: string; expiresInSeconds: 300 }>` — `UNAUTHENTICATED` "Sign in with your Research Hub account to download the full thesis." for signed-out viewers when `pdfAccess = kmu_users`; `NOT_FOUND` if no PDF; file name `{ResearchID or 'KMU-archive'}-{slug(title, 60)}.pdf`; audit `pdf.downloaded` (actor, record) for counts in a later phase.
 
-- [ ] **Step 1: Write the failing tests**: signed-out viewer refused under `kmu_users`, allowed when the rule is `public`; a signed-in student from PIC can download an IPMR thesis; the URL comes from `storage.presignGet` with `expiresIn 300`; an upload by another institute's admin is refused; replacing a PDF deletes the old object from storage.
+- [x] **Step 1: Write the failing tests**: signed-out viewer refused under `kmu_users`, allowed when the rule is `public`; a signed-in student from PIC can download an IPMR thesis; the URL comes from `storage.presignGet` with `expiresIn 300`; an upload by another institute's admin is refused; replacing a PDF deletes the old object from storage.
 
-- [ ] **Step 2: Run, implement, pass, commit**
+- [x] **Step 2: Run, implement, pass, commit**
 
 ```bash
 git add -A && git commit -m "feat(library): permission-checked PDF downloads and thesis PDF uploads"

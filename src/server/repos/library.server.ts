@@ -256,10 +256,7 @@ export async function libraryRecord(
       and(
         inLibrary,
         "researchCode" in by
-          ? and(
-              eq(research.researchCode, by.researchCode),
-              eq(research.source, "submitted")
-            )
+          ? eq(research.researchCode, by.researchCode)
           : and(eq(research.id, by.archiveId), eq(research.source, "archive"))
       )
     )

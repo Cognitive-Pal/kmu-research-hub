@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { closeTestDb, resetTestDb, testDb } from "@/server/db/test-db.server"
 import {
@@ -262,6 +263,15 @@ describe("record lookups", () => {
     expect(r.citation).toBe(
       "usr_hira, usr_sana. Balance training after stroke [DPT thesis]. Peshawar: Khyber Medical University; 2025."
     )
+  })
+
+  it("opens any library record that has a Research ID by that ID", async () => {
+    await testDb()
+      .update(research)
+      .set({ researchCode: "IPMR-DPT-2018-004" })
+      .where(eq(research.id, "res_neck"))
+    const r = await researchRecord(deps, null, "IPMR-DPT-2018-004")
+    expect(r.id).toBe("res_neck")
   })
 
   it("never opens a draft", async () => {
