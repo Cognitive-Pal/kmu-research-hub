@@ -3,6 +3,7 @@ import { AppError, toAppError } from "@/lib/app-error"
 import { currentDeps } from "../deps.server"
 import { getPorts } from "../ports.server"
 import { loadViewer } from "../viewer.server"
+import { attachThesisPdf, thesisPdfTarget } from "./pdf.server"
 import { receiveUpload } from "./uploads.server"
 import type { UploadOptions } from "./uploads.server"
 import type { Role, Viewer } from "@/domain/authz"
@@ -24,46 +25,63 @@ async function signedIn(role: Role): Promise<Viewer> {
   return viewer
 }
 
+type Upload = {
+  options: Omit<UploadOptions, "fileName">
+  /** Runs once the file is stored, e.g. to attach it to a record. */
+  after?: (fileId: string) => Promise<void>
+}
+
 /**
- * What each upload kind accepts and who may send it. `check` throws when the sender may not
- * upload; it returns the viewer, or null for a public upload. Thesis PDFs join in plan 06.
+ * What each upload kind accepts and who may send it. `prepare` throws when the sender may not
+ * upload, and otherwise says where the file goes.
  */
-const KINDS: Record<
-  string,
-  {
-    check: (request: Request) => Promise<Viewer | null>
-    options: (v: Viewer | null) => Omit<UploadOptions, "fileName">
-  }
-> = {
-  "student-card": {
-    check: () => signedIn("student"),
-    options: (v) => ({
-      kind: "student_card",
-      maxBytes: 5 * MB,
-      allowed: ["image/jpeg", "image/png", "application/pdf"],
-      instituteId:
-        v?.memberships.find((m) => m.role === "student")?.instituteId ?? null,
-      uploadedBy: v?.userId ?? null,
-    }),
+const KINDS: Record<string, (request: Request) => Promise<Upload>> = {
+  "student-card": async () => {
+    const v = await signedIn("student")
+    return {
+      options: {
+        kind: "student_card",
+        maxBytes: 5 * MB,
+        allowed: ["image/jpeg", "image/png", "application/pdf"],
+        instituteId:
+          v.memberships.find((m) => m.role === "student")?.instituteId ?? null,
+        uploadedBy: v.userId,
+      },
+    }
   },
-  "authorisation-letter": {
-    check: async (request) => {
-      const token = request.headers.get("x-turnstile-token") ?? ""
-      const ip = request.headers.get("cf-connecting-ip")
-      if (!token || !(await getPorts().turnstile.verify(token, ip)))
-        throw new AppError(
-          "VALIDATION",
-          "Please complete the check and try again."
-        )
-      return null
-    },
-    options: () => ({
-      kind: "authorisation_letter",
-      maxBytes: 10 * MB,
-      allowed: ["application/pdf"],
-      instituteId: null,
-      uploadedBy: null,
-    }),
+  "authorisation-letter": async (request) => {
+    const token = request.headers.get("x-turnstile-token") ?? ""
+    const ip = request.headers.get("cf-connecting-ip")
+    if (!token || !(await getPorts().turnstile.verify(token, ip)))
+      throw new AppError(
+        "VALIDATION",
+        "Please complete the check and try again."
+      )
+    return {
+      options: {
+        kind: "authorisation_letter",
+        maxBytes: 10 * MB,
+        allowed: ["application/pdf"],
+        instituteId: null,
+        uploadedBy: null,
+      },
+    }
+  },
+  /** POST /api/files/thesis-pdf?researchId=…&name=… by the record's institute admin. */
+  "thesis-pdf": async (request) => {
+    const v = await signedIn("institute_admin")
+    const researchId = new URL(request.url).searchParams.get("researchId") ?? ""
+    const instituteId = await thesisPdfTarget(currentDeps(), v, researchId)
+    return {
+      options: {
+        kind: "thesis_pdf",
+        maxBytes: 25 * MB,
+        allowed: ["application/pdf"],
+        instituteId,
+        uploadedBy: v.userId,
+      },
+      after: (fileId) => attachThesisPdf(currentDeps(), v, researchId, fileId),
+    }
   },
 }
 
@@ -86,14 +104,15 @@ export async function handleFileUpload(
   try {
     if (request.headers.get("origin") !== new URL(request.url).origin)
       throw new AppError("FORBIDDEN", "This upload came from another site.")
-    const spec = KINDS[kind]
-    if (!spec) throw new AppError("NOT_FOUND", "No such upload.")
-    const viewer = await spec.check(request)
+    const prepare = KINDS[kind]
+    if (!prepare) throw new AppError("NOT_FOUND", "No such upload.")
+    const upload = await prepare(request)
     const fileName = new URL(request.url).searchParams.get("name") ?? "upload"
     const { fileId } = await receiveUpload(currentDeps(), request, {
-      ...spec.options(viewer),
+      ...upload.options,
       fileName,
     })
+    await upload.after?.(fileId)
     return Response.json({ fileId })
   } catch (error) {
     const e = toAppError(error)

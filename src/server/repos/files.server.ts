@@ -57,3 +57,12 @@ export async function getFile(ex: Executor, id: string) {
   const [f] = await ex.select().from(files).where(eq(files.id, id))
   return f
 }
+
+/** Deletes the file row and returns its object key, so the caller can remove the object. */
+export async function deleteFile(ex: Executor, id: string) {
+  const [f] = await ex
+    .delete(files)
+    .where(eq(files.id, id))
+    .returning({ objectKey: files.objectKey })
+  return f?.objectKey
+}

@@ -281,3 +281,38 @@ export function relatedRecords(ex: Executor, id: string) {
     .orderBy(sql`${research.embedding} <=> ${self}`)
     .limit(3)
 }
+
+/** A library record's PDF, for downloads and replacements. */
+export async function libraryPdf(ex: Executor, researchId: string) {
+  const [r] = await ex
+    .select({
+      id: research.id,
+      instituteId: research.instituteId,
+      researchCode: research.researchCode,
+      title: research.title,
+      pdfFileId: research.pdfFileId,
+      objectKey: files.objectKey,
+    })
+    .from(research)
+    .leftJoin(files, eq(files.id, research.pdfFileId))
+    .where(and(inLibrary, eq(research.id, researchId)))
+  return r
+}
+
+/** Points the record at a new PDF and returns the file it replaced, if any. */
+export async function setResearchPdf(
+  ex: Executor,
+  researchId: string,
+  fileId: string
+): Promise<string | null> {
+  const [before] = await ex
+    .select({ pdfFileId: research.pdfFileId })
+    .from(research)
+    .where(eq(research.id, researchId))
+    .for("update")
+  await ex
+    .update(research)
+    .set({ pdfFileId: fileId, updatedAt: new Date() })
+    .where(eq(research.id, researchId))
+  return before?.pdfFileId ?? null
+}

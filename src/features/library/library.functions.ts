@@ -30,3 +30,12 @@ export const archiveRecordFn = createServerFn({ method: "GET" })
     const { archiveRecord } = await import("@/server/services/library.server")
     return archiveRecord(currentDeps(), context.viewer, data.id)
   })
+
+export const pdfDownloadFn = createServerFn({ method: "POST" })
+  .middleware([publicMiddleware])
+  .validator(validate(z.object({ researchId: z.string().max(64) })))
+  .handler(async ({ data, context }) => {
+    const { currentDeps } = await import("@/server/deps.server")
+    const { pdfDownloadLink } = await import("@/server/services/pdf.server")
+    return pdfDownloadLink(currentDeps(), context.viewer, data.researchId)
+  })
