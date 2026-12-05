@@ -10,6 +10,7 @@ const NAV: Array<{ label?: string; items: Array<NavItem> }> = [
       { label: "Home", icon: "home", link: { to: "/home" } },
       { label: "My research", icon: "file", link: { to: "/research/new" } },
       { label: "Test a title", icon: "search", link: { to: "/test-a-title" } },
+      { label: "Invitations", icon: "mail", link: { to: "/invitations" } },
     ],
   },
   {
@@ -17,6 +18,11 @@ const NAV: Array<{ label?: string; items: Array<NavItem> }> = [
     items: [{ label: "My details", icon: "user", link: { to: "/profile" } }],
   },
 ]
+
+/** The phone bar has four places (design system); Test a title stays on the home card. */
+const PHONE_NAV = NAV.flatMap((s) => s.items).filter(
+  (i) => i.label !== "Test a title"
+)
 
 /** Student pages: home, the research itself, test a title and academic details. */
 export const Route = createFileRoute("/_app/_student")({
@@ -38,7 +44,7 @@ function StudentLayout() {
         <Outlet />
       </AppShell>
       <div className="student-bnav">
-        <BottomNav items={NAV.flatMap((s) => s.items)} />
+        <BottomNav items={PHONE_NAV} />
       </div>
     </div>
   )

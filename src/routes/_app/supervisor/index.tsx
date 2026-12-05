@@ -84,6 +84,7 @@ function Requests() {
                       : undefined
                   }
                   actions={false}
+                  team={r.group.memberNames}
                   selected={r.requestId === selected}
                   student={r.student.name}
                   program={r.student.program ?? ""}

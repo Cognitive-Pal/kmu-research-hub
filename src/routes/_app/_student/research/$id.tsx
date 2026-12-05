@@ -1,10 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { Button, Notice, Panel, ResearchId } from "@/components/rh"
+import {
+  AvatarStack,
+  Button,
+  Notice,
+  Panel,
+  Person,
+  ResearchId,
+} from "@/components/rh"
 import { SimilarityReport } from "@/components/app/similarity-report"
 import { formatListDate } from "@/domain/dates"
-import { eventLine } from "@/domain/research-events"
+import { listNames } from "@/domain/team"
+import { TimelinePanel } from "@/features/comments/timeline-panel"
 import { ResearchEditor } from "@/features/research/research-editor"
 import { ResearchJourney } from "@/features/research/research-journey"
 import { useWithdrawRequest } from "@/features/research/research.mutations"
@@ -27,7 +35,8 @@ function ResearchPage() {
   const { id } = Route.useParams()
   const { data: view } = useSuspenseQuery(researchViewQuery(id))
   const r = view.research
-  const editable = r.stage === "draft" || r.stage === "revision"
+  const editable =
+    view.canEdit && (r.stage === "draft" || r.stage === "revision")
   const { data: options } = useQuery({
     ...newResearchOptionsQuery,
     enabled: editable,
@@ -42,6 +51,7 @@ function ResearchPage() {
         </div>
         <StageBadge stage={r.stage} />
       </div>
+      <TeamSummary view={view} />
       {editable ? (
         options ? (
           <ResearchEditor
@@ -55,8 +65,53 @@ function ResearchPage() {
       ) : (
         <Status view={view} />
       )}
-      <History view={view} />
+      <TimelinePanel
+        researchId={r.id}
+        canComment
+        notifyNote="Your team and supervisors are notified."
+      />
     </>
+  )
+}
+
+/** Who is on the research: the team, the supervisors, and a way to the team page. */
+function TeamSummary({ view }: { view: ResearchView }) {
+  const r = view.research
+  const names = view.team.map((m) => m.name)
+  const manage = view.canEdit && r.stage === "draft"
+  if (names.length < 2 && !manage) return null
+  return (
+    <Panel
+      title={names.length > 1 ? `Group of ${names.length}` : "Team"}
+      action={
+        <Button
+          size="sm"
+          variant={manage ? "primary" : "secondary"}
+          icon={manage ? "users" : undefined}
+          link={{ to: "/research/$id/team", params: { id: r.id } }}
+        >
+          {manage ? "Manage team" : "See the team"}
+        </Button>
+      }
+    >
+      <div className="team-line">
+        <AvatarStack names={names} max={5} />
+        <span className="muted-s">
+          {names.length > 1
+            ? listNames(names)
+            : "Working with classmates? Invite up to " +
+              `${view.rules.maxStudents - 1} co-authors by enrollment number.`}
+        </span>
+      </div>
+      {manage && view.openInvitations ? (
+        <Notice tone="review">
+          {view.openInvitations}{" "}
+          {view.openInvitations === 1 ? "invitation is" : "invitations are"}{" "}
+          still open. You can send to a supervisor once every invitation is
+          answered or withdrawn.
+        </Notice>
+      ) : null}
+    </Panel>
   )
 }
 
@@ -72,6 +127,14 @@ function Status({ view }: { view: ResearchView }) {
           ) : null}
           <StageNotice view={view} />
           <ResearchJourney view={view} />
+          {view.supervisorName ? (
+            <div className="people">
+              <Person name={view.supervisorName} sub="Main supervisor" />
+              {view.coSupervisorName ? (
+                <Person name={view.coSupervisorName} sub="Co-supervisor" />
+              ) : null}
+            </div>
+          ) : null}
           <div>
             <h2 className="rs-h">Abstract</h2>
             <p className="rs-abs">{r.abstract}</p>
@@ -153,21 +216,5 @@ function Waiting({ view }: { view: ResearchView }) {
       their student, then accepts or declines.
       {error ? ` ${error}` : null}
     </Notice>
-  )
-}
-
-function History({ view }: { view: ResearchView }) {
-  if (!view.events.length) return null
-  return (
-    <Panel title="History">
-      <ol className="rs-history">
-        {[...view.events].reverse().map((e) => (
-          <li key={e.id}>
-            <span>{eventLine(e)}</span>
-            <time>{formatListDate(e.at)}</time>
-          </li>
-        ))}
-      </ol>
-    </Panel>
   )
 }

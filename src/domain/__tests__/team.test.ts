@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { checkInvites, formatCitation, listNames, mixNote } from "@/domain/team"
+import {
+  checkInvites,
+  formatCitation,
+  listNames,
+  mixNote,
+  splitNumbers,
+} from "@/domain/team"
 
 const s = (
   over: Partial<Parameters<typeof checkInvites>[0]["found"][number]>
@@ -145,5 +151,13 @@ describe("names and citations", () => {
         { programName: "MSPT", batch: "2024 to 2026" },
       ])
     ).toBe("Programs: DPT, MSPT · Batches: 2021 to 2026, 2024 to 2026")
+  })
+})
+
+describe("splitNumbers", () => {
+  it("reads one number per line, commas, tabs or a pasted Excel column", () => {
+    expect(
+      splitNumbers("21-IPMR-0150\n 21-IPMR-0152 ,22-PIC-0042\t\r\n\n")
+    ).toEqual(["21-IPMR-0150", "21-IPMR-0152", "22-PIC-0042"])
   })
 })

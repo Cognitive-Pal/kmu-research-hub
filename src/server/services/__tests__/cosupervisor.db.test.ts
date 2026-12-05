@@ -16,7 +16,9 @@ import { researchAccess } from "@/server/services/access.server"
 import {
   addKmuCoSupervisor,
   coSupervisedList,
+  coSupervisedView,
   decideOutsideCoSupervisor,
+  outsideCoSupervisorApprovals,
   removeCoSupervisor,
   requestOutsideCoSupervisor,
   searchCoSupervisors,
@@ -190,6 +192,14 @@ describe("outside co-supervisors", () => {
         decision: "approve",
       })
     ).rejects.toMatchObject({ code: "FORBIDDEN" })
+    expect(
+      await outsideCoSupervisorApprovals(t.deps, ipmrAdmin, "ins_ipmr")
+    ).toMatchObject([
+      { requestId, name: outside.name, supervisorName: "usr_farah" },
+    ])
+    await expect(
+      outsideCoSupervisorApprovals(t.deps, picAdmin, "ins_ipmr")
+    ).rejects.toMatchObject({ code: "FORBIDDEN" })
     await decideOutsideCoSupervisor(t.deps, ipmrAdmin, {
       requestId,
       decision: "approve",
@@ -220,6 +230,13 @@ describe("outside co-supervisors", () => {
       canRead: true,
       canComment: true,
       canDecide: false,
+    })
+    expect(await coSupervisedView(t.deps, sameer, id)).toMatchObject({
+      supervisorName: "usr_farah",
+      team: [{ name: "usr_ayesha" }],
+    })
+    await expect(coSupervisedView(t.deps, ayesha, id)).rejects.toMatchObject({
+      code: "FORBIDDEN",
     })
   })
 

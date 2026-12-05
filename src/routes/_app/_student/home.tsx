@@ -1,12 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { Button, Icon, Notice, Panel, ResearchId } from "@/components/rh"
+import {
+  AvatarStack,
+  Button,
+  Icon,
+  Notice,
+  Panel,
+  Person,
+  ResearchId,
+} from "@/components/rh"
 import { dayLabel } from "@/domain/dates"
 import { eventLine } from "@/domain/research-events"
 import { ResearchJourney } from "@/features/research/research-journey"
 import { myResearchQuery } from "@/features/research/research.queries"
 import { StageBadge } from "@/features/research/stage-badge"
 import { studentHomeQuery } from "@/features/registration/registration.queries"
+import { InvitationCard } from "@/features/team/invitation-card"
+import { myInvitationsQuery } from "@/features/team/team.queries"
 import type { ResearchView } from "@/features/research/research.queries"
 
 export const Route = createFileRoute("/_app/_student/home")({
@@ -14,6 +24,7 @@ export const Route = createFileRoute("/_app/_student/home")({
     Promise.all([
       queryClient.ensureQueryData(studentHomeQuery),
       queryClient.ensureQueryData(myResearchQuery),
+      queryClient.ensureQueryData(myInvitationsQuery),
     ]),
   head: () => ({ meta: [{ title: "Home · Research Hub" }] }),
   component: Home,
@@ -23,6 +34,7 @@ function Home() {
   const { session } = Route.useRouteContext()
   const { data: home } = useSuspenseQuery(studentHomeQuery)
   const { data: mine } = useSuspenseQuery(myResearchQuery)
+  const { data: invitations } = useSuspenseQuery(myInvitationsQuery)
   const firstName = session.name.split(" ")[0]
   const about = [
     home.programName,
@@ -37,6 +49,9 @@ function Home() {
         <h1>Assalam-o-Alaikum, {firstName}</h1>
         {about ? <span>{about}</span> : null}
       </div>
+      {invitations.map((i) => (
+        <InvitationCard key={i.memberId} invitation={i} />
+      ))}
       {!home.detailsDone ? (
         <Notice
           tone="review"
@@ -125,13 +140,32 @@ function ResearchCard({ view }: { view: ResearchView }) {
         {r.researchCode ? (
           <ResearchId value={r.researchCode} size="lg" copyable />
         ) : null}
+        {view.team.length > 1 ? (
+          <div className="team-line">
+            <AvatarStack names={view.team.map((m) => m.name)} max={4} />
+            <span className="muted-s">
+              You and {view.team.length - 1}{" "}
+              {view.team.length === 2 ? "other" : "others"}
+            </span>
+          </div>
+        ) : null}
         <ResearchJourney view={view} />
+        {view.supervisorName ? (
+          <div className="people">
+            <Person name={view.supervisorName} sub="Main supervisor" />
+            {view.coSupervisorName ? (
+              <Person name={view.coSupervisorName} sub="Co-supervisor" />
+            ) : null}
+          </div>
+        ) : null}
         <Button
           size="sm"
           iconRight="arrow-right"
           link={{ to: "/research/$id", params: { id: r.id } }}
         >
-          {r.stage === "draft" || r.stage === "revision" ? "Continue" : "Open"}
+          {view.canEdit && (r.stage === "draft" || r.stage === "revision")
+            ? "Continue"
+            : "Open"}
         </Button>
       </section>
       {recent.length ? (

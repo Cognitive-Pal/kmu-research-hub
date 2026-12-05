@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { Link, createFileRoute } from "@tanstack/react-router"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { EmptyState, Panel, Person, ResearchId } from "@/components/rh"
 import { StageBadge } from "@/features/research/stage-badge"
@@ -30,7 +30,13 @@ function Students() {
                   name={r.studentName}
                   sub={`${r.program ?? ""} · Semester ${r.semester ?? ""}`}
                 />
-                <p className="st-list__title">{r.title}</p>
+                <Link
+                  className="st-list__title"
+                  to="/supervisor/research/$id"
+                  params={{ id: r.researchId }}
+                >
+                  {r.title}
+                </Link>
                 <div className="st-list__meta">
                   {r.researchCode ? (
                     <ResearchId value={r.researchCode} copyable />

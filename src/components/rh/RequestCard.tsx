@@ -69,7 +69,7 @@ export function RequestCard(p: RequestCardProps) {
         <SimilarityBadge score={p.score} rules={p.rules} />
         {team ? (
           <span className="muted" style={small}>
-            All {team.length} verified
+            All {team.length} joined
           </span>
         ) : (
           <span className="rh-mono muted" style={small}>

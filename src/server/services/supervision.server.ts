@@ -115,6 +115,7 @@ function groupSummary(
 ) {
   return {
     size: members.length,
+    memberNames: members.map((m) => m.name),
     names: listNames(members.map((m) => m.name)),
     mixNote: mixNote(
       members.map((m) => ({ programName: m.programCode ?? "", batch: m.batch }))
@@ -155,22 +156,49 @@ export async function requestsInbox(
   }))
 }
 
-/** The student, the research, the latest report and the history: what every decision is made on. */
+/** What a supervisor checks before confirming a student: their academic details and card photo. */
+async function studentCard(deps: Deps, userId: string) {
+  const [p, s] = await Promise.all([
+    getProfile(deps.db, userId),
+    getStudent(deps.db, userId),
+  ])
+  const [inst, prog, card] = await Promise.all([
+    s?.instituteId ? getInstitute(deps.db, s.instituteId) : undefined,
+    s?.programId ? getProgram(deps.db, s.programId) : undefined,
+    s?.cardPhotoFileId ? getFile(deps.db, s.cardPhotoFileId) : undefined,
+  ])
+  return {
+    id: userId,
+    name: p?.fullName ?? "",
+    email: p?.email ?? "",
+    mobile: p?.mobile ?? null,
+    institute: inst?.name ?? s?.otherInstituteName ?? "",
+    program: prog?.name ?? s?.otherProgramName ?? null,
+    programCode: prog?.code ?? null,
+    semester: s?.semester ?? null,
+    batch: s?.batch ?? null,
+    enrollmentNo: s?.enrollmentNo ?? null,
+    registrationNo: s?.registrationNo ?? null,
+    cardPhotoUrl: card
+      ? await deps.ports.storage.presignGet(card.objectKey, {
+          expiresIn: CARD_URL_SECONDS,
+          fileName: card.fileName,
+        })
+      : null,
+  }
+}
+
+/** The lead student, the research, the latest report and the history: what every decision is made on. */
 async function caseFile(
   deps: Deps,
   r: ResearchRow & { leadStudentId: string }
 ) {
-  const [p, s, inst, prog, check, history] = await Promise.all([
-    getProfile(deps.db, r.leadStudentId),
-    getStudent(deps.db, r.leadStudentId),
-    getInstitute(deps.db, r.instituteId),
-    r.programId ? getProgram(deps.db, r.programId) : undefined,
+  const [student, check, history, members] = await Promise.all([
+    studentCard(deps, r.leadStudentId),
     r.latestCheckId ? getCheck(deps.db, r.latestCheckId) : undefined,
     researchEventsOf(deps.db, r.id),
+    joinedMembers(deps.db, [r.id]),
   ])
-  const card = s?.cardPhotoFileId
-    ? await getFile(deps.db, s.cardPhotoFileId)
-    : undefined
   return {
     research: {
       id: r.id,
@@ -182,25 +210,8 @@ async function caseFile(
       revisionNote: r.revisionNote,
       permission: r.permission,
     },
-    student: {
-      id: r.leadStudentId,
-      name: p?.fullName ?? "",
-      email: p?.email ?? "",
-      mobile: p?.mobile ?? null,
-      institute: inst?.name ?? "",
-      program: prog?.name ?? null,
-      programCode: prog?.code ?? null,
-      semester: s?.semester ?? null,
-      batch: s?.batch ?? null,
-      enrollmentNo: s?.enrollmentNo ?? null,
-      registrationNo: s?.registrationNo ?? null,
-      cardPhotoUrl: card
-        ? await deps.ports.storage.presignGet(card.objectKey, {
-            expiresIn: CARD_URL_SECONDS,
-            fileName: card.fileName,
-          })
-        : null,
-    },
+    student,
+    team: members.map((m) => m.name),
     check: check ? toCheckView(check) : null,
     history,
   }
@@ -237,13 +248,16 @@ export async function requestDetail(
       declineReason: req.declineReason,
     },
     group: groupSummary(members),
-    toConfirm: members.map(({ userId: studentId, name }) => ({
-      studentId,
-      name,
-      confirmedAt:
-        confirmations.find((c) => c.studentId === studentId)?.confirmedAt ??
-        null,
-    })),
+    /** Every joined member, lead first: the supervisor confirms each one before accepting. */
+    members: await Promise.all(
+      members.map(async (m) => ({
+        ...(await studentCard(deps, m.userId)),
+        lead: m.role === "lead",
+        confirmedAt:
+          confirmations.find((c) => c.studentId === m.userId)?.confirmedAt ??
+          null,
+      }))
+    ),
   }
 }
 
@@ -303,7 +317,10 @@ export async function confirmStudent(
   const { requestId, studentId } = parseInput(confirmStudentInput, input)
   await deps.db.transaction(async (tx) => {
     const { r } = await lockPendingRequest(tx, viewer, requestId)
-    if (!(await studentsToConfirm(tx, r.id)).includes(studentId))
+    const student = (await joinedMembers(tx, [r.id])).find(
+      (m) => m.userId === studentId
+    )
+    if (!student)
       throw new AppError("VALIDATION", "This student is not on this request.")
     const made = await insertConfirmation(tx, {
       requestId,
@@ -316,7 +333,7 @@ export async function confirmStudent(
       researchId: r.id,
       actorId: viewer.userId,
       kind: "student_confirmed",
-      data: { studentId },
+      data: { studentId, name: student.name },
     })
     await writeAudit(tx, {
       actorId: viewer.userId,

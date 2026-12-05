@@ -27,7 +27,13 @@ export const outsideCoSupervisorInput = z.object({
 export const decideOutsideInput = z.object({
   requestId: id,
   decision: z.enum(["approve", "refuse"]),
-  note: z.string().trim().max(500, "Use at most 500 characters.").optional(),
+  // An empty note is no note.
+  note: z
+    .string()
+    .trim()
+    .max(500, "Use at most 500 characters.")
+    .optional()
+    .transform((v) => v || undefined),
 })
 
 export type OutsideCoSupervisorInput = z.input<typeof outsideCoSupervisorInput>

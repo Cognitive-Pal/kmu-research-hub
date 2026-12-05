@@ -22,10 +22,12 @@ import {
 import {
   approveCrossInstitute,
   checkCoAuthors,
+  crossInstituteApprovals,
   inviteCoAuthors,
   myInvitations,
   removeMember,
   respondToInvitation,
+  teamView,
 } from "@/server/services/team.server"
 import type { Membership } from "@/domain/authz"
 import "@/server/jobs/register-all.server"
@@ -156,6 +158,32 @@ describe("inviting co-authors", () => {
     ).toHaveLength(2)
   })
 
+  it("shows the team page to members only", async () => {
+    const t = testDeps()
+    const id = await draft(t)
+    await inviteCoAuthors(t.deps, ayesha, {
+      researchId: id,
+      numbers: [no("usr_usman"), no("usr_sana")],
+    })
+    await respond(t, id, "usr_sana", "decline")
+    const v = await teamView(t.deps, ayesha, id)
+    expect(v).toMatchObject({
+      canManage: true,
+      placesUsed: 2,
+      openInvitations: 1,
+    })
+    expect(v.members.map((m) => [m.name, m.status, m.you])).toEqual([
+      ["usr_ayesha", "joined", true],
+      ["usr_usman", "invited", false],
+      ["usr_sana", "declined", false],
+    ])
+    await expect(
+      teamView(t.deps, student("usr_usman"), id)
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    })
+  })
+
   it("stops at the team limit", async () => {
     const t = testDeps()
     const kmu = as("usr_kmu", "kmu_admin", "ins_ipmr")
@@ -277,6 +305,33 @@ describe("students from another institute", () => {
     expect((await memberOf(id, "usr_zara"))?.status).toBe("joined")
   })
 
+  it("lists the waiting student for each admin until they decide", async () => {
+    const t = testDeps()
+    const id = await draft(t)
+    await inviteCoAuthors(t.deps, ayesha, {
+      researchId: id,
+      numbers: [no("usr_zara")],
+    })
+    expect(
+      await crossInstituteApprovals(t.deps, ipmrAdmin, "ins_ipmr")
+    ).toMatchObject([
+      { studentName: "usr_zara", home: true, otherSideAgreed: false },
+    ])
+    await approveCrossInstitute(t.deps, picAdmin, {
+      memberId: (await memberOf(id, "usr_zara"))!.id,
+      decision: "approve",
+    })
+    expect(await crossInstituteApprovals(t.deps, picAdmin, "ins_pic")).toEqual(
+      []
+    )
+    expect(
+      await crossInstituteApprovals(t.deps, ipmrAdmin, "ins_ipmr")
+    ).toMatchObject([{ otherSideAgreed: true }])
+    await expect(
+      crossInstituteApprovals(t.deps, kcdAdmin, "ins_ipmr")
+    ).rejects.toMatchObject({ code: "FORBIDDEN" })
+  })
+
   it("tells the lead when an admin refuses", async () => {
     const t = testDeps()
     const id = await draft(t)
@@ -368,7 +423,7 @@ describe("sending a group", () => {
       supervisorId: "usr_farah",
     })
     const [row] = await requestsInbox(t.deps, farah, { status: "pending" })
-    expect(row?.group).toEqual({
+    expect(row?.group).toMatchObject({
       size: 3,
       names: "usr_ayesha, usr_usman and usr_hamza",
       mixNote: "Programs: DPT, MSPT · Batches: 2021 to 2026",

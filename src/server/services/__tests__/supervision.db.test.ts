@@ -328,8 +328,14 @@ describe("supervisor decisions", () => {
     const t = testDeps()
     const { requestId } = await sentResearch(t)
     const d = await requestDetail(t.deps, farah, requestId)
-    expect(d.toConfirm).toEqual([
-      { studentId: "usr_ayesha", name: "usr_ayesha", confirmedAt: null },
+    expect(d.members).toMatchObject([
+      {
+        id: "usr_ayesha",
+        name: "usr_ayesha",
+        lead: true,
+        enrollmentNo: "ENR-USR_AYESHA",
+        confirmedAt: null,
+      },
     ])
     expect(d.student.enrollmentNo).toBe("ENR-USR_AYESHA")
     expect(d.check?.band).toBe("original")

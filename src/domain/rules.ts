@@ -89,5 +89,6 @@ export const pickClientRules = (r: UniversityRules) => ({
   blockAt: r.blockAt,
   keywordsMin: r.keywordsMin,
   keywordsMax: r.keywordsMax,
+  maxStudents: r.maxStudents,
 })
 export type ClientRules = ReturnType<typeof pickClientRules>

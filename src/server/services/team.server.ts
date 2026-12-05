@@ -22,10 +22,13 @@ import { getInstitute } from "../repos/institutes.server"
 import {
   LIVE_STATUSES,
   countMembers,
+  crossInstituteWaiting,
   insertMember,
   inviteCandidates,
+  joinedMembers,
   lockMember,
   openInvitationsOf,
+  teamRows,
   updateMember,
 } from "../repos/members.server"
 import { getProfile, instituteAdminEmails } from "../repos/people.server"
@@ -384,8 +387,56 @@ export async function approveCrossInstitute(
   })
 }
 
-/** The student's open invitations, soonest expiry first. */
+/** The student's open invitations, soonest expiry first, with who is already on each team. */
 export async function myInvitations(deps: Deps, viewer: Viewer) {
   requireRole(viewer, "student")
-  return openInvitationsOf(deps.db, viewer.userId, new Date())
+  const rows = await openInvitationsOf(deps.db, viewer.userId, new Date())
+  const members = rows.length
+    ? await joinedMembers(
+        deps.db,
+        rows.map((r) => r.researchId)
+      )
+    : []
+  return rows.map((r) => ({
+    ...r,
+    team: members
+      .filter((m) => m.researchId === r.researchId)
+      .map((m) => m.name),
+  }))
+}
+
+/** The team page: everyone on the team, places used and whether the viewer may change it. */
+export async function teamView(deps: Deps, viewer: Viewer, researchId: string) {
+  requireRole(viewer, "student")
+  const access = await researchAccess(deps.db, researchId, viewer)
+  if (access.role !== "lead" && access.role !== "co_author")
+    throw new AppError("FORBIDDEN", "You do not have access to this research.")
+  const [r, rows, { rules }] = await Promise.all([
+    getResearch(deps.db, researchId),
+    teamRows(deps.db, researchId),
+    readRules(deps),
+  ])
+  if (!r) throw new AppError("NOT_FOUND", "Research not found.")
+  const live = rows.filter((m) => LIVE_STATUSES.includes(m.status))
+  return {
+    researchId: r.id,
+    title: r.title,
+    stage: r.stage,
+    canManage: access.canEdit && r.stage === "draft",
+    maxStudents: rules.maxStudents,
+    inviteDays: rules.coAuthorInviteDays,
+    placesUsed: live.length,
+    openInvitations: live.filter((m) => m.status !== "joined").length,
+    members: rows.map((m) => ({ ...m, you: m.userId === viewer.userId })),
+  }
+}
+
+/** Students from another institute waiting for this admin's agreement. */
+export async function crossInstituteApprovals(
+  deps: Deps,
+  viewer: Viewer,
+  instituteId: string
+) {
+  requireRole(viewer, "institute_admin", instituteId)
+  return crossInstituteWaiting(deps.db, instituteId)
 }

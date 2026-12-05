@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { commentKeys } from "@/features/comments/comments.queries"
 import {
   acceptRequestFn,
   approveTitleFn,
@@ -16,7 +17,11 @@ function useDecision<TInput, TResult>(
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (data: TInput) => fn({ data }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: supervisionKeys.all }),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: supervisionKeys.all }),
+        qc.invalidateQueries({ queryKey: commentKeys.all }),
+      ]),
   })
 }
 

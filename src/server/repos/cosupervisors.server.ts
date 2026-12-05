@@ -136,3 +136,31 @@ export function coSupervisedRows(ex: Executor, userId: string) {
     .where(eq(research.coSupervisorId, userId))
     .orderBy(desc(research.updatedAt))
 }
+
+/** Outside co-supervisor requests waiting for this institute's admin, oldest first. */
+export function pendingOutsideRequests(ex: Executor, instituteId: string) {
+  const supervisor = alias(profiles, "supervisor")
+  return ex
+    .select({
+      requestId: cosupervisorRequests.id,
+      researchId: research.id,
+      title: research.title,
+      supervisorName: supervisor.fullName,
+      name: cosupervisorRequests.name,
+      email: cosupervisorRequests.email,
+      organisation: cosupervisorRequests.organisation,
+      designation: cosupervisorRequests.designation,
+      reason: cosupervisorRequests.reason,
+      createdAt: cosupervisorRequests.createdAt,
+    })
+    .from(cosupervisorRequests)
+    .innerJoin(research, eq(research.id, cosupervisorRequests.researchId))
+    .innerJoin(supervisor, eq(supervisor.id, cosupervisorRequests.requestedBy))
+    .where(
+      and(
+        eq(research.instituteId, instituteId),
+        eq(cosupervisorRequests.status, "pending")
+      )
+    )
+    .orderBy(asc(cosupervisorRequests.createdAt))
+}

@@ -47,7 +47,9 @@ export function eventLine(e: ResearchEvent): string {
     case "withdrawn":
       return "Request withdrawn"
     case "student_confirmed":
-      return `${who} confirmed the student`
+      return d.name
+        ? `${who} confirmed ${name(d)}`
+        : `${who} confirmed the student`
     case "accepted":
       return `${who} accepted the request`
     case "declined":

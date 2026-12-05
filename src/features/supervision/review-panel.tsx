@@ -11,8 +11,8 @@ import {
   TextArea,
 } from "@/components/rh"
 import { isAppError } from "@/lib/app-error"
+import { TextDialog } from "@/components/app/text-dialog"
 import { CaseSummary } from "./case-summary"
-import { TextDialog } from "./text-dialog"
 import {
   useApproveTitle,
   useAskRevision,

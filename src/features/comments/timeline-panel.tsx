@@ -1,0 +1,120 @@
+import { useQuery } from "@tanstack/react-query"
+import { useState } from "react"
+import { Avatar, Button, Notice, Panel, TextArea } from "@/components/rh"
+import { formatListDate } from "@/domain/dates"
+import { isAppError } from "@/lib/app-error"
+import { useAddComment } from "./comments.mutations"
+import { timelineQuery } from "./comments.queries"
+import type { TimelineEntry } from "./comments.queries"
+
+const FIELD_LABEL: Record<string, string> = {
+  title: "Title",
+  abstract: "Abstract",
+  keywords: "Keywords",
+}
+
+/** History and comments in one list, newest first, with a comment box for those who may comment. */
+export function TimelinePanel({
+  researchId,
+  canComment,
+  notifyNote,
+}: {
+  researchId: string
+  canComment: boolean
+  /** Who a new comment reaches, shown next to the button. */
+  notifyNote?: string
+}) {
+  const { data: items } = useQuery(timelineQuery(researchId))
+  return (
+    <Panel title="Activity">
+      {items?.length ? (
+        <ul className="thread">
+          {[...items].reverse().map((e, i) => (
+            <Entry key={`${e.kind}-${i}`} entry={e} />
+          ))}
+        </ul>
+      ) : (
+        <p className="muted-s">Nothing here yet.</p>
+      )}
+      {canComment ? (
+        <CommentBox researchId={researchId} notifyNote={notifyNote} />
+      ) : null}
+    </Panel>
+  )
+}
+
+function Entry({ entry: e }: { entry: TimelineEntry }) {
+  const comment = e.kind === "comment"
+  return (
+    <li>
+      <Avatar name={e.who ?? "Research Hub"} />
+      <div>
+        <p className="who">
+          {comment ? (e.who ?? "Someone") : e.text}
+          <time>{formatListDate(e.at)}</time>
+        </p>
+        {comment ? <p>{e.text}</p> : null}
+        {e.fields?.length ? (
+          <div className="diff">
+            {e.fields.map((f) => (
+              <div key={f.field}>
+                <b>{FIELD_LABEL[f.field] ?? f.field}:</b> <del>{f.before}</del>{" "}
+                <ins>{f.after}</ins>
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </li>
+  )
+}
+
+function CommentBox({
+  researchId,
+  notifyNote,
+}: {
+  researchId: string
+  notifyNote?: string
+}) {
+  const add = useAddComment()
+  const [body, setBody] = useState("")
+  const [error, setError] = useState<string | null>(null)
+  async function post() {
+    setError(null)
+    try {
+      await add.mutateAsync({ researchId, body })
+      setBody("")
+    } catch (err) {
+      setError(
+        isAppError(err)
+          ? (err.issues.body ?? err.message)
+          : "Something went wrong. Try again."
+      )
+    }
+  }
+  return (
+    <div className="reply">
+      <TextArea
+        aria-label="Your comment"
+        value={body}
+        maxLength={2000}
+        invalid={Boolean(error)}
+        onChange={(e) => setBody(e.target.value)}
+        placeholder="Write a comment. Comments cannot be edited, so check before posting."
+      />
+      {error ? <Notice tone="blocked">{error}</Notice> : null}
+      <div className="reply__foot">
+        <span className="muted-s">{notifyNote ?? ""}</span>
+        <Button
+          variant="primary"
+          size="sm"
+          loading={add.isPending}
+          disabled={!body.trim()}
+          onClick={post}
+        >
+          Post comment
+        </Button>
+      </div>
+    </div>
+  )
+}

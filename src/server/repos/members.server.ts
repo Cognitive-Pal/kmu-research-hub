@@ -1,4 +1,16 @@
-import { and, asc, eq, gt, inArray, isNotNull, lte, sql } from "drizzle-orm"
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { newId } from "@/domain/ids"
 import {
@@ -7,6 +19,7 @@ import {
   programs,
   research,
   researchMembers,
+  similarityChecks,
   students,
 } from "../db/schema.server"
 import type { Executor } from "../db/client.server"
@@ -175,6 +188,7 @@ export function openInvitationsOf(ex: Executor, userId: string, now: Date) {
       title: research.title,
       leadName: lead.fullName,
       expiresAt: researchMembers.expiresAt,
+      score: similarityChecks.overall,
       teamSize: sql<number>`(
         select count(*)::int from research_members m
         where m.research_id = ${research.id} and m.status = 'joined')`,
@@ -182,6 +196,7 @@ export function openInvitationsOf(ex: Executor, userId: string, now: Date) {
     .from(researchMembers)
     .innerJoin(research, eq(research.id, researchMembers.researchId))
     .innerJoin(lead, eq(lead.id, research.leadStudentId))
+    .leftJoin(similarityChecks, eq(similarityChecks.id, research.latestCheckId))
     .where(
       and(
         eq(researchMembers.userId, userId),
@@ -208,4 +223,86 @@ export function lockExpiredInvitations(ex: Executor, now: Date) {
       )
     )
     .for("update", { skipLocked: true })
+}
+
+/** Everyone on a team except removed rows: lead first, then in the order invited. */
+export function teamRows(ex: Executor, researchId: string) {
+  return ex
+    .select({
+      memberId: researchMembers.id,
+      userId: researchMembers.userId,
+      role: researchMembers.role,
+      status: researchMembers.status,
+      crossInstitute: researchMembers.crossInstitute,
+      expiresAt: researchMembers.expiresAt,
+      name: profiles.fullName,
+      programCode: programs.code,
+      semester: students.semester,
+      institute: institutes.code,
+    })
+    .from(researchMembers)
+    .innerJoin(profiles, eq(profiles.id, researchMembers.userId))
+    .leftJoin(students, eq(students.userId, researchMembers.userId))
+    .leftJoin(programs, eq(programs.id, students.programId))
+    .leftJoin(institutes, eq(institutes.id, students.instituteId))
+    .where(
+      and(
+        eq(researchMembers.researchId, researchId),
+        ne(researchMembers.status, "removed")
+      )
+    )
+    .orderBy(
+      asc(sql`${researchMembers.role} <> 'lead'`),
+      asc(researchMembers.invitedAt)
+    )
+}
+
+/**
+ * Students from another institute waiting for this institute's admin: as the research's
+ * institute (home side) or as the student's own institute (other side).
+ */
+export function crossInstituteWaiting(ex: Executor, instituteId: string) {
+  const lead = alias(profiles, "lead")
+  const homeInst = alias(institutes, "home_inst")
+  return ex
+    .select({
+      memberId: researchMembers.id,
+      researchId: research.id,
+      title: research.title,
+      leadName: lead.fullName,
+      researchInstitute: homeInst.name,
+      studentName: profiles.fullName,
+      studentInstitute: institutes.name,
+      programName: programs.name,
+      semester: students.semester,
+      invitedAt: researchMembers.invitedAt,
+      home: sql<boolean>`${research.instituteId} = ${instituteId}`,
+      otherSideAgreed: sql<boolean>`case when ${research.instituteId} = ${instituteId}
+        then ${researchMembers.otherAdminApprovedAt} is not null
+        else ${researchMembers.homeAdminApprovedAt} is not null end`,
+    })
+    .from(researchMembers)
+    .innerJoin(research, eq(research.id, researchMembers.researchId))
+    .innerJoin(homeInst, eq(homeInst.id, research.instituteId))
+    .innerJoin(lead, eq(lead.id, research.leadStudentId))
+    .innerJoin(profiles, eq(profiles.id, researchMembers.userId))
+    .innerJoin(students, eq(students.userId, researchMembers.userId))
+    .leftJoin(institutes, eq(institutes.id, students.instituteId))
+    .leftJoin(programs, eq(programs.id, students.programId))
+    .where(
+      and(
+        eq(researchMembers.status, "awaiting_admins"),
+        or(
+          and(
+            eq(research.instituteId, instituteId),
+            isNull(researchMembers.homeAdminApprovedAt)
+          ),
+          and(
+            eq(students.instituteId, instituteId),
+            isNull(researchMembers.otherAdminApprovedAt)
+          )
+        )
+      )
+    )
+    .orderBy(asc(researchMembers.invitedAt))
 }

@@ -22,6 +22,15 @@ describe("eventLine", () => {
     ).toBe("Revised title sent back to the supervisor")
   })
 
+  it("names the confirmed student, when the event recorded them", () => {
+    const confirmed = (data: { name: string } | null) =>
+      eventLine({ kind: "student_confirmed", data, actorName: "Dr. Saima Gul" })
+    expect(confirmed({ name: "Zara Malik" })).toBe(
+      "Dr. Saima Gul confirmed Zara Malik"
+    )
+    expect(confirmed(null)).toBe("Dr. Saima Gul confirmed the student")
+  })
+
   it("tells the team's story", () => {
     expect(
       eventLine({

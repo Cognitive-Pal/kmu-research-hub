@@ -6,7 +6,7 @@ import type { CaseFile } from "./supervision.queries"
 import type { Band } from "@/domain/similarity-bands"
 
 /** The meter speaks to the supervisor here, not to the student. */
-const FOR_SUPERVISOR: Record<Band, string> = {
+export const FOR_SUPERVISOR: Record<Band, string> = {
   original: "No past research is close to this idea.",
   review:
     "Similar research exists. Compare the matches below and check what this study adds.",

@@ -16,6 +16,7 @@ import {
   countMembers,
   deactivateMembers,
   insertMember,
+  joinedMembers,
 } from "../repos/members.server"
 import { getProfile } from "../repos/people.server"
 import {
@@ -393,11 +394,25 @@ export async function researchView(
 ) {
   requireRole(viewer, "student")
   const r = await readOwnResearch(deps, viewer, researchId, "canRead")
-  const [check, supervisor, pending, events, { rules }] = await Promise.all([
+  const [
+    check,
+    supervisor,
+    coSupervisor,
+    pending,
+    events,
+    members,
+    openInvitations,
+    access,
+    { rules },
+  ] = await Promise.all([
     r.latestCheckId ? getCheck(deps.db, r.latestCheckId) : undefined,
     r.supervisorId ? getProfile(deps.db, r.supervisorId) : undefined,
+    r.coSupervisorId ? getProfile(deps.db, r.coSupervisorId) : undefined,
     pendingRequestFor(deps.db, r.id),
     researchEventsOf(deps.db, r.id),
+    joinedMembers(deps.db, [r.id]),
+    countMembers(deps.db, r.id, ["invited", "awaiting_admins"]),
+    researchAccess(deps.db, r.id, viewer),
     readRules(deps),
   ])
   const waitingOn = pending
@@ -419,7 +434,15 @@ export async function researchView(
       acceptedAt: r.acceptedAt,
       approvedAt: r.approvedAt,
     },
+    canEdit: access.canEdit,
+    team: members.map((m) => ({
+      userId: m.userId,
+      name: m.name,
+      lead: m.role === "lead",
+    })),
+    openInvitations,
     supervisorName: supervisor?.fullName ?? null,
+    coSupervisorName: coSupervisor?.fullName ?? null,
     pending: pending
       ? { supervisorName: waitingOn?.fullName ?? "", since: pending.createdAt }
       : null,

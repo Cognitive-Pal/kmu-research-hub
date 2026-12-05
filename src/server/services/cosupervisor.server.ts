@@ -24,6 +24,7 @@ import {
   insertCosupervisorRequest,
   lockCosupervisorRequest,
   pendingCosupervisorRequest,
+  pendingOutsideRequests,
   searchSupervisors,
 } from "../repos/cosupervisors.server"
 import { getInstitute } from "../repos/institutes.server"
@@ -35,7 +36,10 @@ import {
   lockResearch,
   updateResearch,
 } from "../repos/research.server"
+import { getCheck } from "../repos/similarity.server"
 import { getSupervisor } from "../repos/staff.server"
+import { researchAccess } from "./access.server"
+import { toCheckView } from "./check.server"
 import { MOVED_ON, researchLink } from "./research.server"
 import { readRules } from "./rules.server"
 import { inviteOutsideCoSupervisor } from "./staff.server"
@@ -329,4 +333,87 @@ export async function removeCoSupervisor(
 export async function coSupervisedList(deps: Deps, viewer: Viewer) {
   requireRole(viewer, ["supervisor", "external_cosupervisor"])
   return coSupervisedRows(deps.db, viewer.userId)
+}
+
+/** Outside co-supervisor requests waiting for this admin's decision. */
+export async function outsideCoSupervisorApprovals(
+  deps: Deps,
+  viewer: Viewer,
+  instituteId: string
+) {
+  requireRole(viewer, "institute_admin", instituteId)
+  return pendingOutsideRequests(deps.db, instituteId)
+}
+
+/** What the main supervisor sees of the co-supervisor: who it is, or the request waiting for the admin. */
+export async function coSupervisorPanel(
+  deps: Deps,
+  viewer: Viewer,
+  researchId: string
+) {
+  const r = await getResearch(deps.db, researchId)
+  if (!r) throw new AppError("NOT_FOUND", "Research not found.")
+  requireRole(viewer, "supervisor", r.instituteId)
+  if (r.supervisorId !== viewer.userId)
+    throw new AppError("FORBIDDEN", "Only the main supervisor sees this.")
+  const [co, sup, pending] = await Promise.all([
+    r.coSupervisorId ? getProfile(deps.db, r.coSupervisorId) : undefined,
+    r.coSupervisorId ? getSupervisor(deps.db, r.coSupervisorId) : undefined,
+    pendingCosupervisorRequest(deps.db, r.id),
+  ])
+  const inst = sup ? await getInstitute(deps.db, sup.instituteId) : undefined
+  return {
+    canChange: COSUPERVISED_STAGES.includes(r.stage),
+    coSupervisor: co
+      ? {
+          name: co.fullName,
+          sub: sup ? `${sup.designation} · ${inst?.code ?? ""}` : "Outside KMU",
+        }
+      : null,
+    pending: pending
+      ? {
+          name: pending.name,
+          organisation: pending.organisation,
+          since: pending.createdAt,
+        }
+      : null,
+  }
+}
+
+/** The co-supervisor's read-only view of a research: the title, the report and who is on it. */
+export async function coSupervisedView(
+  deps: Deps,
+  viewer: Viewer,
+  researchId: string
+) {
+  const access = await researchAccess(deps.db, researchId, viewer)
+  if (access.role !== "co_supervisor")
+    throw new AppError("FORBIDDEN", "You do not have access to this research.")
+  const r = await getResearch(deps.db, researchId)
+  if (!r) throw new AppError("NOT_FOUND", "Research not found.")
+  const [supervisor, check, members, inst, { rules }] = await Promise.all([
+    r.supervisorId ? getProfile(deps.db, r.supervisorId) : undefined,
+    r.latestCheckId ? getCheck(deps.db, r.latestCheckId) : undefined,
+    joinedMembers(deps.db, [r.id]),
+    getInstitute(deps.db, r.instituteId),
+    readRules(deps),
+  ])
+  return {
+    research: {
+      id: r.id,
+      title: r.title,
+      abstract: r.abstract ?? "",
+      keywords: r.keywords,
+      stage: r.stage,
+      researchCode: r.researchCode,
+    },
+    institute: inst?.name ?? "",
+    supervisorName: supervisor?.fullName ?? null,
+    team: members.map((m) => ({
+      name: m.name,
+      sub: [m.programCode, m.batch].filter(Boolean).join(" · "),
+    })),
+    check: check ? toCheckView(check) : null,
+    bands: { warnAt: rules.warnAt, blockAt: rules.blockAt },
+  }
 }

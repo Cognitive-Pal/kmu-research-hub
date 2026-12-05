@@ -17,6 +17,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppStudentRouteImport } from './routes/_app/_student'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
+import { Route as AppCoSupervisedRouteImport } from './routes/_app/co-supervised'
 import { Route as AppKmuRouteImport } from './routes/_app/kmu'
 import { Route as AppSupervisorRouteImport } from './routes/_app/supervisor'
 import { Route as DevGalleryRouteImport } from './routes/dev/gallery'
@@ -26,12 +27,16 @@ import { Route as RegisterIndexRouteImport } from './routes/register/index'
 import { Route as RegisterAcademicRouteImport } from './routes/register/academic'
 import { Route as RegisterDoneRouteImport } from './routes/register/done'
 import { Route as AppStudentHomeRouteImport } from './routes/_app/_student/home'
+import { Route as AppStudentInvitationsRouteImport } from './routes/_app/_student/invitations'
 import { Route as AppStudentProfileRouteImport } from './routes/_app/_student/profile'
 import { Route as AppStudentTestATitleRouteImport } from './routes/_app/_student/test-a-title'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
+import { Route as AppAdminApprovalsRouteImport } from './routes/_app/admin/approvals'
 import { Route as AppAdminProfileRouteImport } from './routes/_app/admin/profile'
 import { Route as AppAdminProgramsRouteImport } from './routes/_app/admin/programs'
 import { Route as AppAdminSupervisorsRouteImport } from './routes/_app/admin/supervisors'
+import { Route as AppCoSupervisedIndexRouteImport } from './routes/_app/co-supervised/index'
+import { Route as AppCoSupervisedIdRouteImport } from './routes/_app/co-supervised/$id'
 import { Route as AppKmuIndexRouteImport } from './routes/_app/kmu/index'
 import { Route as AppKmuRulesRouteImport } from './routes/_app/kmu/rules'
 import { Route as AppSupervisorIndexRouteImport } from './routes/_app/supervisor/index'
@@ -45,6 +50,8 @@ import { Route as AppStudentResearchIdRouteImport } from './routes/_app/_student
 import { Route as AppStudentResearchNewRouteImport } from './routes/_app/_student/research/new'
 import { Route as AppKmuInstitutesIndexRouteImport } from './routes/_app/kmu/institutes/index'
 import { Route as AppKmuInstitutesIdRouteImport } from './routes/_app/kmu/institutes/$id'
+import { Route as AppSupervisorResearchIdRouteImport } from './routes/_app/supervisor/research/$id'
+import { Route as AppStudentResearchIdTeamRouteImport } from './routes/_app/_student/research/$id_.team'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -82,6 +89,11 @@ const AppStudentRoute = AppStudentRouteImport.update({
 const AppAdminRoute = AppAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCoSupervisedRoute = AppCoSupervisedRouteImport.update({
+  id: '/co-supervised',
+  path: '/co-supervised',
   getParentRoute: () => AppRoute,
 } as any)
 const AppKmuRoute = AppKmuRouteImport.update({
@@ -129,6 +141,11 @@ const AppStudentHomeRoute = AppStudentHomeRouteImport.update({
   path: '/home',
   getParentRoute: () => AppStudentRoute,
 } as any)
+const AppStudentInvitationsRoute = AppStudentInvitationsRouteImport.update({
+  id: '/invitations',
+  path: '/invitations',
+  getParentRoute: () => AppStudentRoute,
+} as any)
 const AppStudentProfileRoute = AppStudentProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -142,6 +159,11 @@ const AppStudentTestATitleRoute = AppStudentTestATitleRouteImport.update({
 const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminApprovalsRoute = AppAdminApprovalsRouteImport.update({
+  id: '/approvals',
+  path: '/approvals',
   getParentRoute: () => AppAdminRoute,
 } as any)
 const AppAdminProfileRoute = AppAdminProfileRouteImport.update({
@@ -158,6 +180,16 @@ const AppAdminSupervisorsRoute = AppAdminSupervisorsRouteImport.update({
   id: '/supervisors',
   path: '/supervisors',
   getParentRoute: () => AppAdminRoute,
+} as any)
+const AppCoSupervisedIndexRoute = AppCoSupervisedIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppCoSupervisedRoute,
+} as any)
+const AppCoSupervisedIdRoute = AppCoSupervisedIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppCoSupervisedRoute,
 } as any)
 const AppKmuIndexRoute = AppKmuIndexRouteImport.update({
   id: '/',
@@ -224,6 +256,17 @@ const AppKmuInstitutesIdRoute = AppKmuInstitutesIdRouteImport.update({
   path: '/institutes/$id',
   getParentRoute: () => AppKmuRoute,
 } as any)
+const AppSupervisorResearchIdRoute = AppSupervisorResearchIdRouteImport.update({
+  id: '/research/$id',
+  path: '/research/$id',
+  getParentRoute: () => AppSupervisorRoute,
+} as any)
+const AppStudentResearchIdTeamRoute =
+  AppStudentResearchIdTeamRouteImport.update({
+    id: '/research/$id_/team',
+    path: '/research/$id/team',
+    getParentRoute: () => AppStudentRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -232,6 +275,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/admin': typeof AppAdminRouteWithChildren
+  '/co-supervised': typeof AppCoSupervisedRouteWithChildren
   '/kmu': typeof AppKmuRouteWithChildren
   '/supervisor': typeof AppSupervisorRouteWithChildren
   '/dev/gallery': typeof DevGalleryRoute
@@ -241,11 +285,14 @@ export interface FileRoutesByFullPath {
   '/register/done': typeof RegisterDoneRoute
   '/register/': typeof RegisterIndexRoute
   '/home': typeof AppStudentHomeRoute
+  '/invitations': typeof AppStudentInvitationsRoute
   '/profile': typeof AppStudentProfileRoute
   '/test-a-title': typeof AppStudentTestATitleRoute
+  '/admin/approvals': typeof AppAdminApprovalsRoute
   '/admin/profile': typeof AppAdminProfileRoute
   '/admin/programs': typeof AppAdminProgramsRoute
   '/admin/supervisors': typeof AppAdminSupervisorsRoute
+  '/co-supervised/$id': typeof AppCoSupervisedIdRoute
   '/kmu/rules': typeof AppKmuRulesRoute
   '/supervisor/review': typeof AppSupervisorReviewRoute
   '/supervisor/students': typeof AppSupervisorStudentsRoute
@@ -253,13 +300,16 @@ export interface FileRoutesByFullPath {
   '/institutes/request/$ref': typeof InstitutesRequestRefRoute
   '/institutes/request/sent': typeof InstitutesRequestSentRoute
   '/admin/': typeof AppAdminIndexRoute
+  '/co-supervised/': typeof AppCoSupervisedIndexRoute
   '/kmu/': typeof AppKmuIndexRoute
   '/supervisor/': typeof AppSupervisorIndexRoute
   '/institutes/request/': typeof InstitutesRequestIndexRoute
   '/research/$id': typeof AppStudentResearchIdRoute
   '/research/new': typeof AppStudentResearchNewRoute
   '/kmu/institutes/$id': typeof AppKmuInstitutesIdRoute
+  '/supervisor/research/$id': typeof AppSupervisorResearchIdRoute
   '/kmu/institutes/': typeof AppKmuInstitutesIndexRoute
+  '/research/$id/team': typeof AppStudentResearchIdTeamRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -274,11 +324,14 @@ export interface FileRoutesByTo {
   '/register/done': typeof RegisterDoneRoute
   '/register': typeof RegisterIndexRoute
   '/home': typeof AppStudentHomeRoute
+  '/invitations': typeof AppStudentInvitationsRoute
   '/profile': typeof AppStudentProfileRoute
   '/test-a-title': typeof AppStudentTestATitleRoute
+  '/admin/approvals': typeof AppAdminApprovalsRoute
   '/admin/profile': typeof AppAdminProfileRoute
   '/admin/programs': typeof AppAdminProgramsRoute
   '/admin/supervisors': typeof AppAdminSupervisorsRoute
+  '/co-supervised/$id': typeof AppCoSupervisedIdRoute
   '/kmu/rules': typeof AppKmuRulesRoute
   '/supervisor/review': typeof AppSupervisorReviewRoute
   '/supervisor/students': typeof AppSupervisorStudentsRoute
@@ -286,13 +339,16 @@ export interface FileRoutesByTo {
   '/institutes/request/$ref': typeof InstitutesRequestRefRoute
   '/institutes/request/sent': typeof InstitutesRequestSentRoute
   '/admin': typeof AppAdminIndexRoute
+  '/co-supervised': typeof AppCoSupervisedIndexRoute
   '/kmu': typeof AppKmuIndexRoute
   '/supervisor': typeof AppSupervisorIndexRoute
   '/institutes/request': typeof InstitutesRequestIndexRoute
   '/research/$id': typeof AppStudentResearchIdRoute
   '/research/new': typeof AppStudentResearchNewRoute
   '/kmu/institutes/$id': typeof AppKmuInstitutesIdRoute
+  '/supervisor/research/$id': typeof AppSupervisorResearchIdRoute
   '/kmu/institutes': typeof AppKmuInstitutesIndexRoute
+  '/research/$id/team': typeof AppStudentResearchIdTeamRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -304,6 +360,7 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/_app/_student': typeof AppStudentRouteWithChildren
   '/_app/admin': typeof AppAdminRouteWithChildren
+  '/_app/co-supervised': typeof AppCoSupervisedRouteWithChildren
   '/_app/kmu': typeof AppKmuRouteWithChildren
   '/_app/supervisor': typeof AppSupervisorRouteWithChildren
   '/dev/gallery': typeof DevGalleryRoute
@@ -313,11 +370,14 @@ export interface FileRoutesById {
   '/register/done': typeof RegisterDoneRoute
   '/register/': typeof RegisterIndexRoute
   '/_app/_student/home': typeof AppStudentHomeRoute
+  '/_app/_student/invitations': typeof AppStudentInvitationsRoute
   '/_app/_student/profile': typeof AppStudentProfileRoute
   '/_app/_student/test-a-title': typeof AppStudentTestATitleRoute
+  '/_app/admin/approvals': typeof AppAdminApprovalsRoute
   '/_app/admin/profile': typeof AppAdminProfileRoute
   '/_app/admin/programs': typeof AppAdminProgramsRoute
   '/_app/admin/supervisors': typeof AppAdminSupervisorsRoute
+  '/_app/co-supervised/$id': typeof AppCoSupervisedIdRoute
   '/_app/kmu/rules': typeof AppKmuRulesRoute
   '/_app/supervisor/review': typeof AppSupervisorReviewRoute
   '/_app/supervisor/students': typeof AppSupervisorStudentsRoute
@@ -325,13 +385,16 @@ export interface FileRoutesById {
   '/institutes/request/$ref': typeof InstitutesRequestRefRoute
   '/institutes/request/sent': typeof InstitutesRequestSentRoute
   '/_app/admin/': typeof AppAdminIndexRoute
+  '/_app/co-supervised/': typeof AppCoSupervisedIndexRoute
   '/_app/kmu/': typeof AppKmuIndexRoute
   '/_app/supervisor/': typeof AppSupervisorIndexRoute
   '/institutes/request/': typeof InstitutesRequestIndexRoute
   '/_app/_student/research/$id': typeof AppStudentResearchIdRoute
   '/_app/_student/research/new': typeof AppStudentResearchNewRoute
   '/_app/kmu/institutes/$id': typeof AppKmuInstitutesIdRoute
+  '/_app/supervisor/research/$id': typeof AppSupervisorResearchIdRoute
   '/_app/kmu/institutes/': typeof AppKmuInstitutesIndexRoute
+  '/_app/_student/research/$id_/team': typeof AppStudentResearchIdTeamRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -342,6 +405,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sign-in'
     | '/admin'
+    | '/co-supervised'
     | '/kmu'
     | '/supervisor'
     | '/dev/gallery'
@@ -351,11 +415,14 @@ export interface FileRouteTypes {
     | '/register/done'
     | '/register/'
     | '/home'
+    | '/invitations'
     | '/profile'
     | '/test-a-title'
+    | '/admin/approvals'
     | '/admin/profile'
     | '/admin/programs'
     | '/admin/supervisors'
+    | '/co-supervised/$id'
     | '/kmu/rules'
     | '/supervisor/review'
     | '/supervisor/students'
@@ -363,13 +430,16 @@ export interface FileRouteTypes {
     | '/institutes/request/$ref'
     | '/institutes/request/sent'
     | '/admin/'
+    | '/co-supervised/'
     | '/kmu/'
     | '/supervisor/'
     | '/institutes/request/'
     | '/research/$id'
     | '/research/new'
     | '/kmu/institutes/$id'
+    | '/supervisor/research/$id'
     | '/kmu/institutes/'
+    | '/research/$id/team'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -384,11 +454,14 @@ export interface FileRouteTypes {
     | '/register/done'
     | '/register'
     | '/home'
+    | '/invitations'
     | '/profile'
     | '/test-a-title'
+    | '/admin/approvals'
     | '/admin/profile'
     | '/admin/programs'
     | '/admin/supervisors'
+    | '/co-supervised/$id'
     | '/kmu/rules'
     | '/supervisor/review'
     | '/supervisor/students'
@@ -396,13 +469,16 @@ export interface FileRouteTypes {
     | '/institutes/request/$ref'
     | '/institutes/request/sent'
     | '/admin'
+    | '/co-supervised'
     | '/kmu'
     | '/supervisor'
     | '/institutes/request'
     | '/research/$id'
     | '/research/new'
     | '/kmu/institutes/$id'
+    | '/supervisor/research/$id'
     | '/kmu/institutes'
+    | '/research/$id/team'
   id:
     | '__root__'
     | '/'
@@ -413,6 +489,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/_app/_student'
     | '/_app/admin'
+    | '/_app/co-supervised'
     | '/_app/kmu'
     | '/_app/supervisor'
     | '/dev/gallery'
@@ -422,11 +499,14 @@ export interface FileRouteTypes {
     | '/register/done'
     | '/register/'
     | '/_app/_student/home'
+    | '/_app/_student/invitations'
     | '/_app/_student/profile'
     | '/_app/_student/test-a-title'
+    | '/_app/admin/approvals'
     | '/_app/admin/profile'
     | '/_app/admin/programs'
     | '/_app/admin/supervisors'
+    | '/_app/co-supervised/$id'
     | '/_app/kmu/rules'
     | '/_app/supervisor/review'
     | '/_app/supervisor/students'
@@ -434,13 +514,16 @@ export interface FileRouteTypes {
     | '/institutes/request/$ref'
     | '/institutes/request/sent'
     | '/_app/admin/'
+    | '/_app/co-supervised/'
     | '/_app/kmu/'
     | '/_app/supervisor/'
     | '/institutes/request/'
     | '/_app/_student/research/$id'
     | '/_app/_student/research/new'
     | '/_app/kmu/institutes/$id'
+    | '/_app/supervisor/research/$id'
     | '/_app/kmu/institutes/'
+    | '/_app/_student/research/$id_/team'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -520,6 +603,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/co-supervised': {
+      id: '/_app/co-supervised'
+      path: '/co-supervised'
+      fullPath: '/co-supervised'
+      preLoaderRoute: typeof AppCoSupervisedRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/kmu': {
       id: '/_app/kmu'
       path: '/kmu'
@@ -583,6 +673,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStudentHomeRouteImport
       parentRoute: typeof AppStudentRoute
     }
+    '/_app/_student/invitations': {
+      id: '/_app/_student/invitations'
+      path: '/invitations'
+      fullPath: '/invitations'
+      preLoaderRoute: typeof AppStudentInvitationsRouteImport
+      parentRoute: typeof AppStudentRoute
+    }
     '/_app/_student/profile': {
       id: '/_app/_student/profile'
       path: '/profile'
@@ -602,6 +699,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AppAdminIndexRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/approvals': {
+      id: '/_app/admin/approvals'
+      path: '/approvals'
+      fullPath: '/admin/approvals'
+      preLoaderRoute: typeof AppAdminApprovalsRouteImport
       parentRoute: typeof AppAdminRoute
     }
     '/_app/admin/profile': {
@@ -624,6 +728,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/supervisors'
       preLoaderRoute: typeof AppAdminSupervisorsRouteImport
       parentRoute: typeof AppAdminRoute
+    }
+    '/_app/co-supervised/': {
+      id: '/_app/co-supervised/'
+      path: '/'
+      fullPath: '/co-supervised/'
+      preLoaderRoute: typeof AppCoSupervisedIndexRouteImport
+      parentRoute: typeof AppCoSupervisedRoute
+    }
+    '/_app/co-supervised/$id': {
+      id: '/_app/co-supervised/$id'
+      path: '/$id'
+      fullPath: '/co-supervised/$id'
+      preLoaderRoute: typeof AppCoSupervisedIdRouteImport
+      parentRoute: typeof AppCoSupervisedRoute
     }
     '/_app/kmu/': {
       id: '/_app/kmu/'
@@ -716,23 +834,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppKmuInstitutesIdRouteImport
       parentRoute: typeof AppKmuRoute
     }
+    '/_app/supervisor/research/$id': {
+      id: '/_app/supervisor/research/$id'
+      path: '/research/$id'
+      fullPath: '/supervisor/research/$id'
+      preLoaderRoute: typeof AppSupervisorResearchIdRouteImport
+      parentRoute: typeof AppSupervisorRoute
+    }
+    '/_app/_student/research/$id_/team': {
+      id: '/_app/_student/research/$id_/team'
+      path: '/research/$id/team'
+      fullPath: '/research/$id/team'
+      preLoaderRoute: typeof AppStudentResearchIdTeamRouteImport
+      parentRoute: typeof AppStudentRoute
+    }
   }
 }
 
 interface AppStudentRouteChildren {
   AppStudentHomeRoute: typeof AppStudentHomeRoute
+  AppStudentInvitationsRoute: typeof AppStudentInvitationsRoute
   AppStudentProfileRoute: typeof AppStudentProfileRoute
   AppStudentTestATitleRoute: typeof AppStudentTestATitleRoute
   AppStudentResearchIdRoute: typeof AppStudentResearchIdRoute
   AppStudentResearchNewRoute: typeof AppStudentResearchNewRoute
+  AppStudentResearchIdTeamRoute: typeof AppStudentResearchIdTeamRoute
 }
 
 const AppStudentRouteChildren: AppStudentRouteChildren = {
   AppStudentHomeRoute: AppStudentHomeRoute,
+  AppStudentInvitationsRoute: AppStudentInvitationsRoute,
   AppStudentProfileRoute: AppStudentProfileRoute,
   AppStudentTestATitleRoute: AppStudentTestATitleRoute,
   AppStudentResearchIdRoute: AppStudentResearchIdRoute,
   AppStudentResearchNewRoute: AppStudentResearchNewRoute,
+  AppStudentResearchIdTeamRoute: AppStudentResearchIdTeamRoute,
 }
 
 const AppStudentRouteWithChildren = AppStudentRoute._addFileChildren(
@@ -740,6 +876,7 @@ const AppStudentRouteWithChildren = AppStudentRoute._addFileChildren(
 )
 
 interface AppAdminRouteChildren {
+  AppAdminApprovalsRoute: typeof AppAdminApprovalsRoute
   AppAdminProfileRoute: typeof AppAdminProfileRoute
   AppAdminProgramsRoute: typeof AppAdminProgramsRoute
   AppAdminSupervisorsRoute: typeof AppAdminSupervisorsRoute
@@ -747,6 +884,7 @@ interface AppAdminRouteChildren {
 }
 
 const AppAdminRouteChildren: AppAdminRouteChildren = {
+  AppAdminApprovalsRoute: AppAdminApprovalsRoute,
   AppAdminProfileRoute: AppAdminProfileRoute,
   AppAdminProgramsRoute: AppAdminProgramsRoute,
   AppAdminSupervisorsRoute: AppAdminSupervisorsRoute,
@@ -755,6 +893,20 @@ const AppAdminRouteChildren: AppAdminRouteChildren = {
 
 const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
   AppAdminRouteChildren,
+)
+
+interface AppCoSupervisedRouteChildren {
+  AppCoSupervisedIdRoute: typeof AppCoSupervisedIdRoute
+  AppCoSupervisedIndexRoute: typeof AppCoSupervisedIndexRoute
+}
+
+const AppCoSupervisedRouteChildren: AppCoSupervisedRouteChildren = {
+  AppCoSupervisedIdRoute: AppCoSupervisedIdRoute,
+  AppCoSupervisedIndexRoute: AppCoSupervisedIndexRoute,
+}
+
+const AppCoSupervisedRouteWithChildren = AppCoSupervisedRoute._addFileChildren(
+  AppCoSupervisedRouteChildren,
 )
 
 interface AppKmuRouteChildren {
@@ -778,12 +930,14 @@ interface AppSupervisorRouteChildren {
   AppSupervisorReviewRoute: typeof AppSupervisorReviewRoute
   AppSupervisorStudentsRoute: typeof AppSupervisorStudentsRoute
   AppSupervisorIndexRoute: typeof AppSupervisorIndexRoute
+  AppSupervisorResearchIdRoute: typeof AppSupervisorResearchIdRoute
 }
 
 const AppSupervisorRouteChildren: AppSupervisorRouteChildren = {
   AppSupervisorReviewRoute: AppSupervisorReviewRoute,
   AppSupervisorStudentsRoute: AppSupervisorStudentsRoute,
   AppSupervisorIndexRoute: AppSupervisorIndexRoute,
+  AppSupervisorResearchIdRoute: AppSupervisorResearchIdRoute,
 }
 
 const AppSupervisorRouteWithChildren = AppSupervisorRoute._addFileChildren(
@@ -793,6 +947,7 @@ const AppSupervisorRouteWithChildren = AppSupervisorRoute._addFileChildren(
 interface AppRouteChildren {
   AppStudentRoute: typeof AppStudentRouteWithChildren
   AppAdminRoute: typeof AppAdminRouteWithChildren
+  AppCoSupervisedRoute: typeof AppCoSupervisedRouteWithChildren
   AppKmuRoute: typeof AppKmuRouteWithChildren
   AppSupervisorRoute: typeof AppSupervisorRouteWithChildren
 }
@@ -800,6 +955,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppStudentRoute: AppStudentRouteWithChildren,
   AppAdminRoute: AppAdminRouteWithChildren,
+  AppCoSupervisedRoute: AppCoSupervisedRouteWithChildren,
   AppKmuRoute: AppKmuRouteWithChildren,
   AppSupervisorRoute: AppSupervisorRouteWithChildren,
 }

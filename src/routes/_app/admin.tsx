@@ -20,6 +20,11 @@ const NAV: Array<{ label?: string; items: Array<NavItem> }> = [
         icon: "users",
         link: { to: "/admin/supervisors" },
       },
+      {
+        label: "Approvals",
+        icon: "shield",
+        link: { to: "/admin/approvals" },
+      },
     ],
   },
   {

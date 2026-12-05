@@ -1,14 +1,24 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { Button, Notice, Panel, StatusBadge } from "@/components/rh"
+import {
+  AvatarStack,
+  Button,
+  Notice,
+  Panel,
+  Person,
+  StatusBadge,
+} from "@/components/rh"
+import { TextDialog } from "@/components/app/text-dialog"
 import { formatListDate } from "@/domain/dates"
 import { isAppError } from "@/lib/app-error"
 import { CaseSummary } from "./case-summary"
 import { ConfirmStudentDialog } from "./confirm-student-dialog"
-import { TextDialog } from "./text-dialog"
 import { useAcceptRequest, useDeclineRequest } from "./supervision.mutations"
 import { requestDetailQuery } from "./supervision.queries"
 import type { BandRules } from "@/components/rh"
+import type { RequestDetail } from "./supervision.queries"
+
+type Member = RequestDetail["members"][number]
 
 /** The whole case on the right, the decision at the bottom. */
 export function RequestPanel({
@@ -21,10 +31,13 @@ export function RequestPanel({
   const { data: d } = useSuspenseQuery(requestDetailQuery(requestId))
   const accept = useAcceptRequest()
   const decline = useDeclineRequest()
-  const [dialog, setDialog] = useState<"confirm" | "decline" | null>(null)
+  const [confirming, setConfirming] = useState<Member | null>(null)
+  const [declining, setDeclining] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const pending = d.request.status === "pending"
-  const allConfirmed = d.toConfirm.every((c) => c.confirmedAt)
+  const group = d.members.length > 1
+  const confirmed = d.members.filter((m) => m.confirmedAt).length
+  const allConfirmed = confirmed === d.members.length
   const first = d.student.name.split(" ")[0]
 
   async function onAccept() {
@@ -44,46 +57,59 @@ export function RequestPanel({
         <CaseSummary
           file={d}
           rules={rules}
-          sub={`Requested ${formatListDate(d.request.createdAt)}`}
+          sub={`${group ? `Lead of a group of ${d.members.length} · ` : ""}Requested ${formatListDate(d.request.createdAt)}`}
           badge={
             pending || allConfirmed ? (
               <StatusBadge status={allConfirmed ? "verified" : "pending"}>
-                {allConfirmed ? "Confirmed by you" : "Not confirmed yet"}
+                {allConfirmed
+                  ? "Confirmed by you"
+                  : group
+                    ? `${confirmed} of ${d.members.length} confirmed`
+                    : "Not confirmed yet"}
               </StatusBadge>
             ) : undefined
           }
         />
+        {group ? <GroupSummary detail={d} /> : null}
         {pending ? (
-          <div className="sv-confirm">
-            {d.toConfirm.map((c) =>
-              c.confirmedAt ? (
-                <p key={c.studentId} className="sv-confirm__done">
-                  {c.name}: confirmed by you on {formatListDate(c.confirmedAt)}
-                </p>
-              ) : (
-                <Notice
-                  key={c.studentId}
-                  tone="review"
-                  title={`Is ${c.name} your student?`}
-                  action={
+          group ? (
+            <ul className="members" aria-label="Students to confirm">
+              {d.members.map((m) => (
+                <li key={m.id}>
+                  <Person
+                    name={m.name}
+                    sub={[
+                      m.lead ? "Lead" : null,
+                      m.programCode ?? m.program,
+                      m.batch,
+                      m.enrollmentNo,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  />
+                  {m.confirmedAt ? (
+                    <StatusBadge status="verified">
+                      Confirmed by you
+                    </StatusBadge>
+                  ) : (
                     <Button
                       size="sm"
                       icon="shield"
-                      onClick={() => setDialog("confirm")}
+                      onClick={() => setConfirming(m)}
                     >
-                      Confirm student
+                      Confirm
                     </Button>
-                  }
-                >
-                  Check their details and student card before you accept.
-                </Notice>
-              )
-            )}
-          </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <SingleConfirm member={d.members[0]!} onConfirm={setConfirming} />
+          )
         ) : (
           <Notice tone={d.request.status === "accepted" ? "success" : "info"}>
             {d.request.status === "accepted"
-              ? `You accepted ${first}. Review the title under Titles to review.`
+              ? `You accepted ${group ? "this group" : first}. Review the title under Titles to review.`
               : d.request.status === "declined"
                 ? `You declined this request: ${d.request.declineReason ?? ""}`
                 : "The student withdrew this request."}
@@ -94,12 +120,16 @@ export function RequestPanel({
       {pending ? (
         <div className="sv-foot">
           <p>
-            {allConfirmed
-              ? `Accepting adds ${first} to My students. You review the title next.`
-              : "Confirm the student first, then accept."}
+            {!allConfirmed
+              ? group
+                ? `Confirm every student first: ${confirmed} of ${d.members.length} confirmed.`
+                : "Confirm the student first, then accept."
+              : group
+                ? `Uses 1 place. All ${d.members.length} students are notified.`
+                : `Accepting adds ${first} to My students. You review the title next.`}
           </p>
           <div>
-            <Button onClick={() => setDialog("decline")}>Decline</Button>
+            <Button onClick={() => setDeclining(true)}>Decline</Button>
             <Button
               variant="primary"
               icon="check"
@@ -107,20 +137,22 @@ export function RequestPanel({
               loading={accept.isPending}
               onClick={onAccept}
             >
-              Accept student
+              {group ? "Accept group" : "Accept student"}
             </Button>
           </div>
         </div>
       ) : null}
-      <ConfirmStudentDialog
-        open={dialog === "confirm"}
-        onOpenChange={(o) => setDialog(o ? "confirm" : null)}
-        requestId={requestId}
-        student={d.student}
-      />
+      {confirming ? (
+        <ConfirmStudentDialog
+          open
+          onOpenChange={(o) => (o ? null : setConfirming(null))}
+          requestId={requestId}
+          student={confirming}
+        />
+      ) : null}
       <TextDialog
-        open={dialog === "decline"}
-        onOpenChange={(o) => setDialog(o ? "decline" : null)}
+        open={declining}
+        onOpenChange={setDeclining}
         title={`Decline ${d.student.name}'s request`}
         intro="The research goes back to the student as a draft and they can choose another supervisor. They see your reason."
         label="Reason"
@@ -131,5 +163,77 @@ export function RequestPanel({
         onSubmit={(reason) => decline.mutateAsync({ requestId, reason })}
       />
     </Panel>
+  )
+}
+
+function SingleConfirm({
+  member: m,
+  onConfirm,
+}: {
+  member: Member
+  onConfirm: (m: Member) => void
+}) {
+  return (
+    <div className="sv-confirm">
+      {m.confirmedAt ? (
+        <p className="sv-confirm__done">
+          {m.name}: confirmed by you on {formatListDate(m.confirmedAt)}
+        </p>
+      ) : (
+        <Notice
+          tone="review"
+          title={`Is ${m.name} your student?`}
+          action={
+            <Button size="sm" icon="shield" onClick={() => onConfirm(m)}>
+              Confirm student
+            </Button>
+          }
+        >
+          Check their details and student card before you accept.
+        </Notice>
+      )}
+    </div>
+  )
+}
+
+/** Size, programs and batches at a glance, with a note when the group mixes them. */
+function GroupSummary({ detail: d }: { detail: RequestDetail }) {
+  const count = (values: Array<string | null>) => {
+    const by = new Map<string, number>()
+    for (const v of values) if (v) by.set(v, (by.get(v) ?? 0) + 1)
+    return [...by]
+  }
+  const programs = count(d.members.map((m) => m.programCode ?? m.program))
+  const batches = count(d.members.map((m) => m.batch))
+  return (
+    <>
+      <div className="mix">
+        <div>
+          <b>{d.members.length}</b>
+          <span>students, all joined</span>
+        </div>
+        <div>
+          <b>
+            {programs.length} {programs.length === 1 ? "program" : "programs"}
+          </b>
+          <span>{programs.map(([p, n]) => `${p} ${n}`).join(" · ")}</span>
+        </div>
+        <div>
+          <b>
+            {batches.length} {batches.length === 1 ? "batch" : "batches"}
+          </b>
+          <span>{batches.map(([b]) => b).join(" · ")}</span>
+        </div>
+      </div>
+      {d.group.mixNote ? (
+        <Notice tone="info" title="This group mixes programs or batches">
+          {d.group.mixNote}
+        </Notice>
+      ) : null}
+      <div className="team-line">
+        <AvatarStack names={d.group.memberNames} max={5} />
+        <span className="muted-s">{d.group.names}</span>
+      </div>
+    </>
   )
 }

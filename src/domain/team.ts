@@ -6,7 +6,9 @@ const id = z.string().min(1).max(64)
 export const inviteNumbersInput = z.object({
   researchId: id,
   numbers: z
-    .array(z.string().trim().max(40, "Each number is at most 40 characters."))
+    .array(
+      z.string().trim().max(40, "Put each enrollment number on its own line.")
+    )
     .min(1, "Paste at least one enrollment number.")
     .max(60, "Paste at most 60 numbers at a time."),
 })
@@ -18,7 +20,13 @@ export const memberInput = z.object({ memberId: id })
 export const crossInstituteInput = z.object({
   memberId: id,
   decision: z.enum(["approve", "refuse"]),
-  note: z.string().trim().max(500, "Use at most 500 characters.").optional(),
+  // An empty note is no note.
+  note: z
+    .string()
+    .trim()
+    .max(500, "Use at most 500 characters.")
+    .optional()
+    .transform((v) => v || undefined),
 })
 
 export type CandidateStudent = {
@@ -103,6 +111,13 @@ export function checkInvites(input: {
         )
   })
 }
+
+/** Enrollment numbers pasted one per line, comma or tab separated (an Excel column works). */
+export const splitNumbers = (text: string): Array<string> =>
+  text
+    .split(/[\n\r,;\t]+/)
+    .map((n) => n.trim())
+    .filter(Boolean)
 
 /** "A", "A and B", "A, B and C"; past three names, "A and 17 others". */
 export function listNames(names: Array<string>): string {
