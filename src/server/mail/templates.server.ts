@@ -140,3 +140,150 @@ export function instituteLive(v: { code: string; name: string }): Mail {
     ],
   })
 }
+
+export function newSupervisionRequest(v: {
+  supervisorName: string
+  studentName: string
+  title: string
+  band: string
+  score: number
+  link: string
+}): Mail {
+  return mail({
+    subject: `New supervision request from ${v.studentName}`,
+    paragraphs: [
+      `Assalam-o-Alaikum ${v.supervisorName},`,
+      `${v.studentName} has asked you to supervise this research:`,
+      v.title,
+      `Duplication check: ${v.band} (${v.score}%).`,
+      "Confirm the student is yours, then accept or decline the request.",
+    ],
+    button: { label: "Open the request", link: v.link },
+  })
+}
+
+export function revisedTitleSent(v: {
+  supervisorName: string
+  studentName: string
+  title: string
+  link: string
+}): Mail {
+  return mail({
+    subject: `${v.studentName} sent a revised title`,
+    paragraphs: [
+      `Assalam-o-Alaikum ${v.supervisorName},`,
+      `${v.studentName} has revised the title as you asked:`,
+      v.title,
+    ],
+    button: { label: "Review the title", link: v.link },
+  })
+}
+
+export function requestAcceptedMail(v: {
+  studentName: string
+  supervisorName: string
+  title: string
+  link: string
+}): Mail {
+  return mail({
+    subject: `${v.supervisorName} accepted your request`,
+    paragraphs: [
+      `Assalam-o-Alaikum ${v.studentName},`,
+      `${v.supervisorName} has accepted your request to supervise "${v.title}". The next step is title approval.`,
+    ],
+    button: { label: "Open your research", link: v.link },
+  })
+}
+
+export function requestDeclinedMail(v: {
+  studentName: string
+  supervisorName: string
+  title: string
+  reason: string
+  link: string
+}): Mail {
+  return mail({
+    subject: `${v.supervisorName} declined your request`,
+    paragraphs: [
+      `Assalam-o-Alaikum ${v.studentName},`,
+      `${v.supervisorName} has declined your request for "${v.title}". The reason given:`,
+      v.reason,
+      "Your research is back in draft. You can choose another supervisor.",
+    ],
+    button: { label: "Open your research", link: v.link },
+  })
+}
+
+export function titleApprovedMail(v: {
+  studentName: string
+  researchCode: string
+  title: string
+  link: string
+}): Mail {
+  return mail({
+    subject: `Your title is approved: ${v.researchCode}`,
+    paragraphs: [
+      `Assalam-o-Alaikum ${v.studentName},`,
+      `Your title "${v.title}" is approved. Your Research ID is ${v.researchCode}. It is permanent: use it on your synopsis and thesis.`,
+    ],
+    button: { label: "Open your research", link: v.link },
+  })
+}
+
+export function revisionAskedMail(v: {
+  studentName: string
+  supervisorName: string
+  title: string
+  note: string
+  link: string
+}): Mail {
+  return mail({
+    subject: `${v.supervisorName} asks for a revision`,
+    paragraphs: [
+      `Assalam-o-Alaikum ${v.studentName},`,
+      `${v.supervisorName} has asked you to revise "${v.title}":`,
+      v.note,
+      "Edit the title, run the check again and send it back.",
+    ],
+    button: { label: "Revise your research", link: v.link },
+  })
+}
+
+export function titleRejectedMail(v: {
+  studentName: string
+  supervisorName: string
+  title: string
+  note: string
+  link: string
+}): Mail {
+  return mail({
+    subject: `Your title was not approved`,
+    paragraphs: [
+      `Assalam-o-Alaikum ${v.studentName},`,
+      `${v.supervisorName} did not approve "${v.title}". The reason given:`,
+      v.note,
+      "You can start a new research from your home page.",
+    ],
+    button: { label: "Go to Research Hub", link: v.link },
+  })
+}
+
+export function requestReminder(v: {
+  instituteCode: string
+  days: number
+  requests: Array<{ studentName: string; supervisorName: string; days: number }>
+  link: string
+}): Mail {
+  const n = v.requests.length
+  return mail({
+    subject: `${n} supervision request${n === 1 ? "" : "s"} waiting more than ${v.days} days at ${v.instituteCode}`,
+    paragraphs: [
+      `These requests at ${v.instituteCode} have had no answer for more than ${v.days} days:`,
+      ...v.requests.map(
+        (r) => `${r.studentName} to ${r.supervisorName}: ${r.days} days`
+      ),
+      "A word with the supervisor usually helps.",
+    ],
+    button: { label: "Open the institute overview", link: v.link },
+  })
+}

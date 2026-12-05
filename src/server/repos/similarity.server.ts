@@ -1,5 +1,6 @@
-import { sql } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import { COMPARED_STAGES } from "@/domain/research"
+import { similarityChecks } from "../db/schema.server"
 import type { Executor } from "../db/client.server"
 import type { Candidate } from "@/domain/scoring"
 
@@ -88,4 +89,12 @@ export async function findCandidates(
     wording: Number(r.wording),
     cosine: r.cosine === null ? null : Number(r.cosine),
   }))
+}
+
+export async function getCheck(ex: Executor, id: string) {
+  const [c] = await ex
+    .select()
+    .from(similarityChecks)
+    .where(eq(similarityChecks.id, id))
+  return c
 }

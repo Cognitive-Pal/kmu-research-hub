@@ -2,7 +2,8 @@ import { hasRole, requireRole } from "@/domain/authz"
 import { homePathFor } from "@/domain/home"
 import { newPasswordIssue } from "@/domain/passwords"
 import { supervisorProfileInput } from "@/domain/staff"
-import { AppError, isAppError, toAppError } from "@/lib/app-error"
+import { AppError, isAppError } from "@/lib/app-error"
+import { parseInput } from "@/lib/validate"
 import { hashToken } from "../crypto/tokens.server"
 import { appEnv } from "../env.server"
 import { writeAudit } from "../repos/audit.server"
@@ -148,15 +149,14 @@ export async function saveSupervisorProfile(
   input: SupervisorProfileInput
 ): Promise<void> {
   requireRole(viewer, "supervisor")
-  const r = supervisorProfileInput.safeParse(input)
-  if (!r.success) throw toAppError(r.error)
+  const data = parseInput(supervisorProfileInput, input)
   const s = await getSupervisor(deps.db, viewer.userId)
   if (!s) throw new AppError("NOT_FOUND", "Supervisor profile not found.")
   await updateSupervisor(deps.db, viewer.userId, {
-    designation: r.data.designation,
-    expertise: r.data.expertise,
-    placesPerSession: r.data.placesPerSession,
-    bio: r.data.bio ?? null,
+    designation: data.designation,
+    expertise: data.expertise,
+    placesPerSession: data.placesPerSession,
+    bio: data.bio ?? null,
     profileCompletedAt: s.profileCompletedAt ?? new Date(),
   })
 }

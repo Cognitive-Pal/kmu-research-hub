@@ -1,3 +1,4 @@
+import { toAppError } from "./app-error"
 import type { z } from "zod"
 
 /**
@@ -8,3 +9,13 @@ import type { z } from "zod"
 export const validate = <TSchema extends z.ZodType>(schema: TSchema) => ({
   parse: (data: z.input<TSchema>): z.output<TSchema> => schema.parse(data),
 })
+
+/** For services that validate inside: a failed parse becomes VALIDATION with field issues. */
+export function parseInput<TSchema extends z.ZodType>(
+  schema: TSchema,
+  data: unknown
+): z.output<TSchema> {
+  const r = schema.safeParse(data)
+  if (!r.success) throw toAppError(r.error)
+  return r.data
+}
