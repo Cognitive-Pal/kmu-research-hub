@@ -14,7 +14,7 @@ const schema = z.object({
   AWS_ENDPOINT_URL_S3: z.url(),
   AWS_REGION: z.string().min(1),
   S3_BUCKET: z.string().min(1),
-  RESEND_API_KEY: z.string().min(1),
+  RESEND_API_KEY: z.string().min(1).optional(),
   MAIL_FROM: z.string().min(3),
   TOKEN_PEPPER: z.string().min(40),
 })

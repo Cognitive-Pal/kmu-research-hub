@@ -170,7 +170,7 @@ All of these live in `university_rules` and are changed only by the KMU admin. E
 | Bot protection  | Cloudflare Turnstile on the public institute request form and student registration; Workers Rate Limiting on sign-in-adjacent server functions                                                           |
 | Local dev       | Podman Postgres (`pgvector/pgvector:pg18`) for the app and tests; a Neon `dev` branch for auth and object storage                                                                                        |
 
-Neon is not an email service: Managed Auth sends its own password reset emails, and everything else goes through Resend. This is the one service outside Neon and Cloudflare.
+Neon is not an email service: Managed Auth sends its own password reset emails, and everything else goes through Resend. This is the one service outside Neon and Cloudflare. Until a `RESEND_API_KEY` is set, app mail is paused: messages are dropped and only the recipient and subject are logged (never the body, which can hold tokens).
 
 ### 7.1 Code layout
 

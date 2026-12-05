@@ -4,6 +4,7 @@ import { neonAuth } from "@/server/auth/neon-auth.server"
 import { createDb } from "@/server/db/client.server"
 import { runHourlyTasks } from "@/server/jobs/hourly.server"
 import { drainPendingJobs, runJob } from "@/server/jobs/jobs.server"
+import { pausedMailer } from "@/server/mail/paused-mailer.server"
 import { resendMailer } from "@/server/mail/resend.server"
 import { markSent } from "@/server/repos/jobs.server"
 import { workerScope } from "@/server/scope.server"
@@ -22,7 +23,8 @@ type Secrets = {
   AWS_ACCESS_KEY_ID: string
   AWS_SECRET_ACCESS_KEY: string
   AWS_ENDPOINT_URL_S3: string
-  RESEND_API_KEY: string
+  /** Leave unset to pause mail: messages are dropped and only logged. */
+  RESEND_API_KEY?: string
   TURNSTILE_SECRET: string
 }
 type AppEnv = Env & Secrets
@@ -43,7 +45,9 @@ function buildPorts(env: AppEnv): Ports {
       secretAccessKey: env.AWS_SECRET_ACCESS_KEY,
       bucket: env.S3_BUCKET,
     }),
-    mailer: resendMailer({ apiKey: env.RESEND_API_KEY, from: env.MAIL_FROM }),
+    mailer: env.RESEND_API_KEY
+      ? resendMailer({ apiKey: env.RESEND_API_KEY, from: env.MAIL_FROM })
+      : pausedMailer(),
     embedder: workersAiEmbedder(env.AI),
     jobs: {
       send: async (ids) => {
