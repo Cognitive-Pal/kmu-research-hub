@@ -66,6 +66,9 @@ export function fakeAuth() {
       async createUser({ name, email, password }) {
         return { userId: create(name, email, password) }
       },
+      async findUserId(email) {
+        return byEmail(email)?.id ?? null
+      },
       async setUserPassword(userId, password) {
         userById(userId).password = password
       },

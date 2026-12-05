@@ -266,7 +266,8 @@ body {
 .rh-journey__label { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ink); }
 .rh-journey__step[data-state="current"] .rh-journey__label { font-weight: 600; }
 .rh-journey__step[data-state="upcoming"] .rh-journey__label { color: var(--ink-muted); font-weight: 400; }
-.rh-journey__step[data-state="later"] .rh-journey__label { color: var(--ink-disabled); font-weight: 400; }
+/* Muted, not disabled: later steps are real information and need 4.5:1 contrast. The dashed dot marks them as later. */
+.rh-journey__step[data-state="later"] .rh-journey__label { color: var(--ink-muted); font-weight: 400; }
 .rh-journey__meta { font-size: 12.5px; line-height: 18px; color: var(--ink-muted); }
 .rh-journey--row { flex-direction: row; }
 .rh-journey--row .rh-journey__step { flex: 1 1 0; grid-template-columns: 1fr; grid-template-rows: 22px auto; padding: 0 12px 0 0; gap: 10px; }

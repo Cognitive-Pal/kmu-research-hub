@@ -10,3 +10,9 @@ dist
 
 # Real thesis titles for meaning-layer calibration
 docs/calibration/pairs.csv
+
+# Playwright
+e2e/.auth
+test-results
+playwright-report
+lh-*.json

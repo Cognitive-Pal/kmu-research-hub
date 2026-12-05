@@ -4,6 +4,7 @@ import {
   Scripts,
   createRootRouteWithContext,
 } from "@tanstack/react-router"
+import { useEffect } from "react"
 import bodyFont from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url"
 import appCss from "@/styles/app.css?url"
 import type { QueryClient } from "@tanstack/react-query"
@@ -39,6 +40,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         </body>
       </html>
     ),
-    component: Outlet,
+    component: Root,
   }
 )
+
+/** Marks the page once React has hydrated, so browser tests know forms are live. */
+function Root() {
+  useEffect(() => {
+    document.documentElement.dataset.hydrated = "true"
+  }, [])
+  return <Outlet />
+}

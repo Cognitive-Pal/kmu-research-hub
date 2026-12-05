@@ -80,6 +80,11 @@
   font-size: 13.5px;
   color: var(--ink-muted);
 }
+/* Links inside a sentence need more than colour to stand out (WCAG 1.4.1). */
+.auth-small a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .auth-or {
   display: flex;
   align-items: center;

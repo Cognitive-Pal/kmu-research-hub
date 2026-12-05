@@ -27,6 +27,14 @@ type AdminApi = {
     password: string
     role: "user"
   }) => Promise<ApiResult<{ user: { id: string } }>>
+  listUsers: (input: {
+    query: {
+      searchField: "email"
+      searchOperator: "contains"
+      searchValue: string
+      limit: number
+    }
+  }) => Promise<ApiResult<{ users: Array<{ id: string; email: string }> }>>
   setUserPassword: (input: {
     userId: string
     newPassword: string
@@ -183,6 +191,20 @@ export function neonAuth(cfg: NeonAuthConfig): AuthPort {
           admin.createUser({ name, email, password, role: "user" })
         )
         return { userId: d.user.id }
+      },
+      async findUserId(email) {
+        const d = await asService((admin) =>
+          admin.listUsers({
+            query: {
+              searchField: "email",
+              searchOperator: "contains",
+              searchValue: email,
+              limit: 10,
+            },
+          })
+        )
+        const wanted = email.toLowerCase()
+        return d.users.find((u) => u.email.toLowerCase() === wanted)?.id ?? null
       },
       async setUserPassword(userId, newPassword) {
         await asService((admin) =>

@@ -22,6 +22,8 @@ export interface AuthPort {
       email: string
       password: string
     }) => Promise<{ userId: string }>
+    /** The auth user id for this email, or null. */
+    findUserId: (email: string) => Promise<string | null>
     setUserPassword: (userId: string, newPassword: string) => Promise<void>
     banUser: (userId: string, reason: string) => Promise<void>
     unbanUser: (userId: string) => Promise<void>
