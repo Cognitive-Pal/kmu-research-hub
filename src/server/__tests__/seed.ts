@@ -116,6 +116,14 @@ export async function seedSupervisor(
   })
 }
 
+export async function seedInstituteAdmin(
+  db: Executor,
+  userId: string,
+  { instituteId = "ins_ipmr" }: { instituteId?: string } = {}
+) {
+  await seedProfile(db, userId, "institute_admin", instituteId)
+}
+
 export const viewerFor = (userId: string, ms: Array<Membership>): Viewer => ({
   userId,
   name: userId,

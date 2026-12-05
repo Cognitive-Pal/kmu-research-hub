@@ -2,6 +2,7 @@ import handler from "@tanstack/react-start/server-entry"
 import { workersAiEmbedder } from "@/server/ai/workers-ai.server"
 import { neonAuth } from "@/server/auth/neon-auth.server"
 import { createDb } from "@/server/db/client.server"
+import { runHourlyTasks } from "@/server/jobs/hourly.server"
 import { drainPendingJobs, runJob } from "@/server/jobs/jobs.server"
 import { resendMailer } from "@/server/mail/resend.server"
 import { markSent } from "@/server/repos/jobs.server"
@@ -106,9 +107,11 @@ export default {
   },
 
   async scheduled(_controller, env, ctx) {
-    // Jobs whose queue message was lost: anything pending for more than 2 minutes.
-    await inScope(env as AppEnv, ctx, ({ db, ports }) =>
-      drainPendingJobs(db, ports, { olderThanMs: 120_000, limit: 50 })
-    )
+    await inScope(env as AppEnv, ctx, async ({ db, ports }) => {
+      // The cron runs every 5 minutes, so this is the first run of each hour.
+      if (new Date().getUTCMinutes() < 5) await runHourlyTasks(db, ports)
+      // Jobs whose queue message was lost: anything pending for more than 2 minutes.
+      await drainPendingJobs(db, ports, { olderThanMs: 120_000, limit: 50 })
+    })
   },
 } satisfies ExportedHandler<Env, string>

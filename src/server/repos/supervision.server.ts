@@ -1,6 +1,8 @@
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNull, lt, or } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
 import { newId } from "@/domain/ids"
 import {
+  institutes,
   profiles,
   programs,
   research,
@@ -157,4 +159,76 @@ export function inboxRows(
         : desc(supervisionRequests.decidedAt)
     )
     .limit(pending ? 200 : 50)
+}
+
+/**
+ * Pending requests older than `createdBefore` and not reminded since `remindedBefore`, locked so
+ * two overlapping runs never remind twice. With student, supervisor and institute for the email.
+ */
+export function lockStaleRequests(
+  ex: Executor,
+  createdBefore: Date,
+  remindedBefore: Date
+) {
+  const supervisor = alias(profiles, "supervisor")
+  return ex
+    .select({
+      id: supervisionRequests.id,
+      createdAt: supervisionRequests.createdAt,
+      instituteId: research.instituteId,
+      instituteCode: institutes.code,
+      studentName: profiles.fullName,
+      supervisorName: supervisor.fullName,
+    })
+    .from(supervisionRequests)
+    .innerJoin(research, eq(research.id, supervisionRequests.researchId))
+    .innerJoin(institutes, eq(institutes.id, research.instituteId))
+    .innerJoin(profiles, eq(profiles.id, research.leadStudentId))
+    .innerJoin(supervisor, eq(supervisor.id, supervisionRequests.supervisorId))
+    .where(
+      and(
+        eq(supervisionRequests.status, "pending"),
+        lt(supervisionRequests.createdAt, createdBefore),
+        or(
+          isNull(supervisionRequests.remindedAt),
+          lt(supervisionRequests.remindedAt, remindedBefore)
+        )
+      )
+    )
+    .orderBy(asc(supervisionRequests.createdAt))
+    .for("update", { of: supervisionRequests, skipLocked: true })
+}
+
+export async function markReminded(
+  ex: Executor,
+  ids: Array<string>,
+  at: Date
+): Promise<void> {
+  if (!ids.length) return
+  await ex
+    .update(supervisionRequests)
+    .set({ remindedAt: at })
+    .where(inArray(supervisionRequests.id, ids))
+}
+
+/** Every pending request at an institute, oldest first, with the two names an admin needs. */
+export function pendingRequestsAt(ex: Executor, instituteId: string) {
+  const supervisor = alias(profiles, "supervisor")
+  return ex
+    .select({
+      createdAt: supervisionRequests.createdAt,
+      studentName: profiles.fullName,
+      supervisorName: supervisor.fullName,
+    })
+    .from(supervisionRequests)
+    .innerJoin(research, eq(research.id, supervisionRequests.researchId))
+    .innerJoin(profiles, eq(profiles.id, research.leadStudentId))
+    .innerJoin(supervisor, eq(supervisor.id, supervisionRequests.supervisorId))
+    .where(
+      and(
+        eq(research.instituteId, instituteId),
+        eq(supervisionRequests.status, "pending")
+      )
+    )
+    .orderBy(asc(supervisionRequests.createdAt))
 }

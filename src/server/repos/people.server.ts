@@ -249,3 +249,22 @@ export async function activeRoleEmails(
     .where(and(eq(memberships.role, role), eq(memberships.status, "active")))
   return rows.map((r) => r.email)
 }
+
+/** Emails of the active admins of one institute. */
+export async function instituteAdminEmails(
+  ex: Executor,
+  instituteId: string
+): Promise<Array<string>> {
+  const rows = await ex
+    .select({ email: profiles.email })
+    .from(memberships)
+    .innerJoin(profiles, eq(profiles.id, memberships.userId))
+    .where(
+      and(
+        eq(memberships.role, "institute_admin"),
+        eq(memberships.instituteId, instituteId),
+        eq(memberships.status, "active")
+      )
+    )
+  return rows.map((r) => r.email)
+}

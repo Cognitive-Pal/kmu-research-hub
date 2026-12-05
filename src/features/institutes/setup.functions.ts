@@ -54,3 +54,13 @@ export const goLiveFn = createServerFn({ method: "POST" })
     const { goLive } = await import("@/server/services/institutes-setup.server")
     await goLive(currentDeps(), context.viewer, data.instituteId)
   })
+
+export const instituteOverviewFn = createServerFn({ method: "GET" })
+  .middleware([authedMiddleware])
+  .validator(validate(institute))
+  .handler(async ({ data, context }) => {
+    const { currentDeps } = await import("@/server/deps.server")
+    const { instituteOverview } =
+      await import("@/server/services/overview.server")
+    return instituteOverview(currentDeps(), context.viewer, data.instituteId)
+  })

@@ -1,16 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { Button, Notice } from "@/components/rh"
+import { Notice } from "@/components/rh"
 import { formatListDate } from "@/domain/dates"
+import { InstituteOverview } from "@/features/institutes/institute-overview"
 import { SetupChecklist } from "@/features/institutes/setup-checklist"
 import { StageChip } from "@/features/institutes/stage-chip"
-import { setupQuery } from "@/features/institutes/setup.queries"
+import { overviewQuery, setupQuery } from "@/features/institutes/setup.queries"
 
 /** The setup checklist until the institute is live, then the institute overview. */
 export const Route = createFileRoute("/_app/admin/")({
-  loader: ({ context }) =>
-    context.queryClient.ensureQueryData(setupQuery(context.instituteId)),
-  head: () => ({ meta: [{ title: "Setup · Research Hub" }] }),
+  loader: async ({ context: { queryClient, instituteId } }) => {
+    const setup = await queryClient.ensureQueryData(setupQuery(instituteId))
+    if (setup.institute.stage === "live")
+      await queryClient.ensureQueryData(overviewQuery(instituteId))
+  },
+  head: () => ({ meta: [{ title: "Institute · Research Hub" }] }),
   component: AdminHome,
 })
 
@@ -45,29 +49,7 @@ function AdminHome() {
       {settingUp ? (
         <SetupChecklist setup={setup} />
       ) : inst.stage === "live" ? (
-        <>
-          <div className="kpis kpis--two">
-            <div className="kpi">
-              <b>{setup.counts.supervisors}</b>
-              <span>Supervisors</span>
-            </div>
-            <div className="kpi">
-              <b>{setup.counts.activePrograms}</b>
-              <span>Programs</span>
-            </div>
-          </div>
-          <Notice
-            tone="success"
-            title={`${inst.code} is live`}
-            action={
-              <Button size="sm" link={{ to: "/admin/supervisors" }}>
-                Supervisors
-              </Button>
-            }
-          >
-            Students can register for {inst.code} and choose its supervisors.
-          </Notice>
-        </>
+        <InstituteOverview setup={setup} />
       ) : (
         <Notice tone="review" title={`${inst.code} is suspended`}>
           KMU has suspended this institute. Students cannot send research until

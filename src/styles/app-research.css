@@ -583,3 +583,31 @@
     z-index: 5;
   }
 }
+
+/* Institute overview. */
+.ov-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ov-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.ov-list li:first-child {
+  border-top: 0;
+}
+.ov-list b {
+  color: var(--review);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ov-none {
+  font-size: 14px;
+  color: var(--ink-muted);
+}

@@ -1,5 +1,5 @@
 import { requireRole } from "@/domain/authz"
-import { formatListDate } from "@/domain/dates"
+import { daysBetween, formatListDate } from "@/domain/dates"
 import { accountState, facultyRow } from "@/domain/staff"
 import { normaliseMobile } from "@/domain/students"
 import { AppError, isAppError } from "@/lib/app-error"
@@ -472,9 +472,10 @@ export async function supervisorsList(
     lastSignInAt: r.lastSignInAt,
     slipMadeAt: r.slipMadeAt,
     invitationExpiresAt: r.invitationExpiresAt,
-    // Supervision requests arrive in plan 04.
-    waitingRequests: 0,
-    oldestWaitingDays: null as number | null,
+    waitingRequests: r.waitingRequests,
+    oldestWaitingDays: r.oldestWaitingAt
+      ? daysBetween(r.oldestWaitingAt, now)
+      : null,
   }))
 }
 

@@ -3,6 +3,7 @@ import {
   auditLog,
   invitations,
   profiles,
+  supervisionRequests,
   supervisors,
 } from "../db/schema.server"
 import type { Executor } from "../db/client.server"
@@ -91,6 +92,16 @@ export function listSupervisors(
             SLIP_ACTIONS.map((a) => sql`${a}`),
             sql`, `
           )})
+      )`.mapWith(toDate),
+      waitingRequests: sql<number>`(
+        select count(*)::int from ${supervisionRequests}
+        where ${supervisionRequests.supervisorId} = ${supervisors.userId}
+          and ${supervisionRequests.status} = 'pending'
+      )`,
+      oldestWaitingAt: sql<Date | null>`(
+        select min(${supervisionRequests.createdAt}) from ${supervisionRequests}
+        where ${supervisionRequests.supervisorId} = ${supervisors.userId}
+          and ${supervisionRequests.status} = 'pending'
       )`.mapWith(toDate),
     })
     .from(supervisors)

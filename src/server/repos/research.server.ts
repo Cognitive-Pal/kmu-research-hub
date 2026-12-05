@@ -270,3 +270,18 @@ export function supervisedRows(
     )
     .orderBy(desc(research.updatedAt))
 }
+
+/** Submitted research started this Karachi year at an institute, counted by stage. */
+export function researchByStage(ex: Executor, instituteId: string, now: Date) {
+  return ex
+    .select({ stage: research.stage, n: sql<number>`count(*)::int` })
+    .from(research)
+    .where(
+      and(
+        eq(research.instituteId, instituteId),
+        eq(research.source, "submitted"),
+        sql`extract(year from ${research.createdAt} at time zone 'Asia/Karachi') = ${karachiYear(now)}`
+      )
+    )
+    .groupBy(research.stage)
+}
