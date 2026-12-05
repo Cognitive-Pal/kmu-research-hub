@@ -99,6 +99,7 @@ beforeAll(async () => {
       year: 2014 + (i % 13),
       pdfFileId: i % 3 === 0 ? `fil_gait_${i}` : null,
       supervisorName: "Dr. Imran Ullah",
+      keywords: ["Gait"],
     })
   )
   await db.insert(research).values([
@@ -125,6 +126,7 @@ beforeAll(async () => {
       stage: "title_approved",
       title: "Balance training after stroke",
       titleNorm: "balance training after stroke",
+      keywords: ["stroke", "balance", "gait"],
       programId: "prg_dpt",
       researchCode: "IPMR-DPT-2025-001",
       supervisorId: "usr_farah",
@@ -175,12 +177,19 @@ describe("searchLibrary", () => {
   it("lists only library records, newest first, 20 to a page", async () => {
     const first = await searchLibrary(deps, {})
     expect(first.total).toBe(28)
+    const filtered = await searchLibrary(deps, { q: "oswestry" })
+    expect(filtered.libraryTotal).toBe(28)
     expect(first.results).toHaveLength(20)
     expect(first.results[0]!.year).toBe(2026)
     const second = await searchLibrary(deps, { page: 2 })
     expect(second.results).toHaveLength(8)
     expect([...ids(first), ...ids(second)]).not.toContain("res_draft")
     expect([...ids(first), ...ids(second)]).not.toContain("res_hidden")
+  })
+
+  it("offers the four most used keywords of the last year as popular searches", async () => {
+    const r = await searchLibrary(deps, {})
+    expect(r.popular).toEqual(["gait", "balance", "stroke"])
   })
 
   it("ranks a title match above an abstract match and keeps drafts and hidden rows out", async () => {
@@ -193,7 +202,6 @@ describe("searchLibrary", () => {
       program: "DPT",
       institute: "IPMR",
       hasPdf: true,
-      href: "/archive/res_oswestry",
     })
   })
 
@@ -235,7 +243,6 @@ describe("searchLibrary", () => {
     expect(r.results[0]).toMatchObject({
       students: "usr_hira, usr_sana",
       supervisor: "usr_farah",
-      href: "/research/IPMR-DPT-2025-001",
     })
   })
 

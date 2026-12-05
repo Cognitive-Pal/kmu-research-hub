@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as FirstSignInRouteImport } from './routes/first-sign-in'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as LibraryRouteImport } from './routes/library'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppStudentRouteImport } from './routes/_app/_student'
@@ -20,12 +21,14 @@ import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppCoSupervisedRouteImport } from './routes/_app/co-supervised'
 import { Route as AppKmuRouteImport } from './routes/_app/kmu'
 import { Route as AppSupervisorRouteImport } from './routes/_app/supervisor'
+import { Route as ArchiveIdRouteImport } from './routes/archive.$id'
 import { Route as DevGalleryRouteImport } from './routes/dev/gallery'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as OnboardingProfileRouteImport } from './routes/onboarding/profile'
 import { Route as RegisterIndexRouteImport } from './routes/register/index'
 import { Route as RegisterAcademicRouteImport } from './routes/register/academic'
 import { Route as RegisterDoneRouteImport } from './routes/register/done'
+import { Route as ResearchCodeRouteImport } from './routes/research.$code'
 import { Route as AppStudentHomeRouteImport } from './routes/_app/_student/home'
 import { Route as AppStudentInvitationsRouteImport } from './routes/_app/_student/invitations'
 import { Route as AppStudentProfileRouteImport } from './routes/_app/_student/profile'
@@ -48,6 +51,9 @@ import { Route as InstitutesRequestRefRouteImport } from './routes/institutes/re
 import { Route as InstitutesRequestSentRouteImport } from './routes/institutes/request/sent'
 import { Route as AppStudentResearchIdRouteImport } from './routes/_app/_student/research/$id'
 import { Route as AppStudentResearchNewRouteImport } from './routes/_app/_student/research/new'
+import { Route as AppAdminArchiveIndexRouteImport } from './routes/_app/admin/archive.index'
+import { Route as AppAdminArchiveImportIdRouteImport } from './routes/_app/admin/archive.$importId'
+import { Route as AppAdminArchiveNewRouteImport } from './routes/_app/admin/archive.new'
 import { Route as AppKmuInstitutesIndexRouteImport } from './routes/_app/kmu/institutes/index'
 import { Route as AppKmuInstitutesIdRouteImport } from './routes/_app/kmu/institutes/$id'
 import { Route as AppSupervisorResearchIdRouteImport } from './routes/_app/supervisor/research/$id'
@@ -70,6 +76,11 @@ const FirstSignInRoute = FirstSignInRouteImport.update({
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LibraryRoute = LibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -106,6 +117,11 @@ const AppSupervisorRoute = AppSupervisorRouteImport.update({
   path: '/supervisor',
   getParentRoute: () => AppRoute,
 } as any)
+const ArchiveIdRoute = ArchiveIdRouteImport.update({
+  id: '/archive/$id',
+  path: '/archive/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DevGalleryRoute = DevGalleryRouteImport.update({
   id: '/dev/gallery',
   path: '/dev/gallery',
@@ -134,6 +150,11 @@ const RegisterAcademicRoute = RegisterAcademicRouteImport.update({
 const RegisterDoneRoute = RegisterDoneRouteImport.update({
   id: '/register/done',
   path: '/register/done',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResearchCodeRoute = ResearchCodeRouteImport.update({
+  id: '/research/$code',
+  path: '/research/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppStudentHomeRoute = AppStudentHomeRouteImport.update({
@@ -246,6 +267,21 @@ const AppStudentResearchNewRoute = AppStudentResearchNewRouteImport.update({
   path: '/research/new',
   getParentRoute: () => AppStudentRoute,
 } as any)
+const AppAdminArchiveIndexRoute = AppAdminArchiveIndexRouteImport.update({
+  id: '/archive/',
+  path: '/archive/',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminArchiveImportIdRoute = AppAdminArchiveImportIdRouteImport.update({
+  id: '/archive/$importId',
+  path: '/archive/$importId',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminArchiveNewRoute = AppAdminArchiveNewRouteImport.update({
+  id: '/archive/new',
+  path: '/archive/new',
+  getParentRoute: () => AppAdminRoute,
+} as any)
 const AppKmuInstitutesIndexRoute = AppKmuInstitutesIndexRouteImport.update({
   id: '/institutes/',
   path: '/institutes/',
@@ -272,17 +308,20 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/first-sign-in': typeof FirstSignInRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/library': typeof LibraryRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/admin': typeof AppAdminRouteWithChildren
   '/co-supervised': typeof AppCoSupervisedRouteWithChildren
   '/kmu': typeof AppKmuRouteWithChildren
   '/supervisor': typeof AppSupervisorRouteWithChildren
+  '/archive/$id': typeof ArchiveIdRoute
   '/dev/gallery': typeof DevGalleryRoute
   '/invite/$token': typeof InviteTokenRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
+  '/research/$code': typeof ResearchCodeRoute
   '/register/': typeof RegisterIndexRoute
   '/home': typeof AppStudentHomeRoute
   '/invitations': typeof AppStudentInvitationsRoute
@@ -306,8 +345,11 @@ export interface FileRoutesByFullPath {
   '/institutes/request/': typeof InstitutesRequestIndexRoute
   '/research/$id': typeof AppStudentResearchIdRoute
   '/research/new': typeof AppStudentResearchNewRoute
+  '/admin/archive/$importId': typeof AppAdminArchiveImportIdRoute
+  '/admin/archive/new': typeof AppAdminArchiveNewRoute
   '/kmu/institutes/$id': typeof AppKmuInstitutesIdRoute
   '/supervisor/research/$id': typeof AppSupervisorResearchIdRoute
+  '/admin/archive/': typeof AppAdminArchiveIndexRoute
   '/kmu/institutes/': typeof AppKmuInstitutesIndexRoute
   '/research/$id/team': typeof AppStudentResearchIdTeamRoute
 }
@@ -315,13 +357,16 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/first-sign-in': typeof FirstSignInRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/library': typeof LibraryRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
+  '/archive/$id': typeof ArchiveIdRoute
   '/dev/gallery': typeof DevGalleryRoute
   '/invite/$token': typeof InviteTokenRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
+  '/research/$code': typeof ResearchCodeRoute
   '/register': typeof RegisterIndexRoute
   '/home': typeof AppStudentHomeRoute
   '/invitations': typeof AppStudentInvitationsRoute
@@ -345,8 +390,11 @@ export interface FileRoutesByTo {
   '/institutes/request': typeof InstitutesRequestIndexRoute
   '/research/$id': typeof AppStudentResearchIdRoute
   '/research/new': typeof AppStudentResearchNewRoute
+  '/admin/archive/$importId': typeof AppAdminArchiveImportIdRoute
+  '/admin/archive/new': typeof AppAdminArchiveNewRoute
   '/kmu/institutes/$id': typeof AppKmuInstitutesIdRoute
   '/supervisor/research/$id': typeof AppSupervisorResearchIdRoute
+  '/admin/archive': typeof AppAdminArchiveIndexRoute
   '/kmu/institutes': typeof AppKmuInstitutesIndexRoute
   '/research/$id/team': typeof AppStudentResearchIdTeamRoute
 }
@@ -356,6 +404,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/first-sign-in': typeof FirstSignInRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/library': typeof LibraryRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/_app/_student': typeof AppStudentRouteWithChildren
@@ -363,11 +412,13 @@ export interface FileRoutesById {
   '/_app/co-supervised': typeof AppCoSupervisedRouteWithChildren
   '/_app/kmu': typeof AppKmuRouteWithChildren
   '/_app/supervisor': typeof AppSupervisorRouteWithChildren
+  '/archive/$id': typeof ArchiveIdRoute
   '/dev/gallery': typeof DevGalleryRoute
   '/invite/$token': typeof InviteTokenRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
+  '/research/$code': typeof ResearchCodeRoute
   '/register/': typeof RegisterIndexRoute
   '/_app/_student/home': typeof AppStudentHomeRoute
   '/_app/_student/invitations': typeof AppStudentInvitationsRoute
@@ -391,8 +442,11 @@ export interface FileRoutesById {
   '/institutes/request/': typeof InstitutesRequestIndexRoute
   '/_app/_student/research/$id': typeof AppStudentResearchIdRoute
   '/_app/_student/research/new': typeof AppStudentResearchNewRoute
+  '/_app/admin/archive/$importId': typeof AppAdminArchiveImportIdRoute
+  '/_app/admin/archive/new': typeof AppAdminArchiveNewRoute
   '/_app/kmu/institutes/$id': typeof AppKmuInstitutesIdRoute
   '/_app/supervisor/research/$id': typeof AppSupervisorResearchIdRoute
+  '/_app/admin/archive/': typeof AppAdminArchiveIndexRoute
   '/_app/kmu/institutes/': typeof AppKmuInstitutesIndexRoute
   '/_app/_student/research/$id_/team': typeof AppStudentResearchIdTeamRoute
 }
@@ -402,17 +456,20 @@ export interface FileRouteTypes {
     | '/'
     | '/first-sign-in'
     | '/forgot-password'
+    | '/library'
     | '/reset-password'
     | '/sign-in'
     | '/admin'
     | '/co-supervised'
     | '/kmu'
     | '/supervisor'
+    | '/archive/$id'
     | '/dev/gallery'
     | '/invite/$token'
     | '/onboarding/profile'
     | '/register/academic'
     | '/register/done'
+    | '/research/$code'
     | '/register/'
     | '/home'
     | '/invitations'
@@ -436,8 +493,11 @@ export interface FileRouteTypes {
     | '/institutes/request/'
     | '/research/$id'
     | '/research/new'
+    | '/admin/archive/$importId'
+    | '/admin/archive/new'
     | '/kmu/institutes/$id'
     | '/supervisor/research/$id'
+    | '/admin/archive/'
     | '/kmu/institutes/'
     | '/research/$id/team'
   fileRoutesByTo: FileRoutesByTo
@@ -445,13 +505,16 @@ export interface FileRouteTypes {
     | '/'
     | '/first-sign-in'
     | '/forgot-password'
+    | '/library'
     | '/reset-password'
     | '/sign-in'
+    | '/archive/$id'
     | '/dev/gallery'
     | '/invite/$token'
     | '/onboarding/profile'
     | '/register/academic'
     | '/register/done'
+    | '/research/$code'
     | '/register'
     | '/home'
     | '/invitations'
@@ -475,8 +538,11 @@ export interface FileRouteTypes {
     | '/institutes/request'
     | '/research/$id'
     | '/research/new'
+    | '/admin/archive/$importId'
+    | '/admin/archive/new'
     | '/kmu/institutes/$id'
     | '/supervisor/research/$id'
+    | '/admin/archive'
     | '/kmu/institutes'
     | '/research/$id/team'
   id:
@@ -485,6 +551,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/first-sign-in'
     | '/forgot-password'
+    | '/library'
     | '/reset-password'
     | '/sign-in'
     | '/_app/_student'
@@ -492,11 +559,13 @@ export interface FileRouteTypes {
     | '/_app/co-supervised'
     | '/_app/kmu'
     | '/_app/supervisor'
+    | '/archive/$id'
     | '/dev/gallery'
     | '/invite/$token'
     | '/onboarding/profile'
     | '/register/academic'
     | '/register/done'
+    | '/research/$code'
     | '/register/'
     | '/_app/_student/home'
     | '/_app/_student/invitations'
@@ -520,8 +589,11 @@ export interface FileRouteTypes {
     | '/institutes/request/'
     | '/_app/_student/research/$id'
     | '/_app/_student/research/new'
+    | '/_app/admin/archive/$importId'
+    | '/_app/admin/archive/new'
     | '/_app/kmu/institutes/$id'
     | '/_app/supervisor/research/$id'
+    | '/_app/admin/archive/'
     | '/_app/kmu/institutes/'
     | '/_app/_student/research/$id_/team'
   fileRoutesById: FileRoutesById
@@ -531,13 +603,16 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   FirstSignInRoute: typeof FirstSignInRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  LibraryRoute: typeof LibraryRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignInRoute: typeof SignInRoute
+  ArchiveIdRoute: typeof ArchiveIdRoute
   DevGalleryRoute: typeof DevGalleryRoute
   InviteTokenRoute: typeof InviteTokenRoute
   OnboardingProfileRoute: typeof OnboardingProfileRoute
   RegisterAcademicRoute: typeof RegisterAcademicRoute
   RegisterDoneRoute: typeof RegisterDoneRoute
+  ResearchCodeRoute: typeof ResearchCodeRoute
   RegisterIndexRoute: typeof RegisterIndexRoute
   ApiFilesKindRoute: typeof ApiFilesKindRoute
   InstitutesRequestRefRoute: typeof InstitutesRequestRefRoute
@@ -573,6 +648,13 @@ declare module '@tanstack/react-router' {
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/library': {
+      id: '/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof LibraryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -624,6 +706,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSupervisorRouteImport
       parentRoute: typeof AppRoute
     }
+    '/archive/$id': {
+      id: '/archive/$id'
+      path: '/archive/$id'
+      fullPath: '/archive/$id'
+      preLoaderRoute: typeof ArchiveIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dev/gallery': {
       id: '/dev/gallery'
       path: '/dev/gallery'
@@ -664,6 +753,13 @@ declare module '@tanstack/react-router' {
       path: '/register/done'
       fullPath: '/register/done'
       preLoaderRoute: typeof RegisterDoneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/research/$code': {
+      id: '/research/$code'
+      path: '/research/$code'
+      fullPath: '/research/$code'
+      preLoaderRoute: typeof ResearchCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/_student/home': {
@@ -820,6 +916,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStudentResearchNewRouteImport
       parentRoute: typeof AppStudentRoute
     }
+    '/_app/admin/archive/': {
+      id: '/_app/admin/archive/'
+      path: '/archive'
+      fullPath: '/admin/archive/'
+      preLoaderRoute: typeof AppAdminArchiveIndexRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/archive/$importId': {
+      id: '/_app/admin/archive/$importId'
+      path: '/archive/$importId'
+      fullPath: '/admin/archive/$importId'
+      preLoaderRoute: typeof AppAdminArchiveImportIdRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/archive/new': {
+      id: '/_app/admin/archive/new'
+      path: '/archive/new'
+      fullPath: '/admin/archive/new'
+      preLoaderRoute: typeof AppAdminArchiveNewRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
     '/_app/kmu/institutes/': {
       id: '/_app/kmu/institutes/'
       path: '/institutes'
@@ -881,6 +998,9 @@ interface AppAdminRouteChildren {
   AppAdminProgramsRoute: typeof AppAdminProgramsRoute
   AppAdminSupervisorsRoute: typeof AppAdminSupervisorsRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
+  AppAdminArchiveImportIdRoute: typeof AppAdminArchiveImportIdRoute
+  AppAdminArchiveNewRoute: typeof AppAdminArchiveNewRoute
+  AppAdminArchiveIndexRoute: typeof AppAdminArchiveIndexRoute
 }
 
 const AppAdminRouteChildren: AppAdminRouteChildren = {
@@ -889,6 +1009,9 @@ const AppAdminRouteChildren: AppAdminRouteChildren = {
   AppAdminProgramsRoute: AppAdminProgramsRoute,
   AppAdminSupervisorsRoute: AppAdminSupervisorsRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
+  AppAdminArchiveImportIdRoute: AppAdminArchiveImportIdRoute,
+  AppAdminArchiveNewRoute: AppAdminArchiveNewRoute,
+  AppAdminArchiveIndexRoute: AppAdminArchiveIndexRoute,
 }
 
 const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
@@ -967,13 +1090,16 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   FirstSignInRoute: FirstSignInRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  LibraryRoute: LibraryRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignInRoute: SignInRoute,
+  ArchiveIdRoute: ArchiveIdRoute,
   DevGalleryRoute: DevGalleryRoute,
   InviteTokenRoute: InviteTokenRoute,
   OnboardingProfileRoute: OnboardingProfileRoute,
   RegisterAcademicRoute: RegisterAcademicRoute,
   RegisterDoneRoute: RegisterDoneRoute,
+  ResearchCodeRoute: ResearchCodeRoute,
   RegisterIndexRoute: RegisterIndexRoute,
   ApiFilesKindRoute: ApiFilesKindRoute,
   InstitutesRequestRefRoute: InstitutesRequestRefRoute,

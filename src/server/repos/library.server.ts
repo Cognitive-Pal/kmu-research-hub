@@ -169,7 +169,12 @@ export function facetCounts(
   }[facet]
   return withJoins(
     ex
-      .select({ value: key, label, count: sql<number>`count(*)::int` })
+      .select({
+        // Never null: rows without the key are filtered out below.
+        value: sql<string>`${key}`,
+        label,
+        count: sql<number>`count(*)::int`,
+      })
       .from(research)
       .$dynamic()
   )
@@ -312,4 +317,20 @@ export async function setResearchPdf(
     .set({ pdfFileId: fileId, updatedAt: new Date() })
     .where(eq(research.id, researchId))
   return before?.pdfFileId ?? null
+}
+
+/** The most used keywords of library records from `sinceYear` on, case ignored. */
+export async function popularKeywords(
+  ex: Executor,
+  sinceYear: number,
+  limit: number
+): Promise<Array<string>> {
+  const rows = await ex.execute<{ keyword: string }>(sql`
+    select min(k) as keyword
+    from ${research}, unnest(${research.keywords}) as k
+    where ${inLibrary} and ${research.year} >= ${sinceYear}
+    group by lower(k)
+    order by count(*) desc, lower(k)
+    limit ${limit}`)
+  return rows.rows.map((r) => r.keyword)
 }

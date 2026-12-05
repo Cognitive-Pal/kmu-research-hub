@@ -9,7 +9,8 @@ export type ResearchCardProps = {
   title: string
   student: string
   supervisor: string
-  id: string
+  /** Research ID; archive records have none. */
+  id?: string
   program: string
   institute: string
   year: number | string
@@ -21,16 +22,17 @@ export type ResearchCardProps = {
   className?: string
 }
 
+const escape = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+/** Marks each search word (3 letters or more) wherever it appears. */
 function mark(text: string, term?: string): ReactNode {
-  const i = term ? text.toLowerCase().indexOf(term.toLowerCase()) : -1
-  if (!term || i < 0) return text
-  return (
-    <>
-      {text.slice(0, i)}
-      <mark>{text.slice(i, i + term.length)}</mark>
-      {text.slice(i + term.length)}
-    </>
-  )
+  const words = (term ?? "")
+    .split(/\s+/)
+    .filter((w) => w.length >= 3)
+    .map(escape)
+  if (!words.length) return text
+  const parts = text.split(new RegExp(`(${words.join("|")})`, "gi"))
+  return parts.map((p, i) => (i % 2 ? <mark key={i}>{p}</mark> : p))
 }
 
 export function ResearchCard(p: ResearchCardProps) {
@@ -48,7 +50,7 @@ export function ResearchCard(p: ResearchCardProps) {
         <p className="rh-rcard__abs">{mark(p.abstract, p.highlight)}</p>
       ) : null}
       <div className="rh-rcard__meta">
-        <ResearchId value={p.id} />
+        {p.id ? <ResearchId value={p.id} /> : null}
         <span>{p.program}</span>
         <i className="sep" />
         <span>{p.institute}</span>

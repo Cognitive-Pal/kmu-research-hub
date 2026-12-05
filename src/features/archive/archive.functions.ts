@@ -3,7 +3,7 @@ import { z } from "zod"
 import {
   ARCHIVE_BATCH_SIZE,
   MAX_ARCHIVE_ROWS,
-  archiveRow,
+  numberedArchiveRow,
 } from "@/domain/archive"
 import { authedMiddleware } from "@/features/shared/middleware"
 import { validate } from "@/lib/validate"
@@ -54,8 +54,8 @@ export const addArchiveBatchFn = createServerFn({ method: "POST" })
     validate(
       z.object({
         importId: id,
-        rows: z.array(archiveRow).min(1).max(ARCHIVE_BATCH_SIZE),
-        firstRowNumber: z.number().int().min(2),
+        offset: z.number().int().min(0),
+        rows: z.array(numberedArchiveRow).min(1).max(ARCHIVE_BATCH_SIZE),
       })
     )
   )

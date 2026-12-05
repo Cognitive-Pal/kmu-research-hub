@@ -45,15 +45,15 @@ export function importsOf(ex: Executor, instituteId: string) {
     .orderBy(desc(archiveImports.createdAt))
 }
 
-/** Which of these normalised titles the institute already has. */
+/** The institute's records with these normalised titles: title to the import that added it, if any. */
 export async function existingTitleNorms(
   ex: Executor,
   instituteId: string,
   norms: Array<string>
-): Promise<Set<string>> {
-  if (!norms.length) return new Set()
+): Promise<Map<string, string | null>> {
+  if (!norms.length) return new Map()
   const rows = await ex
-    .selectDistinct({ titleNorm: research.titleNorm })
+    .select({ titleNorm: research.titleNorm, importId: research.importId })
     .from(research)
     .where(
       and(
@@ -61,7 +61,7 @@ export async function existingTitleNorms(
         inArray(research.titleNorm, norms)
       )
     )
-  return new Set(rows.map((r) => r.titleNorm))
+  return new Map(rows.map((r) => [r.titleNorm, r.importId]))
 }
 
 export async function insertArchiveRows(

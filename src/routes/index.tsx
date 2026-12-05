@@ -1,9 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, redirect } from "@tanstack/react-router"
+import { homePathFor } from "@/domain/home"
+import { sessionQuery } from "@/features/auth/auth.queries"
 
+/** The front door: signed-in people go to their own home, everyone else to the library. */
 export const Route = createFileRoute("/")({
-  component: () => (
-    <main style={{ padding: 40 }}>
-      <h1 className="rh-page-title">Research Hub</h1>
-    </main>
-  ),
+  beforeLoad: async ({ context }) => {
+    const session = await context.queryClient.ensureQueryData(sessionQuery)
+    throw redirect({ href: session ? homePathFor(session) : "/library" })
+  },
 })

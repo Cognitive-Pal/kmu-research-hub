@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
   formatCitation,
   libraryQuery,
+  pageList,
   pdfFileName,
   splitNames,
   yearBuckets,
@@ -90,5 +91,14 @@ describe("names and file names", () => {
     expect(pdfFileName(null, "x".repeat(80))).toBe(
       `KMU-archive-${"x".repeat(60)}.pdf`
     )
+  })
+})
+
+describe("pageList", () => {
+  it("shows the ends and the neighbours of the current page", () => {
+    expect(pageList(1, 1)).toEqual([1])
+    expect(pageList(1, 63)).toEqual([1, 2, "…", 63])
+    expect(pageList(5, 63)).toEqual([1, "…", 4, 5, 6, "…", 63])
+    expect(pageList(3, 4)).toEqual([1, 2, 3, 4])
   })
 })

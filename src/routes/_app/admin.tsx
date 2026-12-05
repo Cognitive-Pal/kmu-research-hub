@@ -28,6 +28,12 @@ const NAV: Array<{ label?: string; items: Array<NavItem> }> = [
     ],
   },
   {
+    label: "Archive",
+    items: [
+      { label: "Past theses", icon: "library", link: { to: "/admin/archive" } },
+    ],
+  },
+  {
     label: "Settings",
     items: [
       { label: "Programs", icon: "cap", link: { to: "/admin/programs" } },

@@ -1,10 +1,5 @@
 import { requireRole } from "@/domain/authz"
-import {
-  FIRST_DATA_ROW,
-  MAX_ARCHIVE_ROWS,
-  UNDO_HOURS,
-  matchProgram,
-} from "@/domain/archive"
+import { MAX_ARCHIVE_ROWS, UNDO_HOURS, matchProgram } from "@/domain/archive"
 import { newId } from "@/domain/ids"
 import { normaliseTitle } from "@/domain/text"
 import { AppError } from "@/lib/app-error"
@@ -22,13 +17,14 @@ import {
 } from "../repos/archive.server"
 import { writeAudit } from "../repos/audit.server"
 import { institutePrograms } from "../repos/institutes.server"
-import type { ArchiveRow } from "@/domain/archive"
+import type { NumberedArchiveRow } from "@/domain/archive"
 import type { Viewer } from "@/domain/authz"
 import type { Executor } from "../db/client.server"
 import type { SkippedRow } from "../db/schema.server"
 import type { Deps } from "../deps.server"
 
 const ALREADY_THERE = "Already in Research Hub"
+const EARLIER_ROW = "Same title as an earlier row in this file"
 const HOUR_MS = 3_600_000
 
 /** The import, after checking the viewer is an admin of its institute. */
@@ -84,23 +80,27 @@ export async function startArchiveImport(
 }
 
 /**
- * Adds one batch of rows. Batches must arrive in order (`firstRowNumber` continues where the
- * import stopped), so a batch resent after a lost reply is refused instead of counted twice.
+ * Adds one batch of rows. Batches must arrive in order (`offset` is the number of rows already
+ * sent), so a batch resent after a lost reply is refused instead of counted twice.
  */
 export async function addArchiveBatch(
   deps: Deps,
   viewer: Viewer,
-  input: { importId: string; rows: Array<ArchiveRow>; firstRowNumber: number }
+  input: { importId: string; offset: number; rows: Array<NumberedArchiveRow> }
 ): Promise<{ imported: number; skipped: Array<SkippedRow> }> {
   return deps.db.transaction(async (tx) => {
     const imp = await ownImport(tx, viewer, input.importId, lockImport)
     if (imp.status !== "importing")
       throw new AppError("CONFLICT", "This import is already finished.")
-    const expected = FIRST_DATA_ROW + processed(imp)
-    if (input.firstRowNumber !== expected)
+    if (input.offset !== processed(imp))
       throw new AppError(
         "CONFLICT",
-        `This import continues from row ${expected}. Reload the page to carry on.`
+        "This part of the file was already sent. Reload the page to carry on."
+      )
+    if (processed(imp) + input.rows.length > imp.rowCount)
+      throw new AppError(
+        "VALIDATION",
+        "This batch goes past the end of the file."
       )
 
     const programs = await institutePrograms(tx, imp.instituteId)
@@ -111,10 +111,12 @@ export async function addArchiveBatch(
     const rows = input.rows.flatMap((r, i) => {
       const titleNorm = norms[i]!
       if (taken.has(titleNorm)) {
-        skipped.push({ row: input.firstRowNumber + i, reason: ALREADY_THERE })
+        const reason =
+          taken.get(titleNorm) === imp.id ? EARLIER_ROW : ALREADY_THERE
+        skipped.push({ row: r.row, reason })
         return []
       }
-      taken.add(titleNorm)
+      taken.set(titleNorm, imp.id)
       const programId = r.program ? matchProgram(r.program, programs) : null
       return [
         {

@@ -37,7 +37,7 @@ export function FacetGroup({
             <div className="rh-facet__opt" key={o.label}>
               <Checkbox
                 label={o.label}
-                defaultChecked={o.checked}
+                checked={o.checked}
                 onChange={(c) => onChange?.(o.label, c)}
               />
               <span className="rh-facet__count">

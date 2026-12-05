@@ -16,6 +16,7 @@ import {
   libraryPage,
   libraryRecord,
   pdfCount,
+  popularKeywords,
   relatedRecords,
   yearCounts,
 } from "../repos/library.server"
@@ -29,9 +30,7 @@ import type { Deps } from "../deps.server"
 
 export type Facet = { value: string; label: string; count: number }
 const SNIPPET = 240
-
-const hrefFor = (r: { id: string; researchCode: string | null }) =>
-  r.researchCode ? `/research/${r.researchCode}` : `/archive/${r.id}`
+const POPULAR = 4
 
 function snippet(text: string | null) {
   if (!text || text.length <= SNIPPET) return text ?? ""
@@ -68,8 +67,9 @@ export async function searchLibrary(deps: Deps, input: LibraryQuery) {
     : (q.sort ?? (q.q ? "relevance" : "newest"))
   const offset = fallback ? 0 : (page - 1) * PAGE_SIZE
 
-  const buckets = yearBuckets(karachiYear(deps.ports.now()))
-  const [rows, program, supervisor, institute, years, hasPdf] =
+  const thisYear = karachiYear(deps.ports.now())
+  const buckets = yearBuckets(thisYear)
+  const [rows, program, supervisor, institute, years, hasPdf, popular, all] =
     await Promise.all([
       libraryPage(deps.db, f, sort, { offset, limit: PAGE_SIZE }),
       facetCounts(deps.db, f, "program"),
@@ -77,10 +77,13 @@ export async function searchLibrary(deps: Deps, input: LibraryQuery) {
       facetCounts(deps.db, f, "institute"),
       yearCounts(deps.db, f, yearRanges(buckets.map((b) => b.value))),
       pdfCount(deps.db, f),
+      popularKeywords(deps.db, thisYear - 1, POPULAR),
+      libraryCount(deps.db, {}),
     ])
 
   return {
     total,
+    libraryTotal: all,
     page: fallback ? 1 : page,
     results: rows.map((r) => ({
       id: r.id,
@@ -93,7 +96,6 @@ export async function searchLibrary(deps: Deps, input: LibraryQuery) {
       institute: r.institute,
       year: r.year,
       hasPdf: r.hasPdf,
-      href: hrefFor(r),
     })),
     facets: {
       program,
@@ -105,6 +107,7 @@ export async function searchLibrary(deps: Deps, input: LibraryQuery) {
       hasPdf,
     },
     didYouMean: fallback ? (rows[0]?.title ?? null) : null,
+    popular,
   }
 }
 export type LibraryResult = Awaited<ReturnType<typeof searchLibrary>>
@@ -163,7 +166,7 @@ async function toRecord(
       canDownload: canDownloadPdf(rules, viewer),
       sizeBytes: row.pdfSizeBytes,
     },
-    related: related.map((x) => ({ ...x, href: hrefFor(x) })),
+    related,
   }
 }
 export type LibraryRecord = Awaited<ReturnType<typeof toRecord>>

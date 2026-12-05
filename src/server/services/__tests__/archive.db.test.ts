@@ -25,7 +25,7 @@ import {
   undoArchiveImport,
 } from "@/server/services/archive.server"
 import { runCheck } from "@/server/services/check.server"
-import type { ArchiveRow } from "@/domain/archive"
+import type { NumberedArchiveRow } from "@/domain/archive"
 
 afterAll(closeTestDb)
 beforeEach(async () => {
@@ -60,8 +60,9 @@ const ayesha = viewerFor("usr_ayesha", [
   { role: "student", instituteId: "ins_ipmr" },
 ])
 
-const rowsOf = (n: number, from = 0): Array<ArchiveRow> =>
+const rowsOf = (n: number, from = 0): Array<NumberedArchiveRow> =>
   Array.from({ length: n }, (_, i) => ({
+    row: i + 2,
     title: `Archive thesis number ${from + i} on shoulder rehabilitation`,
     year: 2015,
     keywords: ["shoulder"],
@@ -69,7 +70,7 @@ const rowsOf = (n: number, from = 0): Array<ArchiveRow> =>
   }))
 
 async function importRows(
-  rows: Array<ArchiveRow>,
+  rows: Array<NumberedArchiveRow>,
   deps = testDeps().deps
 ): Promise<string> {
   const { importId } = await startArchiveImport(deps, admin, {
@@ -81,7 +82,7 @@ async function importRows(
     await addArchiveBatch(deps, admin, {
       importId,
       rows: rows.slice(i, i + 200),
-      firstRowNumber: i + 2,
+      offset: i,
     })
   await finishArchiveImport(deps, admin, importId)
   return importId
@@ -145,21 +146,49 @@ describe("archive import", () => {
       rows: [
         {
           ...rowsOf(1)[0]!,
+          row: 5,
           title: "Archive Thesis Number 0 on Shoulder Rehabilitation.",
         },
         { ...rowsOf(1, 7)[0]!, program: "MS Physio", pdfFileName: "t7.pdf" },
       ],
-      firstRowNumber: 2,
+      offset: 0,
     })
     expect(result).toEqual({
       imported: 1,
-      skipped: [{ row: 2, reason: "Already in Research Hub" }],
+      skipped: [{ row: 5, reason: "Already in Research Hub" }],
     })
     const [row] = await importedRows(importId)
     expect(row).toMatchObject({ programId: null, programLabel: "MS Physio" })
 
     expect(await attachArchivePdfs(t.deps, admin, { importId })).toEqual([
       { researchId: row!.id, pdfFileName: "t7.pdf" },
+    ])
+  })
+
+  it("leaves out a title repeated inside the file, naming why", async () => {
+    const t = testDeps()
+    const { importId } = await startArchiveImport(t.deps, admin, {
+      instituteId: "ins_ipmr",
+      fileName: "dupes.xlsx",
+      rowCount: 3,
+    })
+    const [a] = rowsOf(1)
+    await addArchiveBatch(t.deps, admin, {
+      importId,
+      offset: 0,
+      rows: [a!, { ...a!, row: 3 }],
+    })
+    const second = await addArchiveBatch(t.deps, admin, {
+      importId,
+      offset: 2,
+      rows: [{ ...a!, row: 4 }],
+    })
+    const reason = "Same title as an earlier row in this file"
+    expect(second.skipped).toEqual([{ row: 4, reason }])
+    const [imp] = await archiveImportsOf(t.deps, admin, "ins_ipmr")
+    expect(imp!.skipped).toEqual([
+      { row: 3, reason },
+      { row: 4, reason },
     ])
   })
 
@@ -173,13 +202,13 @@ describe("archive import", () => {
     await addArchiveBatch(t.deps, admin, {
       importId,
       rows: rowsOf(200),
-      firstRowNumber: 2,
+      offset: 0,
     })
     await expect(
       addArchiveBatch(t.deps, admin, {
         importId,
         rows: rowsOf(200),
-        firstRowNumber: 2,
+        offset: 0,
       })
     ).rejects.toMatchObject({ code: "CONFLICT" })
     expect(await importedRows(importId)).toHaveLength(200)
@@ -258,7 +287,7 @@ describe("archive import", () => {
       addArchiveBatch(deps, picAdmin, {
         importId,
         rows: rowsOf(1),
-        firstRowNumber: 3,
+        offset: 1,
       })
     ).rejects.toMatchObject(refused)
     await expect(
@@ -282,6 +311,7 @@ describe("archive import", () => {
         {
           title:
             "Reliability of the Urdu version of the Oswestry Disability Index",
+          row: 2,
           year: 2018,
           keywords: ["oswestry", "urdu"],
         },

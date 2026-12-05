@@ -7,14 +7,17 @@ type UploadReply = { fileId?: string; code?: AppErrorCode; message?: string }
 export async function uploadFile(
   kind: string,
   file: File,
-  headers?: Record<string, string>
+  headers?: Record<string, string>,
+  params: Record<string, string> = {}
 ): Promise<string> {
+  const query = new URLSearchParams({ name: file.name, ...params })
   let res: Response
   try {
-    res = await fetch(
-      `/api/files/${kind}?name=${encodeURIComponent(file.name)}`,
-      { method: "POST", body: file, headers }
-    )
+    res = await fetch(`/api/files/${kind}?${query}`, {
+      method: "POST",
+      body: file,
+      headers,
+    })
   } catch {
     throw new AppError(
       "INTERNAL",

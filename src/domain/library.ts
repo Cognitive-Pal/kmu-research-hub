@@ -95,3 +95,16 @@ export function pdfFileName(researchCode: string | null, title: string) {
     .replace(/-+$/, "")
   return `${researchCode ?? "KMU-archive"}-${slug}.pdf`
 }
+
+/** Page buttons: first, last, and the pages next to the current one, with gaps as "…". */
+export function pageList(current: number, last: number): Array<number | "…"> {
+  const keep = new Set([1, last, current - 1, current, current + 1])
+  const out: Array<number | "…"> = []
+  for (let p = 1; p <= last; p++) {
+    if (!keep.has(p)) continue
+    const prev = out[out.length - 1]
+    if (typeof prev === "number" && p - prev > 1) out.push("…")
+    out.push(p)
+  }
+  return out
+}

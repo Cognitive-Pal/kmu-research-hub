@@ -163,11 +163,11 @@ git add -A && git commit -m "feat(archive): batched Excel import with checks, em
 - `/admin/archive`: past imports (file, rows, imported, status, undo deadline) and "Import past theses".
 - `/admin/archive/$importId` (or the new-import wizard): Steps "Upload file → Match columns → Check → Import". Match columns uses `ColumnMapper` with `guessArchiveColumn`; Check shows `fileChecks` results and the "What will be imported" panel; Import sends batches of 200 with a progress bar and can resume from the last finished batch if the tab reloads (the server reports `importedCount`); then "Add PDFs": select many files, matched by name to `pdfFileName`, uploaded 3 at a time with per-file status; then "Undo import" available until the deadline.
 
-- [ ] **Step 1: Build each screen against its design frame at 375 px and 1280 px, light and dark.**
+- [x] **Step 1: Build each screen against its design frame at 375 px and 1280 px, light and dark.**
 
-- [ ] **Step 2: Manual end-to-end on `dev`**: import a 300-row sample file with 10 PDFs, search for one of the titles in the library, open its record, download the PDF signed in and get refused signed out, test a near-identical title and see it blocked by the archive record, undo the import and see it gone.
+- [x] **Step 2: Manual end-to-end on `dev`**: import a 300-row sample file with 10 PDFs, search for one of the titles in the library, open its record, download the PDF signed in and get refused signed out, test a near-identical title and see it blocked by the archive record, undo the import and see it gone.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add -A && git commit -m "feat(ui): public library, record pages, archive import wizard with PDFs"

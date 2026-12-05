@@ -51,7 +51,7 @@ export function ColumnMapper({ fields, rows, onChange }: ColumnMapperProps) {
                   <Select
                     options={fields}
                     placeholder="Choose a field"
-                    defaultValue={r.target ?? ""}
+                    value={r.target ?? ""}
                     aria-label={`Field for ${r.column}`}
                     onChange={(e) => onChange?.(r.column, e.target.value)}
                   />

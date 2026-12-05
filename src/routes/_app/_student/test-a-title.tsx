@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
+import { z } from "zod"
 import { Field, KeywordInput, Panel, TextArea } from "@/components/rh"
 import { SimilarityReport } from "@/components/app/similarity-report"
 import { testTitleFn } from "@/features/research/research.functions"
@@ -7,12 +8,17 @@ import { useDebouncedCheck } from "@/hooks/use-debounced-check"
 
 /** The check on its own: nothing is saved except the check itself. */
 export const Route = createFileRoute("/_app/_student/test-a-title")({
+  // A record page's "Check a similar idea" link prefills the title.
+  validateSearch: z.object({
+    title: z.string().max(400).optional().catch(undefined),
+  }),
   head: () => ({ meta: [{ title: "Test a title · Research Hub" }] }),
   component: TestATitle,
 })
 
 function TestATitle() {
-  const [form, setForm] = useState({ title: "", keywords: [] as Array<string> })
+  const { title = "" } = Route.useSearch()
+  const [form, setForm] = useState({ title, keywords: [] as Array<string> })
   const check = useDebouncedCheck(form, (data) => testTitleFn({ data }))
   const result = check.result
   return (

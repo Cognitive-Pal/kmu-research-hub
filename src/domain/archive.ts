@@ -93,6 +93,12 @@ export const archiveRow = z.object({
   pdfFileName: optionalText(255),
 })
 export type ArchiveRow = z.output<typeof archiveRow>
+
+/** A row sent to the server, with its spreadsheet row number for the skipped list. */
+export const numberedArchiveRow = archiveRow.extend({
+  row: z.number().int().min(FIRST_DATA_ROW),
+})
+export type NumberedArchiveRow = z.output<typeof numberedArchiveRow>
 /** A row as read from the sheet: every matched cell as text. */
 export type ArchiveSheetRow = Partial<Record<ArchiveField, string>>
 
