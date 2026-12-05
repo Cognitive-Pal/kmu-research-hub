@@ -29,8 +29,10 @@ import {
   lockSupervisor,
   researchEventsOf,
   studentsToConfirm,
+  supervisedRows,
 } from "../repos/research.server"
 import { getCheck } from "../repos/similarity.server"
+import { getSupervisor } from "../repos/staff.server"
 import { getStudent } from "../repos/students.server"
 import {
   confirmationsFor,
@@ -41,7 +43,9 @@ import {
   lockRequest,
   markFirstConfirmed,
 } from "../repos/supervision.server"
+import { toCheckView } from "./check.server"
 import { issueResearchId } from "./research-id.server"
+import { readRules } from "./rules.server"
 import { MOVED_ON, moveStage, researchLink } from "./research.server"
 import type { Tx } from "../db/client.server"
 import type { Deps } from "../deps.server"
@@ -126,52 +130,41 @@ export async function requestsInbox(
   }))
 }
 
-export async function requestDetail(
+/** The student, the research, the latest report and the history: what every decision is made on. */
+async function caseFile(
   deps: Deps,
-  viewer: Viewer,
-  requestId: string
+  r: ResearchRow & { leadStudentId: string }
 ) {
-  const req = await getRequest(deps.db, requestId)
-  if (!req) throw new AppError("NOT_FOUND", "Request not found.")
-  const r = await getResearch(deps.db, req.researchId)
-  if (!r?.leadStudentId) throw new AppError("NOT_FOUND", "Research not found.")
-  requireSupervisorOf(viewer, r, req.supervisorId)
-
-  const [p, s, inst, prog, confirmations, ids, check, history] =
-    await Promise.all([
-      getProfile(deps.db, r.leadStudentId),
-      getStudent(deps.db, r.leadStudentId),
-      getInstitute(deps.db, r.instituteId),
-      r.programId ? getProgram(deps.db, r.programId) : undefined,
-      confirmationsFor(deps.db, requestId),
-      studentsToConfirm(deps.db, r.id),
-      r.latestCheckId ? getCheck(deps.db, r.latestCheckId) : undefined,
-      researchEventsOf(deps.db, r.id),
-    ])
+  const [p, s, inst, prog, check, history] = await Promise.all([
+    getProfile(deps.db, r.leadStudentId),
+    getStudent(deps.db, r.leadStudentId),
+    getInstitute(deps.db, r.instituteId),
+    r.programId ? getProgram(deps.db, r.programId) : undefined,
+    r.latestCheckId ? getCheck(deps.db, r.latestCheckId) : undefined,
+    researchEventsOf(deps.db, r.id),
+  ])
   const card = s?.cardPhotoFileId
     ? await getFile(deps.db, s.cardPhotoFileId)
     : undefined
-  const names = new Map([[r.leadStudentId, p?.fullName ?? ""]])
   return {
-    request: {
-      id: req.id,
-      status: req.status,
-      createdAt: req.createdAt,
-      declineReason: req.declineReason,
-    },
     research: {
       id: r.id,
       title: r.title,
       keywords: r.keywords,
-      abstract: r.abstract,
+      abstract: r.abstract ?? "",
       stage: r.stage,
+      researchCode: r.researchCode,
+      revisionNote: r.revisionNote,
+      permission: r.permission,
     },
     student: {
+      id: r.leadStudentId,
       name: p?.fullName ?? "",
       email: p?.email ?? "",
       mobile: p?.mobile ?? null,
       institute: inst?.name ?? "",
       program: prog?.name ?? null,
+      programCode: prog?.code ?? null,
       semester: s?.semester ?? null,
       batch: s?.batch ?? null,
       enrollmentNo: s?.enrollmentNo ?? null,
@@ -183,6 +176,42 @@ export async function requestDetail(
           })
         : null,
     },
+    check: check ? toCheckView(check) : null,
+    history,
+  }
+}
+
+async function readSupervised(deps: Deps, viewer: Viewer, researchId: string) {
+  const r = await getResearch(deps.db, researchId)
+  if (!r?.leadStudentId) throw new AppError("NOT_FOUND", "Research not found.")
+  requireSupervisorOf(viewer, r, r.supervisorId)
+  return { ...r, leadStudentId: r.leadStudentId }
+}
+
+export async function requestDetail(
+  deps: Deps,
+  viewer: Viewer,
+  requestId: string
+) {
+  const req = await getRequest(deps.db, requestId)
+  if (!req) throw new AppError("NOT_FOUND", "Request not found.")
+  const r = await getResearch(deps.db, req.researchId)
+  if (!r?.leadStudentId) throw new AppError("NOT_FOUND", "Research not found.")
+  requireSupervisorOf(viewer, r, req.supervisorId)
+  const [file, confirmations, ids] = await Promise.all([
+    caseFile(deps, { ...r, leadStudentId: r.leadStudentId }),
+    confirmationsFor(deps.db, requestId),
+    studentsToConfirm(deps.db, r.id),
+  ])
+  const names = new Map([[file.student.id, file.student.name]])
+  return {
+    ...file,
+    request: {
+      id: req.id,
+      status: req.status,
+      createdAt: req.createdAt,
+      declineReason: req.declineReason,
+    },
     toConfirm: ids.map((studentId) => ({
       studentId,
       name: names.get(studentId) ?? "",
@@ -190,16 +219,53 @@ export async function requestDetail(
         confirmations.find((c) => c.studentId === studentId)?.confirmedAt ??
         null,
     })),
-    check: check
-      ? {
-          overall: check.overall,
-          band: check.band,
-          matches: check.matches,
-          meaningSkipped: check.meaningSkipped,
-          at: check.createdAt,
-        }
-      : null,
-    history,
+  }
+}
+
+/** A title the viewer supervises, for the review page. */
+export async function reviewDetail(
+  deps: Deps,
+  viewer: Viewer,
+  researchId: string
+) {
+  return caseFile(deps, await readSupervised(deps, viewer, researchId))
+}
+
+const REVIEW_STAGES: Array<Stage> = ["accepted", "revision"]
+const STUDENT_STAGES: Array<Stage> = [
+  "accepted",
+  "revision",
+  "title_approved",
+  "completed",
+]
+
+/** "review": titles waiting for a decision or a revision; "students": everyone the viewer supervises. */
+export async function supervisedResearch(
+  deps: Deps,
+  viewer: Viewer,
+  input: { view: "review" | "students" }
+) {
+  requireRole(viewer, "supervisor")
+  return supervisedRows(
+    deps.db,
+    viewer.userId,
+    input.view === "review" ? REVIEW_STAGES : STUDENT_STAGES
+  )
+}
+
+/** Places used this calendar year against the supervisor's places (the number students see), and the reminder age. */
+export async function myPlaces(deps: Deps, viewer: Viewer) {
+  requireRole(viewer, "supervisor")
+  const [s, used, { rules }] = await Promise.all([
+    getSupervisor(deps.db, viewer.userId),
+    acceptedThisYear(deps.db, viewer.userId, new Date()),
+    readRules(deps),
+  ])
+  return {
+    used,
+    places: s?.placesPerSession ?? 0,
+    reminderDays: rules.requestReminderDays,
+    bands: { warnAt: rules.warnAt, blockAt: rules.blockAt },
   }
 }
 

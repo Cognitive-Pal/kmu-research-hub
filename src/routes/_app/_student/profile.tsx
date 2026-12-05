@@ -1,8 +1,7 @@
-import { createFileRoute, redirect } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router"
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { Button, Notice } from "@/components/rh"
-import { hasRole } from "@/domain/authz"
 import { AcademicForm } from "@/features/registration/academic-form"
 import {
   checkDraft,
@@ -19,10 +18,7 @@ import {
 import { isAppError } from "@/lib/app-error"
 import type { AcademicDraft } from "@/features/registration/academic-draft"
 
-export const Route = createFileRoute("/_app/profile")({
-  beforeLoad: ({ context }) => {
-    if (!hasRole(context.session, "student")) throw redirect({ to: "/" })
-  },
+export const Route = createFileRoute("/_app/_student/profile")({
   loader: ({ context: { queryClient } }) =>
     Promise.all([
       queryClient.ensureQueryData(registrationOptionsQuery),
@@ -75,40 +71,38 @@ function Profile() {
   }
 
   return (
-    <main className="app-page">
-      <form onSubmit={onSave} className="auth-form app-page__narrow" noValidate>
-        <h1 className="auth-h">My details</h1>
-        {mine.locked ? (
-          <Notice tone="info" icon="lock">
-            A supervisor has confirmed your details. Ask your institute admin to
-            change them.
-          </Notice>
-        ) : (
-          <p className="auth-sub">
-            Your supervisor checks these against your student card.
-          </p>
-        )}
-        {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
-        <fieldset disabled={mine.locked} className="app-fieldset">
-          <AcademicForm
-            value={draft}
-            onChange={(next) => {
-              setErrors(clearChangedErrors(errors, draft, next))
-              setDraft(next)
-            }}
-            errors={errors}
-            options={options}
-          />
-        </fieldset>
-        {!mine.locked && (
-          <div className="auth-actions">
-            <span />
-            <Button variant="primary" type="submit" loading={busy}>
-              Save details
-            </Button>
-          </div>
-        )}
-      </form>
-    </main>
+    <form onSubmit={onSave} className="auth-form app-page__narrow" noValidate>
+      <h1 className="auth-h">My details</h1>
+      {mine.locked ? (
+        <Notice tone="info" icon="lock">
+          A supervisor has confirmed your details. Ask your institute admin to
+          change them.
+        </Notice>
+      ) : (
+        <p className="auth-sub">
+          Your supervisor checks these against your student card.
+        </p>
+      )}
+      {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
+      <fieldset disabled={mine.locked} className="app-fieldset">
+        <AcademicForm
+          value={draft}
+          onChange={(next) => {
+            setErrors(clearChangedErrors(errors, draft, next))
+            setDraft(next)
+          }}
+          errors={errors}
+          options={options}
+        />
+      </fieldset>
+      {!mine.locked && (
+        <div className="auth-actions">
+          <span />
+          <Button variant="primary" type="submit" loading={busy}>
+            Save details
+          </Button>
+        </div>
+      )}
+    </form>
   )
 }

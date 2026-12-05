@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import {
+  ageLabel,
   dayLabel,
+  daysBetween,
   formatListDate,
   formatRecordDate,
   karachiYear,
@@ -20,5 +22,15 @@ describe("dates", () => {
     const now = new Date("2026-11-29T18:30:00Z") // 23:30 in Karachi
     expect(dayLabel(new Date("2026-11-28T19:30:00Z"), now)).toBe("today")
     expect(dayLabel(new Date("2026-11-25T05:00:00Z"), now)).toBe("25 Nov")
+  })
+})
+
+describe("ageLabel", () => {
+  const now = new Date("2026-12-05T10:00:00Z")
+  it("says today, yesterday, or how many days", () => {
+    expect(ageLabel(new Date("2026-12-05T01:00:00Z"), now)).toBe("today")
+    expect(ageLabel(new Date("2026-12-04T09:00:00Z"), now)).toBe("yesterday")
+    expect(ageLabel(new Date("2026-11-27T09:00:00Z"), now)).toBe("8 days ago")
+    expect(daysBetween(new Date("2026-11-27T09:00:00Z"), now)).toBe(8)
   })
 })

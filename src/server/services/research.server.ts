@@ -1,5 +1,6 @@
 import { requireRole } from "@/domain/authz"
 import { canTransition, researchInput } from "@/domain/research"
+import { pickClientRules } from "@/domain/rules"
 import { BAND_LABEL } from "@/domain/similarity-bands"
 import { normaliseTitle } from "@/domain/text"
 import { AppError, pgCode } from "@/lib/app-error"
@@ -14,11 +15,13 @@ import { getInstitute } from "../repos/institutes.server"
 import { getProfile } from "../repos/people.server"
 import {
   acceptedThisYear,
+  activeResearchOf,
   getResearch,
   insertEvent,
   insertResearch,
   isResearchMember,
   lockResearch,
+  researchEventsOf,
   supervisorsWithPlaces,
   updateResearch,
 } from "../repos/research.server"
@@ -30,7 +33,7 @@ import {
   insertRequest,
   pendingRequestFor,
 } from "../repos/supervision.server"
-import { runCheck } from "./check.server"
+import { runCheck, toCheckView } from "./check.server"
 import { readRules } from "./rules.server"
 import type { Executor, Tx } from "../db/client.server"
 import type { Deps } from "../deps.server"
@@ -326,4 +329,79 @@ export async function resendAfterRevision(
       }),
     })
   })
+}
+
+/** Everything the research page shows a member: status, latest report, notes and history. */
+export async function researchView(
+  deps: Deps,
+  viewer: Viewer,
+  researchId: string
+) {
+  requireRole(viewer, "student")
+  const r = await readOwnResearch(deps, viewer, researchId)
+  const [check, supervisor, pending, events, { rules }] = await Promise.all([
+    r.latestCheckId ? getCheck(deps.db, r.latestCheckId) : undefined,
+    r.supervisorId ? getProfile(deps.db, r.supervisorId) : undefined,
+    pendingRequestFor(deps.db, r.id),
+    researchEventsOf(deps.db, r.id),
+    readRules(deps),
+  ])
+  const waitingOn = pending
+    ? await getProfile(deps.db, pending.supervisorId)
+    : undefined
+  const lastDecline = events.findLast((e) => e.kind === "declined")
+  return {
+    research: {
+      id: r.id,
+      title: r.title,
+      keywords: r.keywords,
+      abstract: r.abstract ?? "",
+      stage: r.stage,
+      version: r.version,
+      researchCode: r.researchCode,
+      revisionNote: r.revisionNote,
+      rejectNote: r.rejectNote,
+      createdAt: r.createdAt,
+      acceptedAt: r.acceptedAt,
+      approvedAt: r.approvedAt,
+    },
+    supervisorName: supervisor?.fullName ?? null,
+    pending: pending
+      ? { supervisorName: waitingOn?.fullName ?? "", since: pending.createdAt }
+      : null,
+    declineReason:
+      r.stage === "draft" && lastDecline
+        ? {
+            by: lastDecline.actorName ?? "Your supervisor",
+            reason: String(lastDecline.data?.reason ?? ""),
+          }
+        : null,
+    check: check ? toCheckView(check) : null,
+    events,
+    rules: pickClientRules(rules),
+  }
+}
+
+/** The student's research in progress, for the home page; null when there is none. */
+export async function myResearch(deps: Deps, viewer: Viewer) {
+  requireRole(viewer, "student")
+  const r = await activeResearchOf(deps.db, viewer.userId)
+  return r ? researchView(deps, viewer, r.id) : null
+}
+
+/** What the new-research page needs: the student's open research, supervisors and limits. */
+export async function newResearchOptions(deps: Deps, viewer: Viewer) {
+  requireRole(viewer, "student")
+  const [active, supervisors, { rules }, s] = await Promise.all([
+    activeResearchOf(deps.db, viewer.userId),
+    supervisorOptions(deps, viewer),
+    readRules(deps),
+    getStudent(deps.db, viewer.userId),
+  ])
+  return {
+    activeResearchId: active?.id ?? null,
+    canSubmit: Boolean(s?.detailsCompletedAt && s.instituteId),
+    supervisors,
+    rules: pickClientRules(rules),
+  }
 }

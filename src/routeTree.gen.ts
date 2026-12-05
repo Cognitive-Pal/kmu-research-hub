@@ -15,10 +15,9 @@ import { Route as FirstSignInRouteImport } from './routes/first-sign-in'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as AppStudentRouteImport } from './routes/_app/_student'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
-import { Route as AppHomeRouteImport } from './routes/_app/home'
 import { Route as AppKmuRouteImport } from './routes/_app/kmu'
-import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppSupervisorRouteImport } from './routes/_app/supervisor'
 import { Route as DevGalleryRouteImport } from './routes/dev/gallery'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
@@ -26,16 +25,24 @@ import { Route as OnboardingProfileRouteImport } from './routes/onboarding/profi
 import { Route as RegisterIndexRouteImport } from './routes/register/index'
 import { Route as RegisterAcademicRouteImport } from './routes/register/academic'
 import { Route as RegisterDoneRouteImport } from './routes/register/done'
+import { Route as AppStudentHomeRouteImport } from './routes/_app/_student/home'
+import { Route as AppStudentProfileRouteImport } from './routes/_app/_student/profile'
+import { Route as AppStudentTestATitleRouteImport } from './routes/_app/_student/test-a-title'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminProfileRouteImport } from './routes/_app/admin/profile'
 import { Route as AppAdminProgramsRouteImport } from './routes/_app/admin/programs'
 import { Route as AppAdminSupervisorsRouteImport } from './routes/_app/admin/supervisors'
 import { Route as AppKmuIndexRouteImport } from './routes/_app/kmu/index'
 import { Route as AppKmuRulesRouteImport } from './routes/_app/kmu/rules'
+import { Route as AppSupervisorIndexRouteImport } from './routes/_app/supervisor/index'
+import { Route as AppSupervisorReviewRouteImport } from './routes/_app/supervisor/review'
+import { Route as AppSupervisorStudentsRouteImport } from './routes/_app/supervisor/students'
 import { Route as ApiFilesKindRouteImport } from './routes/api/files.$kind'
 import { Route as InstitutesRequestIndexRouteImport } from './routes/institutes/request/index'
 import { Route as InstitutesRequestRefRouteImport } from './routes/institutes/request/$ref'
 import { Route as InstitutesRequestSentRouteImport } from './routes/institutes/request/sent'
+import { Route as AppStudentResearchIdRouteImport } from './routes/_app/_student/research/$id'
+import { Route as AppStudentResearchNewRouteImport } from './routes/_app/_student/research/new'
 import { Route as AppKmuInstitutesIndexRouteImport } from './routes/_app/kmu/institutes/index'
 import { Route as AppKmuInstitutesIdRouteImport } from './routes/_app/kmu/institutes/$id'
 
@@ -68,24 +75,18 @@ const SignInRoute = SignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppStudentRoute = AppStudentRouteImport.update({
+  id: '/_student',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAdminRoute = AppAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
   getParentRoute: () => AppRoute,
 } as any)
-const AppHomeRoute = AppHomeRouteImport.update({
-  id: '/home',
-  path: '/home',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppKmuRoute = AppKmuRouteImport.update({
   id: '/kmu',
   path: '/kmu',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppProfileRoute = AppProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSupervisorRoute = AppSupervisorRouteImport.update({
@@ -123,6 +124,21 @@ const RegisterDoneRoute = RegisterDoneRouteImport.update({
   path: '/register/done',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppStudentHomeRoute = AppStudentHomeRouteImport.update({
+  id: '/home',
+  path: '/home',
+  getParentRoute: () => AppStudentRoute,
+} as any)
+const AppStudentProfileRoute = AppStudentProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AppStudentRoute,
+} as any)
+const AppStudentTestATitleRoute = AppStudentTestATitleRouteImport.update({
+  id: '/test-a-title',
+  path: '/test-a-title',
+  getParentRoute: () => AppStudentRoute,
+} as any)
 const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -153,6 +169,21 @@ const AppKmuRulesRoute = AppKmuRulesRouteImport.update({
   path: '/rules',
   getParentRoute: () => AppKmuRoute,
 } as any)
+const AppSupervisorIndexRoute = AppSupervisorIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSupervisorRoute,
+} as any)
+const AppSupervisorReviewRoute = AppSupervisorReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
+  getParentRoute: () => AppSupervisorRoute,
+} as any)
+const AppSupervisorStudentsRoute = AppSupervisorStudentsRouteImport.update({
+  id: '/students',
+  path: '/students',
+  getParentRoute: () => AppSupervisorRoute,
+} as any)
 const ApiFilesKindRoute = ApiFilesKindRouteImport.update({
   id: '/api/files/$kind',
   path: '/api/files/$kind',
@@ -173,6 +204,16 @@ const InstitutesRequestSentRoute = InstitutesRequestSentRouteImport.update({
   path: '/institutes/request/sent',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppStudentResearchIdRoute = AppStudentResearchIdRouteImport.update({
+  id: '/research/$id',
+  path: '/research/$id',
+  getParentRoute: () => AppStudentRoute,
+} as any)
+const AppStudentResearchNewRoute = AppStudentResearchNewRouteImport.update({
+  id: '/research/new',
+  path: '/research/new',
+  getParentRoute: () => AppStudentRoute,
+} as any)
 const AppKmuInstitutesIndexRoute = AppKmuInstitutesIndexRouteImport.update({
   id: '/institutes/',
   path: '/institutes/',
@@ -191,26 +232,32 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/admin': typeof AppAdminRouteWithChildren
-  '/home': typeof AppHomeRoute
   '/kmu': typeof AppKmuRouteWithChildren
-  '/profile': typeof AppProfileRoute
-  '/supervisor': typeof AppSupervisorRoute
+  '/supervisor': typeof AppSupervisorRouteWithChildren
   '/dev/gallery': typeof DevGalleryRoute
   '/invite/$token': typeof InviteTokenRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
   '/register/': typeof RegisterIndexRoute
+  '/home': typeof AppStudentHomeRoute
+  '/profile': typeof AppStudentProfileRoute
+  '/test-a-title': typeof AppStudentTestATitleRoute
   '/admin/profile': typeof AppAdminProfileRoute
   '/admin/programs': typeof AppAdminProgramsRoute
   '/admin/supervisors': typeof AppAdminSupervisorsRoute
   '/kmu/rules': typeof AppKmuRulesRoute
+  '/supervisor/review': typeof AppSupervisorReviewRoute
+  '/supervisor/students': typeof AppSupervisorStudentsRoute
   '/api/files/$kind': typeof ApiFilesKindRoute
   '/institutes/request/$ref': typeof InstitutesRequestRefRoute
   '/institutes/request/sent': typeof InstitutesRequestSentRoute
   '/admin/': typeof AppAdminIndexRoute
   '/kmu/': typeof AppKmuIndexRoute
+  '/supervisor/': typeof AppSupervisorIndexRoute
   '/institutes/request/': typeof InstitutesRequestIndexRoute
+  '/research/$id': typeof AppStudentResearchIdRoute
+  '/research/new': typeof AppStudentResearchNewRoute
   '/kmu/institutes/$id': typeof AppKmuInstitutesIdRoute
   '/kmu/institutes/': typeof AppKmuInstitutesIndexRoute
 }
@@ -220,25 +267,30 @@ export interface FileRoutesByTo {
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
-  '/home': typeof AppHomeRoute
-  '/profile': typeof AppProfileRoute
-  '/supervisor': typeof AppSupervisorRoute
   '/dev/gallery': typeof DevGalleryRoute
   '/invite/$token': typeof InviteTokenRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
   '/register': typeof RegisterIndexRoute
+  '/home': typeof AppStudentHomeRoute
+  '/profile': typeof AppStudentProfileRoute
+  '/test-a-title': typeof AppStudentTestATitleRoute
   '/admin/profile': typeof AppAdminProfileRoute
   '/admin/programs': typeof AppAdminProgramsRoute
   '/admin/supervisors': typeof AppAdminSupervisorsRoute
   '/kmu/rules': typeof AppKmuRulesRoute
+  '/supervisor/review': typeof AppSupervisorReviewRoute
+  '/supervisor/students': typeof AppSupervisorStudentsRoute
   '/api/files/$kind': typeof ApiFilesKindRoute
   '/institutes/request/$ref': typeof InstitutesRequestRefRoute
   '/institutes/request/sent': typeof InstitutesRequestSentRoute
   '/admin': typeof AppAdminIndexRoute
   '/kmu': typeof AppKmuIndexRoute
+  '/supervisor': typeof AppSupervisorIndexRoute
   '/institutes/request': typeof InstitutesRequestIndexRoute
+  '/research/$id': typeof AppStudentResearchIdRoute
+  '/research/new': typeof AppStudentResearchNewRoute
   '/kmu/institutes/$id': typeof AppKmuInstitutesIdRoute
   '/kmu/institutes': typeof AppKmuInstitutesIndexRoute
 }
@@ -250,27 +302,34 @@ export interface FileRoutesById {
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
+  '/_app/_student': typeof AppStudentRouteWithChildren
   '/_app/admin': typeof AppAdminRouteWithChildren
-  '/_app/home': typeof AppHomeRoute
   '/_app/kmu': typeof AppKmuRouteWithChildren
-  '/_app/profile': typeof AppProfileRoute
-  '/_app/supervisor': typeof AppSupervisorRoute
+  '/_app/supervisor': typeof AppSupervisorRouteWithChildren
   '/dev/gallery': typeof DevGalleryRoute
   '/invite/$token': typeof InviteTokenRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
   '/register/': typeof RegisterIndexRoute
+  '/_app/_student/home': typeof AppStudentHomeRoute
+  '/_app/_student/profile': typeof AppStudentProfileRoute
+  '/_app/_student/test-a-title': typeof AppStudentTestATitleRoute
   '/_app/admin/profile': typeof AppAdminProfileRoute
   '/_app/admin/programs': typeof AppAdminProgramsRoute
   '/_app/admin/supervisors': typeof AppAdminSupervisorsRoute
   '/_app/kmu/rules': typeof AppKmuRulesRoute
+  '/_app/supervisor/review': typeof AppSupervisorReviewRoute
+  '/_app/supervisor/students': typeof AppSupervisorStudentsRoute
   '/api/files/$kind': typeof ApiFilesKindRoute
   '/institutes/request/$ref': typeof InstitutesRequestRefRoute
   '/institutes/request/sent': typeof InstitutesRequestSentRoute
   '/_app/admin/': typeof AppAdminIndexRoute
   '/_app/kmu/': typeof AppKmuIndexRoute
+  '/_app/supervisor/': typeof AppSupervisorIndexRoute
   '/institutes/request/': typeof InstitutesRequestIndexRoute
+  '/_app/_student/research/$id': typeof AppStudentResearchIdRoute
+  '/_app/_student/research/new': typeof AppStudentResearchNewRoute
   '/_app/kmu/institutes/$id': typeof AppKmuInstitutesIdRoute
   '/_app/kmu/institutes/': typeof AppKmuInstitutesIndexRoute
 }
@@ -283,9 +342,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sign-in'
     | '/admin'
-    | '/home'
     | '/kmu'
-    | '/profile'
     | '/supervisor'
     | '/dev/gallery'
     | '/invite/$token'
@@ -293,16 +350,24 @@ export interface FileRouteTypes {
     | '/register/academic'
     | '/register/done'
     | '/register/'
+    | '/home'
+    | '/profile'
+    | '/test-a-title'
     | '/admin/profile'
     | '/admin/programs'
     | '/admin/supervisors'
     | '/kmu/rules'
+    | '/supervisor/review'
+    | '/supervisor/students'
     | '/api/files/$kind'
     | '/institutes/request/$ref'
     | '/institutes/request/sent'
     | '/admin/'
     | '/kmu/'
+    | '/supervisor/'
     | '/institutes/request/'
+    | '/research/$id'
+    | '/research/new'
     | '/kmu/institutes/$id'
     | '/kmu/institutes/'
   fileRoutesByTo: FileRoutesByTo
@@ -312,25 +377,30 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/reset-password'
     | '/sign-in'
-    | '/home'
-    | '/profile'
-    | '/supervisor'
     | '/dev/gallery'
     | '/invite/$token'
     | '/onboarding/profile'
     | '/register/academic'
     | '/register/done'
     | '/register'
+    | '/home'
+    | '/profile'
+    | '/test-a-title'
     | '/admin/profile'
     | '/admin/programs'
     | '/admin/supervisors'
     | '/kmu/rules'
+    | '/supervisor/review'
+    | '/supervisor/students'
     | '/api/files/$kind'
     | '/institutes/request/$ref'
     | '/institutes/request/sent'
     | '/admin'
     | '/kmu'
+    | '/supervisor'
     | '/institutes/request'
+    | '/research/$id'
+    | '/research/new'
     | '/kmu/institutes/$id'
     | '/kmu/institutes'
   id:
@@ -341,10 +411,9 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/reset-password'
     | '/sign-in'
+    | '/_app/_student'
     | '/_app/admin'
-    | '/_app/home'
     | '/_app/kmu'
-    | '/_app/profile'
     | '/_app/supervisor'
     | '/dev/gallery'
     | '/invite/$token'
@@ -352,16 +421,24 @@ export interface FileRouteTypes {
     | '/register/academic'
     | '/register/done'
     | '/register/'
+    | '/_app/_student/home'
+    | '/_app/_student/profile'
+    | '/_app/_student/test-a-title'
     | '/_app/admin/profile'
     | '/_app/admin/programs'
     | '/_app/admin/supervisors'
     | '/_app/kmu/rules'
+    | '/_app/supervisor/review'
+    | '/_app/supervisor/students'
     | '/api/files/$kind'
     | '/institutes/request/$ref'
     | '/institutes/request/sent'
     | '/_app/admin/'
     | '/_app/kmu/'
+    | '/_app/supervisor/'
     | '/institutes/request/'
+    | '/_app/_student/research/$id'
+    | '/_app/_student/research/new'
     | '/_app/kmu/institutes/$id'
     | '/_app/kmu/institutes/'
   fileRoutesById: FileRoutesById
@@ -429,6 +506,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/_student': {
+      id: '/_app/_student'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppStudentRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/admin': {
       id: '/_app/admin'
       path: '/admin'
@@ -436,25 +520,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/home': {
-      id: '/_app/home'
-      path: '/home'
-      fullPath: '/home'
-      preLoaderRoute: typeof AppHomeRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/kmu': {
       id: '/_app/kmu'
       path: '/kmu'
       fullPath: '/kmu'
       preLoaderRoute: typeof AppKmuRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/profile': {
-      id: '/_app/profile'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof AppProfileRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/supervisor': {
@@ -506,6 +576,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterDoneRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/_student/home': {
+      id: '/_app/_student/home'
+      path: '/home'
+      fullPath: '/home'
+      preLoaderRoute: typeof AppStudentHomeRouteImport
+      parentRoute: typeof AppStudentRoute
+    }
+    '/_app/_student/profile': {
+      id: '/_app/_student/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AppStudentProfileRouteImport
+      parentRoute: typeof AppStudentRoute
+    }
+    '/_app/_student/test-a-title': {
+      id: '/_app/_student/test-a-title'
+      path: '/test-a-title'
+      fullPath: '/test-a-title'
+      preLoaderRoute: typeof AppStudentTestATitleRouteImport
+      parentRoute: typeof AppStudentRoute
+    }
     '/_app/admin/': {
       id: '/_app/admin/'
       path: '/'
@@ -548,6 +639,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppKmuRulesRouteImport
       parentRoute: typeof AppKmuRoute
     }
+    '/_app/supervisor/': {
+      id: '/_app/supervisor/'
+      path: '/'
+      fullPath: '/supervisor/'
+      preLoaderRoute: typeof AppSupervisorIndexRouteImport
+      parentRoute: typeof AppSupervisorRoute
+    }
+    '/_app/supervisor/review': {
+      id: '/_app/supervisor/review'
+      path: '/review'
+      fullPath: '/supervisor/review'
+      preLoaderRoute: typeof AppSupervisorReviewRouteImport
+      parentRoute: typeof AppSupervisorRoute
+    }
+    '/_app/supervisor/students': {
+      id: '/_app/supervisor/students'
+      path: '/students'
+      fullPath: '/supervisor/students'
+      preLoaderRoute: typeof AppSupervisorStudentsRouteImport
+      parentRoute: typeof AppSupervisorRoute
+    }
     '/api/files/$kind': {
       id: '/api/files/$kind'
       path: '/api/files/$kind'
@@ -576,6 +688,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InstitutesRequestSentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/_student/research/$id': {
+      id: '/_app/_student/research/$id'
+      path: '/research/$id'
+      fullPath: '/research/$id'
+      preLoaderRoute: typeof AppStudentResearchIdRouteImport
+      parentRoute: typeof AppStudentRoute
+    }
+    '/_app/_student/research/new': {
+      id: '/_app/_student/research/new'
+      path: '/research/new'
+      fullPath: '/research/new'
+      preLoaderRoute: typeof AppStudentResearchNewRouteImport
+      parentRoute: typeof AppStudentRoute
+    }
     '/_app/kmu/institutes/': {
       id: '/_app/kmu/institutes/'
       path: '/institutes'
@@ -592,6 +718,26 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface AppStudentRouteChildren {
+  AppStudentHomeRoute: typeof AppStudentHomeRoute
+  AppStudentProfileRoute: typeof AppStudentProfileRoute
+  AppStudentTestATitleRoute: typeof AppStudentTestATitleRoute
+  AppStudentResearchIdRoute: typeof AppStudentResearchIdRoute
+  AppStudentResearchNewRoute: typeof AppStudentResearchNewRoute
+}
+
+const AppStudentRouteChildren: AppStudentRouteChildren = {
+  AppStudentHomeRoute: AppStudentHomeRoute,
+  AppStudentProfileRoute: AppStudentProfileRoute,
+  AppStudentTestATitleRoute: AppStudentTestATitleRoute,
+  AppStudentResearchIdRoute: AppStudentResearchIdRoute,
+  AppStudentResearchNewRoute: AppStudentResearchNewRoute,
+}
+
+const AppStudentRouteWithChildren = AppStudentRoute._addFileChildren(
+  AppStudentRouteChildren,
+)
 
 interface AppAdminRouteChildren {
   AppAdminProfileRoute: typeof AppAdminProfileRoute
@@ -628,20 +774,34 @@ const AppKmuRouteChildren: AppKmuRouteChildren = {
 const AppKmuRouteWithChildren =
   AppKmuRoute._addFileChildren(AppKmuRouteChildren)
 
+interface AppSupervisorRouteChildren {
+  AppSupervisorReviewRoute: typeof AppSupervisorReviewRoute
+  AppSupervisorStudentsRoute: typeof AppSupervisorStudentsRoute
+  AppSupervisorIndexRoute: typeof AppSupervisorIndexRoute
+}
+
+const AppSupervisorRouteChildren: AppSupervisorRouteChildren = {
+  AppSupervisorReviewRoute: AppSupervisorReviewRoute,
+  AppSupervisorStudentsRoute: AppSupervisorStudentsRoute,
+  AppSupervisorIndexRoute: AppSupervisorIndexRoute,
+}
+
+const AppSupervisorRouteWithChildren = AppSupervisorRoute._addFileChildren(
+  AppSupervisorRouteChildren,
+)
+
 interface AppRouteChildren {
+  AppStudentRoute: typeof AppStudentRouteWithChildren
   AppAdminRoute: typeof AppAdminRouteWithChildren
-  AppHomeRoute: typeof AppHomeRoute
   AppKmuRoute: typeof AppKmuRouteWithChildren
-  AppProfileRoute: typeof AppProfileRoute
-  AppSupervisorRoute: typeof AppSupervisorRoute
+  AppSupervisorRoute: typeof AppSupervisorRouteWithChildren
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppStudentRoute: AppStudentRouteWithChildren,
   AppAdminRoute: AppAdminRouteWithChildren,
-  AppHomeRoute: AppHomeRoute,
   AppKmuRoute: AppKmuRouteWithChildren,
-  AppProfileRoute: AppProfileRoute,
-  AppSupervisorRoute: AppSupervisorRoute,
+  AppSupervisorRoute: AppSupervisorRouteWithChildren,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

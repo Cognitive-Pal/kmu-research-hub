@@ -333,6 +333,7 @@ describe("supervisor decisions", () => {
     ])
     expect(d.student.enrollmentNo).toBe("ENR-usr_ayesha")
     expect(d.check?.band).toBe("original")
+    expect(d.request.status).toBe("pending")
   })
 
   it("two approvals at once never share a Research ID", async () => {

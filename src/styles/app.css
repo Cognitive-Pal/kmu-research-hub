@@ -10,6 +10,7 @@
 @import "./app-page.css";
 @import "./app-admin.css";
 @import "./app-institutes.css";
+@import "./app-research.css";
 @import "./print-slips.css";
 
 /* Base UI portals the dialog to <body>: pin its viewport over the page. rh.css draws the scrim. */

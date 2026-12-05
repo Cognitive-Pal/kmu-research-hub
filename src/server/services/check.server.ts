@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm"
 import { hasRole } from "@/domain/authz"
+import { pickClientRules } from "@/domain/rules"
 import { newId } from "@/domain/ids"
 import { scoreCandidates } from "@/domain/scoring"
 import { normaliseTitle } from "@/domain/text"
@@ -10,6 +11,8 @@ import { embeddingText, findCandidates } from "../repos/similarity.server"
 import { readRules } from "./rules.server"
 import type { Deps } from "../deps.server"
 import type { Viewer } from "@/domain/authz"
+import type { MatchView } from "@/domain/scoring"
+import type { Band } from "@/domain/similarity-bands"
 
 const SHORT_TITLE = "Use at least 10 characters."
 
@@ -79,13 +82,42 @@ export async function runCheck(
         .update(research)
         .set({ latestCheckId: checkId, updatedAt: at })
         .where(eq(research.id, input.researchId))
-    return { checkId, ...scored, rulesVersion: version, meaningSkipped }
+    return toCheckView({
+      id: checkId,
+      overall: scored.overall,
+      band: scored.band,
+      matches: scored.matches,
+      meaningSkipped,
+      createdAt: at,
+    })
   })
 }
 
-/** "Test a title": the same check with no research attached, open to any signed-in student. */
-export const testTitle = (
+/** "Test a title": the same check with no research attached, plus the rules that place it in a band. */
+export async function testTitle(
   deps: Deps,
   viewer: Viewer,
   input: { title: string; keywords: Array<string> }
-) => runCheck(deps, viewer, { researchId: null, ...input })
+) {
+  const check = await runCheck(deps, viewer, { researchId: null, ...input })
+  const { rules } = await readRules(deps)
+  return { ...check, rules: pickClientRules(rules) }
+}
+
+/** A stored check as screens show it. */
+export const toCheckView = (c: {
+  id: string
+  overall: number
+  band: Band
+  matches: Array<MatchView>
+  meaningSkipped: boolean
+  createdAt: Date
+}) => ({
+  checkId: c.id,
+  overall: c.overall,
+  band: c.band,
+  matches: c.matches,
+  meaningSkipped: c.meaningSkipped,
+  at: c.createdAt,
+})
+export type CheckView = ReturnType<typeof toCheckView>

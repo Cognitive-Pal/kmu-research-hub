@@ -305,6 +305,16 @@ label.drop:focus-within {
   }
   .rh-nav {
     flex-direction: row;
+    overflow-x: auto;
+  }
+  .rh-nav__item {
+    white-space: nowrap;
+  }
+  /* Brand and account on the first row, the navigation as one scrollable row below. */
+  .rh-side > div:has(.rh-nav) {
+    order: 1;
+    flex-basis: 100%;
+    min-width: 0;
   }
   .rh-side__foot {
     margin-top: 0;

@@ -16,7 +16,8 @@ export type MatchItemProps = {
   wording: number
   meaning: number
   exact?: boolean
-  link: LinkOptions
+  /** Opens the record; without it the match is plain text. */
+  link?: LinkOptions
   hideLayers?: boolean
   rules?: BandRules
   className?: string
@@ -38,8 +39,9 @@ export function MatchItem({
 }: MatchItemProps) {
   const overall = exact ? 100 : Math.max(wording, meaning)
   const band = bandFor(overall, rules)
-  return (
-    <Link {...link} className={cx("rh-match", `rh-match--${band}`, className)}>
+  const cls = cx("rh-match", `rh-match--${band}`, className)
+  const body = (
+    <>
       <div className="rh-match__main">
         <span className="rh-match__title">{title}</span>
         <span className="rh-match__meta">
@@ -67,6 +69,13 @@ export function MatchItem({
         <span className="rh-match__pct">{overall}%</span>
         <span className="rh-match__band">{BAND_MARK[band].short}</span>
       </div>
+    </>
+  )
+  return link ? (
+    <Link {...link} className={cls}>
+      {body}
     </Link>
+  ) : (
+    <div className={cls}>{body}</div>
   )
 }

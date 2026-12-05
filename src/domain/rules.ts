@@ -82,3 +82,12 @@ export function ruleChanges(
     .filter((k) => before[k] !== after[k])
     .map((key) => ({ key, from: before[key], to: after[key] }))
 }
+
+/** The rules the browser needs for bands and keyword limits. */
+export const pickClientRules = (r: UniversityRules) => ({
+  warnAt: r.warnAt,
+  blockAt: r.blockAt,
+  keywordsMin: r.keywordsMin,
+  keywordsMax: r.keywordsMax,
+})
+export type ClientRules = ReturnType<typeof pickClientRules>

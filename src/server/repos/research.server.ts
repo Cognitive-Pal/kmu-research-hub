@@ -1,14 +1,19 @@
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm"
 import { karachiYear } from "@/domain/dates"
 import { newId } from "@/domain/ids"
 import { ACTIVE_STAGES } from "@/domain/research"
 import {
   profiles,
+  programs,
   research,
   researchEvents,
+  similarityChecks,
+  students,
   supervisors,
 } from "../db/schema.server"
 import type { Executor } from "../db/client.server"
+import type { EventData } from "@/domain/research-events"
+import type { Stage } from "@/domain/research"
 
 export type ResearchRow = typeof research.$inferSelect
 
@@ -149,7 +154,8 @@ export function researchEventsOf(ex: Executor, researchId: string) {
     .select({
       id: researchEvents.id,
       kind: researchEvents.kind,
-      data: researchEvents.data,
+      // Events only ever store flat values (ids, notes, scores).
+      data: sql<EventData | null>`${researchEvents.data}`,
       at: researchEvents.createdAt,
       actorName: profiles.fullName,
     })
@@ -227,4 +233,40 @@ export async function setEmbedding(
     .update(research)
     .set({ embedding, embeddingModel: model })
     .where(eq(research.id, id))
+}
+
+/** Research a supervisor has accepted, in the given stages, newest change first. */
+export function supervisedRows(
+  ex: Executor,
+  supervisorId: string,
+  stages: Array<Stage>
+) {
+  return ex
+    .select({
+      researchId: research.id,
+      title: research.title,
+      stage: research.stage,
+      researchCode: research.researchCode,
+      updatedAt: research.updatedAt,
+      acceptedAt: research.acceptedAt,
+      approvedAt: research.approvedAt,
+      studentName: profiles.fullName,
+      program: programs.code,
+      semester: students.semester,
+      enrollmentNo: students.enrollmentNo,
+      band: similarityChecks.band,
+      score: similarityChecks.overall,
+    })
+    .from(research)
+    .innerJoin(profiles, eq(profiles.id, research.leadStudentId))
+    .leftJoin(students, eq(students.userId, research.leadStudentId))
+    .leftJoin(programs, eq(programs.id, research.programId))
+    .leftJoin(similarityChecks, eq(similarityChecks.id, research.latestCheckId))
+    .where(
+      and(
+        eq(research.supervisorId, supervisorId),
+        inArray(research.stage, stages)
+      )
+    )
+    .orderBy(desc(research.updatedAt))
 }

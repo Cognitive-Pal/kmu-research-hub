@@ -26,3 +26,17 @@ const dayMonth = new Intl.DateTimeFormat("en-GB", {
 /** "today" or a short date like "25 Nov", in Karachi time. For lists. */
 export const dayLabel = (d: Date, now: Date) =>
   list.format(d) === list.format(now) ? "today" : dayMonth.format(d)
+
+const DAY_MS = 86_400_000
+
+/** Whole days between two moments. */
+export const daysBetween = (from: Date, to: Date) =>
+  Math.floor((to.getTime() - from.getTime()) / DAY_MS)
+
+/** "today", "yesterday" or "5 days ago". For how long something has waited. */
+export function ageLabel(from: Date, now: Date): string {
+  const days = daysBetween(from, now)
+  if (days < 1) return "today"
+  if (days === 1) return "yesterday"
+  return `${days} days ago`
+}

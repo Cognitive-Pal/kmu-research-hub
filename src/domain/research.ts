@@ -82,3 +82,22 @@ export const researchInput = (
       .min(50, "Write at least 50 characters.")
       .max(2000, "Use at most 2,000 characters."),
   })
+
+const id = z.string().min(1).max(64)
+const keywordList = z.array(z.string().max(40)).max(20)
+
+/** What the browser sends to save a draft. Lengths and keyword limits are checked by the service against the rules. */
+export const draftInput = z.object({
+  researchId: id.optional(),
+  title: z.string().max(300),
+  keywords: keywordList,
+  abstract: z.string().max(2000),
+  expectedVersion: z.number().int().positive().optional(),
+})
+export const checkInput = z.object({
+  researchId: id.optional(),
+  title: z.string().max(300),
+  keywords: keywordList,
+})
+export const sendInput = z.object({ researchId: id, supervisorId: id })
+export const researchRef = z.object({ researchId: id })

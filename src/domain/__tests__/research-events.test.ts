@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest"
+import { eventLine } from "@/domain/research-events"
+
+describe("eventLine", () => {
+  it("names the actor and the Research ID", () => {
+    expect(
+      eventLine({ kind: "accepted", data: null, actorName: "Dr. Farah Naz" })
+    ).toBe("Dr. Farah Naz accepted the request")
+    expect(
+      eventLine({
+        kind: "approved",
+        data: { researchCode: "IPMR-DPT-2026-001" },
+        actorName: "Dr. Farah Naz",
+      })
+    ).toBe("Research ID IPMR-DPT-2026-001 issued")
+    expect(
+      eventLine({
+        kind: "sent",
+        data: { afterRevision: true },
+        actorName: null,
+      })
+    ).toBe("Revised title sent back to the supervisor")
+  })
+})

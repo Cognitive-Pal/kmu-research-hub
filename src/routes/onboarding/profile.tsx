@@ -53,7 +53,7 @@ function SupervisorProfile() {
   const places = PLACES.includes(form.placesPerSession)
     ? PLACES
     : [...PLACES, form.placesPerSession]
-  const home = () => navigate({ to: "/home" })
+  const home = () => navigate({ to: "/supervisor" })
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
