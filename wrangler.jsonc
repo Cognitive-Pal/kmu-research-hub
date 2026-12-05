@@ -22,6 +22,7 @@
         "max_retries": 5,
         "dead_letter_queue": "kmu-jobs-dlq",
       },
+      { "queue": "kmu-jobs-dlq", "max_batch_size": 100 },
     ],
   },
   "triggers": { "crons": ["*/5 * * * *"] },
@@ -55,6 +56,8 @@
     "MAIL_FROM": "Research Hub <hub@example.edu.pk>",
     // Cloudflare's always-pass test site key until the real widget is created (plan 07).
     "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+    // Gets the dead-letter alerts. The real address comes with the production setup (plan 07 task 5).
+    "OPS_EMAIL": "ops@example.edu.pk",
   },
   "env": {
     "preview": {
@@ -76,6 +79,7 @@
             "max_retries": 5,
             "dead_letter_queue": "kmu-jobs-preview-dlq",
           },
+          { "queue": "kmu-jobs-preview-dlq", "max_batch_size": 100 },
         ],
       },
       "triggers": { "crons": ["*/5 * * * *"] },
@@ -107,6 +111,7 @@
         "AWS_REGION": "ap-southeast-1",
         "MAIL_FROM": "Research Hub <hub@example.edu.pk>",
         "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+        "OPS_EMAIL": "ops@example.edu.pk",
       },
     },
   },

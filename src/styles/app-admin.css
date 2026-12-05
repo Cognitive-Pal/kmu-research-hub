@@ -354,3 +354,34 @@ label.drop:focus-within {
     margin-top: 8px;
   }
 }
+
+/* Audit log and failed jobs */
+.audit-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.audit-filters .rh-select {
+  min-width: 200px;
+}
+.audit-when {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.audit-subject {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  word-break: break-all;
+}
+.audit-more {
+  display: flex;
+  justify-content: center;
+  padding-top: 16px;
+}
+.jobs-error {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  word-break: break-word;
+}

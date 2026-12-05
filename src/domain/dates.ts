@@ -13,9 +13,21 @@ const record = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
 })
 
+const dateTime = new Intl.DateTimeFormat("en-GB", {
+  timeZone: TZ,
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+})
+
 export const karachiYear = (d: Date) => Number(year.format(d))
 export const formatListDate = (d: Date) => list.format(d)
 export const formatRecordDate = (d: Date) => record.format(d)
+/** "5 Dec 2026, 14:03" in Karachi time. For logs. */
+export const formatDateTime = (d: Date) => dateTime.format(d)
 
 const dayMonth = new Intl.DateTimeFormat("en-GB", {
   timeZone: TZ,

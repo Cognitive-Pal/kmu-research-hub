@@ -2,6 +2,7 @@ import handler from "@tanstack/react-start/server-entry"
 import { workersAiEmbedder } from "@/server/ai/workers-ai.server"
 import { neonAuth } from "@/server/auth/neon-auth.server"
 import { createDb } from "@/server/db/client.server"
+import { handleDeadLetters } from "@/server/jobs/dead-letter.server"
 import { runHourlyTasks } from "@/server/jobs/hourly.server"
 import { drainPendingJobs, runJob } from "@/server/jobs/jobs.server"
 import { cloudflareRateLimits } from "@/server/rate-limit.server"
@@ -97,6 +98,18 @@ export default {
     inScope(env as AppEnv, ctx, async () => handler.fetch(request)),
 
   async queue(batch, env, ctx) {
+    if (batch.queue.endsWith("-dlq")) {
+      await inScope(env as AppEnv, ctx, ({ db, ports }) =>
+        handleDeadLetters(
+          db,
+          ports,
+          batch.messages.map((m) => String(m.body)),
+          env.OPS_EMAIL
+        )
+      )
+      batch.ackAll()
+      return
+    }
     await inScope(env as AppEnv, ctx, ({ db, ports }) =>
       Promise.all(
         batch.messages.map(async (msg) => {

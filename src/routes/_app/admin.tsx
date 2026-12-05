@@ -42,6 +42,7 @@ const NAV: Array<{ label?: string; items: Array<NavItem> }> = [
         icon: "building",
         link: { to: "/admin/profile" },
       },
+      { label: "Audit log", icon: "table", link: { to: "/admin/audit" } },
     ],
   },
 ]
