@@ -1,6 +1,10 @@
-import { and, eq, isNull } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm"
 import { newId } from "@/domain/ids"
 import {
+  profiles,
+  programs,
+  research,
+  similarityChecks,
   students,
   supervisionConfirmations,
   supervisionRequests,
@@ -107,4 +111,50 @@ export async function markFirstConfirmed(
     .where(
       and(eq(students.userId, studentId), isNull(students.firstConfirmedAt))
     )
+}
+
+/** A supervisor's requests with what the list shows: student, title, check band and score. */
+export function inboxRows(
+  ex: Executor,
+  supervisorId: string,
+  status: "pending" | "decided"
+) {
+  const pending = status === "pending"
+  return ex
+    .select({
+      requestId: supervisionRequests.id,
+      researchId: research.id,
+      status: supervisionRequests.status,
+      title: research.title,
+      keywords: research.keywords,
+      stage: research.stage,
+      band: similarityChecks.band,
+      score: similarityChecks.overall,
+      createdAt: supervisionRequests.createdAt,
+      decidedAt: supervisionRequests.decidedAt,
+      studentName: profiles.fullName,
+      program: programs.code,
+      semester: students.semester,
+      enrollmentNo: students.enrollmentNo,
+    })
+    .from(supervisionRequests)
+    .innerJoin(research, eq(research.id, supervisionRequests.researchId))
+    .innerJoin(profiles, eq(profiles.id, research.leadStudentId))
+    .leftJoin(students, eq(students.userId, research.leadStudentId))
+    .leftJoin(programs, eq(programs.id, research.programId))
+    .leftJoin(similarityChecks, eq(similarityChecks.id, research.latestCheckId))
+    .where(
+      and(
+        eq(supervisionRequests.supervisorId, supervisorId),
+        pending
+          ? eq(supervisionRequests.status, "pending")
+          : inArray(supervisionRequests.status, ["accepted", "declined"])
+      )
+    )
+    .orderBy(
+      pending
+        ? asc(supervisionRequests.createdAt)
+        : desc(supervisionRequests.decidedAt)
+    )
+    .limit(pending ? 200 : 50)
 }
