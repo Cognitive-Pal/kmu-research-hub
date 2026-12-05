@@ -1,4 +1,27 @@
-export type EventData = Record<string, string | number | boolean | null>
+type EventValue =
+  string | number | boolean | null | Array<string> | Record<string, string>
+export type EventData = Record<string, EventValue>
+
+/** One changed field of an edit, as the history shows it. */
+export type FieldChange = { field: string; before: string; after: string }
+
+/** The before and after of each field an "edited" event records. */
+export function fieldChanges(d: EventData | null): Array<FieldChange> {
+  const fields = Array.isArray(d?.fields) ? d.fields : []
+  const side = (k: "before" | "after") => {
+    const v = d?.[k]
+    return v && typeof v === "object" && !Array.isArray(v) ? v : {}
+  }
+  const before = side("before")
+  const after = side("after")
+  return fields
+    .filter((f) => f in before || f in after)
+    .map((field) => ({
+      field,
+      before: before[field] ?? "",
+      after: after[field] ?? "",
+    }))
+}
 
 export type ResearchEvent = {
   kind: string

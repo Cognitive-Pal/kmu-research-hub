@@ -538,3 +538,35 @@ export const cosupervisorRequests = pgTable(
       .where(sql`${t.status} = 'pending'`),
   ]
 )
+
+/** Append-only (trigger): a typo is fixed with a new comment. */
+export const researchComments = pgTable(
+  "research_comments",
+  {
+    id: text("id").primaryKey(),
+    researchId: text("research_id")
+      .notNull()
+      .references(() => research.id),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => profiles.id),
+    body: text("body").notNull(),
+    createdAt: ts("created_at").notNull(),
+  },
+  (t) => [index("research_comments_research_idx").on(t.researchId, t.createdAt)]
+)
+
+/** When each person was last emailed about comments on a research, so they get at most one email an hour. */
+export const commentNotifications = pgTable(
+  "comment_notifications",
+  {
+    researchId: text("research_id")
+      .notNull()
+      .references(() => research.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => profiles.id),
+    lastNotifiedAt: ts("last_notified_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.researchId, t.userId] })]
+)

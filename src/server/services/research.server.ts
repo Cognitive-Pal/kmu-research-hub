@@ -166,11 +166,22 @@ export async function saveDraft(
       "draft",
       "revision",
     ])
-    const changed = [
-      r.title !== fields.title && "title",
-      r.abstract !== fields.abstract && "abstract",
-      r.keywords.join("\n") !== fields.keywords.join("\n") && "keywords",
-    ].filter(Boolean)
+    // Keywords are kept as one line so every event value stays a plain string.
+    const was = {
+      title: r.title,
+      abstract: r.abstract ?? "",
+      keywords: r.keywords.join(", "),
+    }
+    const now = {
+      title: fields.title,
+      abstract: fields.abstract,
+      keywords: fields.keywords.join(", "),
+    }
+    const changed = (["title", "abstract", "keywords"] as const).filter(
+      (f) => was[f] !== now[f]
+    )
+    const pick = (o: Record<string, string>) =>
+      Object.fromEntries(changed.map((f) => [f, o[f] ?? ""]))
     const version = await updateResearch(
       tx,
       researchId,
@@ -183,7 +194,7 @@ export async function saveDraft(
         researchId,
         actorId: viewer.userId,
         kind: "edited",
-        data: { fields: changed },
+        data: { fields: changed, before: pick(was), after: pick(now) },
       })
     return { researchId, version }
   })

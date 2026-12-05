@@ -468,3 +468,25 @@ export function outsideCoSupervisorInvitation(v: {
     ],
   })
 }
+
+export function commentAdded(v: {
+  name: string
+  authorName: string
+  title: string
+  body: string
+  link: string
+}): Mail {
+  const excerpt = v.body.length > 300 ? `${v.body.slice(0, 297)}...` : v.body
+  return mail({
+    subject: `${v.authorName} commented on "${v.title}"`,
+    paragraphs: [
+      `Assalam-o-Alaikum ${v.name},`,
+      `${v.authorName} commented on "${v.title}":`,
+      excerpt,
+    ],
+    button: { label: "Read and reply", link: v.link },
+    after: [
+      "You get at most one email an hour about comments on this research.",
+    ],
+  })
+}
