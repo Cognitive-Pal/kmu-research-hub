@@ -11,14 +11,16 @@ import {
 } from "@/components/rh"
 import { readSpreadsheet } from "@/components/app/spreadsheet-reader"
 import {
+  FIRST_DATA_ROW,
   MAX_ARCHIVE_ROWS,
   fileChecks,
   guessArchiveColumn,
   guessArchiveColumns,
 } from "@/domain/archive"
 import { programsQuery } from "@/features/institutes/setup.queries"
+import { adminInstituteQuery } from "@/features/supervisors/supervisors.queries"
 import { isAppError } from "@/lib/app-error"
-import { batchRows, sheetRows } from "./archive-rows"
+import { batchRows, droppedCopies, sheetRows } from "./archive-rows"
 import { startArchiveImportFn } from "./archive.functions"
 import { useImportRunner } from "./archive.mutations"
 import { FilePicker } from "./file-picker"
@@ -53,6 +55,7 @@ type Sheet = {
 /** Upload, match columns, check, import. Nothing is written until the last step. */
 export function ImportWizard({ instituteId }: { instituteId: string }) {
   const { data: programs } = useSuspenseQuery(programsQuery(instituteId))
+  const { data: institute } = useSuspenseQuery(adminInstituteQuery(instituteId))
   const navigate = useNavigate()
   const runner = useImportRunner()
   const [step, setStep] = useState(0)
@@ -61,15 +64,26 @@ export function ImportWizard({ instituteId }: { instituteId: string }) {
   const [error, setError] = useState<string | null>(null)
   const [reading, setReading] = useState(false)
   const [starting, setStarting] = useState(false)
+  /** The copy to keep of each title repeated in the file, by normalised title. */
+  const [keep, setKeep] = useState<Record<string, number>>({})
 
   const prepared = useMemo(() => {
     if (!sheet) return null
-    const rows = sheetRows(sheet.rows, mapping)
+    const cells = sheetRows(sheet.rows, mapping)
+    const checks = fileChecks(cells, { programs, institute })
+    const dropped = droppedCopies(checks.duplicateTitles, keep)
+    const { rows, invalid } = batchRows(cells)
+    const sent = rows.filter((r) => !dropped.has(r.row))
+    const other = new Set(checks.otherInstitute)
     return {
-      checks: fileChecks(rows, programs),
-      ...batchRows(rows),
+      cells,
+      checks,
+      invalid,
+      dropped: [...dropped],
+      rows: sent,
+      added: sent.filter((r) => !other.has(r.row)).length,
     }
-  }, [sheet, mapping, programs])
+  }, [sheet, mapping, programs, institute, keep])
   const missing = (["title", "year"] as const).filter(
     (f) => !mapping.includes(f)
   )
@@ -87,6 +101,7 @@ export function ImportWizard({ instituteId }: { instituteId: string }) {
           `This file has ${n(s.rows.length)} rows. Import at most ${n(MAX_ARCHIVE_ROWS)} at a time: split it into smaller files.`
         )
       setSheet({ fileName: file.name, ...s })
+      setKeep({})
       setMapping(guessArchiveColumns(s.headers))
       setStep(1)
     } catch {
@@ -117,7 +132,11 @@ export function ImportWizard({ instituteId }: { instituteId: string }) {
           rowCount: prepared.rows.length,
         },
       })
-      rememberMapping(importId, { fileName: sheet.fileName, mapping })
+      rememberMapping(importId, {
+        fileName: sheet.fileName,
+        mapping,
+        dropped: prepared.dropped,
+      })
       setStep(3)
       await runner.mutateAsync({ importId, rows: prepared.rows, offset: 0 })
       await navigate({
@@ -252,12 +271,42 @@ export function ImportWizard({ instituteId }: { instituteId: string }) {
                     />
                   ) : null}
                   {prepared.checks.duplicateTitles.map((d) => (
-                    <CheckLine
-                      key={d.rows.join()}
-                      title={`“${d.title}” appears ${d.rows.length} times`}
-                      note={`Rows ${rowList(d.rows)}. The first copy is imported and the others are left out.`}
-                    />
+                    <li key={d.key}>
+                      <Icon name="alert" className="warn" />
+                      <fieldset className="im-copies">
+                        <legend>
+                          “{d.title}” appears {d.rows.length} times
+                        </legend>
+                        <small>Choose the copy to import.</small>
+                        {d.rows.map((row) => {
+                          const c = prepared.cells[row - FIRST_DATA_ROW]
+                          return (
+                            <label key={row}>
+                              <input
+                                type="radio"
+                                name={`keep-${d.key}`}
+                                checked={(keep[d.key] ?? d.rows[0]) === row}
+                                onChange={() =>
+                                  setKeep((k) => ({ ...k, [d.key]: row }))
+                                }
+                              />
+                              Row {row}
+                              {[c?.year, c?.studentNames, c?.supervisorName]
+                                .filter(Boolean)
+                                .map((x) => ` · ${x}`)
+                                .join("")}
+                            </label>
+                          )
+                        })}
+                      </fieldset>
+                    </li>
                   ))}
+                  {prepared.checks.otherInstitute.length ? (
+                    <CheckLine
+                      title={`${plural(prepared.checks.otherInstitute.length, "row")} ${prepared.checks.otherInstitute.length === 1 ? "names" : "name"} another institute`}
+                      note={`Spreadsheet ${prepared.checks.otherInstitute.length === 1 ? "row" : "rows"} ${rowList(prepared.checks.otherInstitute)}. They are left out, because this import is for ${institute.code} only.`}
+                    />
+                  ) : null}
                   {prepared.checks.unknownPrograms.length ? (
                     <CheckLine
                       title={`${plural(prepared.checks.unknownPrograms.length, "program")} not in your program list`}
@@ -274,10 +323,11 @@ export function ImportWizard({ instituteId }: { instituteId: string }) {
                   variant="primary"
                   icon="upload"
                   loading={starting}
-                  disabled={!prepared.rows.length}
+                  disabled={!prepared.added}
                   onClick={() => void start()}
                 >
-                  Import {n(prepared.rows.length)} theses
+                  Import {n(prepared.added)}{" "}
+                  {prepared.added === 1 ? "thesis" : "theses"}
                 </Button>
               </div>
             </>
@@ -291,9 +341,10 @@ export function ImportWizard({ instituteId }: { instituteId: string }) {
             <Panel title="What will be imported">
               <div className="im-panel">
                 <div>
-                  <p className="im-big">{n(prepared.rows.length)}</p>
+                  <p className="im-big">{n(prepared.added)}</p>
                   <p>
-                    of {n(sheet?.rows.length ?? 0)} rows have a title and a year
+                    of {n(sheet?.rows.length ?? 0)} rows will be added to the
+                    library
                   </p>
                 </div>
                 <ul className="im-checks">

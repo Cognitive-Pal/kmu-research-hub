@@ -192,6 +192,29 @@ describe("archive import", () => {
     ])
   })
 
+  it("leaves out rows whose Institute is another institute", async () => {
+    const t = testDeps()
+    const { importId } = await startArchiveImport(t.deps, admin, {
+      instituteId: "ins_ipmr",
+      fileName: "mixed.xlsx",
+      rowCount: 3,
+    })
+    const [a, b, c] = rowsOf(3)
+    const result = await addArchiveBatch(t.deps, admin, {
+      importId,
+      offset: 0,
+      rows: [
+        { ...a!, institute: "IPMR, Peshawar" },
+        { ...b!, institute: "PIC" },
+        c!,
+      ],
+    })
+    expect(result).toEqual({
+      imported: 2,
+      skipped: [{ row: 3, reason: "Names another institute: PIC" }],
+    })
+  })
+
   it("refuses a batch that does not continue where the import stopped", async () => {
     const t = testDeps()
     const { importId } = await startArchiveImport(t.deps, admin, {

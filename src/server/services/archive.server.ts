@@ -1,5 +1,10 @@
 import { requireRole } from "@/domain/authz"
-import { MAX_ARCHIVE_ROWS, UNDO_HOURS, matchProgram } from "@/domain/archive"
+import {
+  MAX_ARCHIVE_ROWS,
+  UNDO_HOURS,
+  matchProgram,
+  namesOtherInstitute,
+} from "@/domain/archive"
 import { newId } from "@/domain/ids"
 import { normaliseTitle } from "@/domain/text"
 import { AppError } from "@/lib/app-error"
@@ -16,7 +21,7 @@ import {
   updateImport,
 } from "../repos/archive.server"
 import { writeAudit } from "../repos/audit.server"
-import { institutePrograms } from "../repos/institutes.server"
+import { getInstitute, institutePrograms } from "../repos/institutes.server"
 import type { NumberedArchiveRow } from "@/domain/archive"
 import type { Viewer } from "@/domain/authz"
 import type { Executor } from "../db/client.server"
@@ -103,13 +108,23 @@ export async function addArchiveBatch(
         "This batch goes past the end of the file."
       )
 
-    const programs = await institutePrograms(tx, imp.instituteId)
+    const [programs, institute] = await Promise.all([
+      institutePrograms(tx, imp.instituteId),
+      getInstitute(tx, imp.instituteId),
+    ])
     const norms = input.rows.map((r) => normaliseTitle(r.title))
     const taken = await existingTitleNorms(tx, imp.instituteId, norms)
     const skipped: Array<SkippedRow> = []
     const at = deps.ports.now()
     const rows = input.rows.flatMap((r, i) => {
       const titleNorm = norms[i]!
+      if (institute && namesOtherInstitute(r.institute, institute)) {
+        skipped.push({
+          row: r.row,
+          reason: `Names another institute: ${r.institute}`,
+        })
+        return []
+      }
       if (taken.has(titleNorm)) {
         const reason =
           taken.get(titleNorm) === imp.id ? EARLIER_ROW : ALREADY_THERE

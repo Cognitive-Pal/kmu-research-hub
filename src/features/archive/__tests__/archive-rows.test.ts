@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { batchRows, sheetRows } from "../archive-rows"
+import { batchRows, droppedCopies, sheetRows } from "../archive-rows"
 
 describe("sheetRows", () => {
   it("reads each matched column into its field and ignores skipped ones", () => {
@@ -26,5 +26,16 @@ describe("batchRows", () => {
     ])
     expect(rows[0]!.keywords).toEqual(["neck", "bank"])
     expect(invalid).toEqual([3, 4])
+  })
+})
+
+describe("droppedCopies", () => {
+  const groups = [
+    { key: "a", rows: [2, 5, 9] },
+    { key: "b", rows: [3, 4] },
+  ]
+
+  it("keeps the first copy unless another is chosen", () => {
+    expect([...droppedCopies(groups, { b: 4 })].sort()).toEqual([3, 5, 9])
   })
 })

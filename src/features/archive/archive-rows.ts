@@ -34,3 +34,16 @@ export function batchRows(rows: Array<ArchiveSheetRow>): {
   })
   return { rows: ok, invalid }
 }
+
+/** Row numbers of the duplicate copies not kept. The first copy is kept unless `keep` picks another. */
+export function droppedCopies(
+  groups: Array<{ key: string; rows: Array<number> }>,
+  keep: Record<string, number>
+): Set<number> {
+  return new Set(
+    groups.flatMap((g) => {
+      const kept = keep[g.key] ?? g.rows[0]
+      return g.rows.filter((r) => r !== kept)
+    })
+  )
+}

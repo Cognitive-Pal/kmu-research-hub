@@ -157,10 +157,6 @@
   .lib-sort .rh-select select {
     width: 150px;
   }
-  .lib-pager {
-    flex-direction: column;
-    gap: 12px;
-  }
 }
 
 /* Record */
@@ -499,5 +495,53 @@
   }
   .pub .rh-wordmark__name {
     white-space: nowrap;
+  }
+}
+
+.im-copies {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.im-copies legend {
+  padding: 0;
+}
+.im-copies label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.im-copies input {
+  accent-color: var(--binding);
+}
+
+/* Phones load more results in place; larger screens page through them. */
+.lib-more {
+  display: none;
+}
+@media (max-width: 900px) {
+  .lib-more {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+  .lib-more .lib-list {
+    padding-top: 0;
+  }
+  .lib-more__count {
+    font-size: 13px;
+    color: var(--ink-muted);
+    text-align: center;
+  }
+  .lib-pager {
+    display: none;
   }
 }

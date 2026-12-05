@@ -6,10 +6,10 @@ import {
 import { useState } from "react"
 import { Button, DataTable, Dialog, Icon, Notice, Panel } from "@/components/rh"
 import { readSpreadsheet } from "@/components/app/spreadsheet-reader"
-import { guessArchiveColumns } from "@/domain/archive"
+import { duplicateTitles, guessArchiveColumns } from "@/domain/archive"
 import { formatListDate } from "@/domain/dates"
 import { isAppError } from "@/lib/app-error"
-import { batchRows, sheetRows } from "./archive-rows"
+import { batchRows, droppedCopies, sheetRows } from "./archive-rows"
 import {
   uploadThesisPdf,
   useImportRunner,
@@ -99,12 +99,16 @@ function Resume({ imp }: { imp: ArchiveImport }) {
     setError(null)
     try {
       const sheet = await readSpreadsheet(file)
+      // Same matching and copy choices as when the import started; without them (another tab),
+      // the guessed matching and the first copy of each repeated title.
       const saved = savedMapping(imp.id)
-      const mapping =
-        saved?.fileName === file.name
-          ? saved.mapping
-          : guessArchiveColumns(sheet.headers)
-      const { rows } = batchRows(sheetRows(sheet.rows, mapping))
+      const same = saved?.fileName === file.name
+      const mapping = same ? saved.mapping : guessArchiveColumns(sheet.headers)
+      const cells = sheetRows(sheet.rows, mapping)
+      const dropped = new Set(
+        same ? saved.dropped : droppedCopies(duplicateTitles(cells), {})
+      )
+      const rows = batchRows(cells).rows.filter((r) => !dropped.has(r.row))
       if (rows.length !== imp.rowCount)
         return setError(
           `This file has ${n(rows.length)} rows to import, but the import expects ${n(imp.rowCount)}. Choose the same file you started with.`

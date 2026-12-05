@@ -1,6 +1,11 @@
 import type { ArchiveField } from "@/domain/archive"
 
-type SavedMapping = { fileName: string; mapping: Array<ArchiveField | null> }
+type SavedMapping = {
+  fileName: string
+  mapping: Array<ArchiveField | null>
+  /** Duplicate copies the admin chose to leave out. */
+  dropped: Array<number>
+}
 const key = (importId: string) => `archive-mapping:${importId}`
 
 /** Keeps the column matching for this tab, so an interrupted import can carry on with the same file. */

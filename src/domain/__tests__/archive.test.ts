@@ -5,6 +5,7 @@ import {
   guessArchiveColumn,
   guessArchiveColumns,
   matchProgram,
+  namesOtherInstitute,
 } from "@/domain/archive"
 
 describe("guessArchiveColumn", () => {
@@ -98,22 +99,64 @@ describe("matchProgram", () => {
   })
 })
 
+describe("namesOtherInstitute", () => {
+  const ipmr = { code: "IPMR", name: "Institute of Physical Medicine" }
+
+  it("accepts blank cells and this institute by code or name, with or without a city", () => {
+    for (const label of [
+      "",
+      " ",
+      "ipmr",
+      "IPMR, Peshawar",
+      "institute of physical medicine",
+    ])
+      expect(namesOtherInstitute(label, ipmr)).toBe(false)
+  })
+
+  it("flags any other institute", () => {
+    expect(namesOtherInstitute("PIC", ipmr)).toBe(true)
+    expect(namesOtherInstitute("Peshawar Institute of Cardiology", ipmr)).toBe(
+      true
+    )
+  })
+})
+
 describe("fileChecks", () => {
-  it("reports missing and bad years, duplicate titles and unknown programs by spreadsheet row", () => {
+  it("reports missing and bad years, duplicate titles, unknown programs and other institutes by spreadsheet row", () => {
     const rows = [
-      { title: "Neck pain in bankers", year: "2019", program: "DPT" },
+      {
+        title: "Neck pain in bankers",
+        year: "2019",
+        program: "DPT",
+        institute: "IPMR",
+      },
       { title: "Back pain in drivers", year: "" },
       { title: "Neck pain in Bankers.", year: "1985" },
-      { title: "Knee pain", year: "twenty", program: "MS Physio" },
+      {
+        title: "Knee pain",
+        year: "twenty",
+        program: "MS Physio",
+        institute: "PIC",
+      },
       { title: "Hip pain", year: "2020", program: "ms physio" },
     ]
     expect(
-      fileChecks(rows, [{ id: "prg_dpt", code: "DPT", name: "DPT" }])
+      fileChecks(rows, {
+        programs: [{ id: "prg_dpt", code: "DPT", name: "DPT" }],
+        institute: { code: "IPMR", name: "IPMR institute" },
+      })
     ).toEqual({
       missingYear: [3],
       badYear: [4, 5],
-      duplicateTitles: [{ title: "Neck pain in bankers", rows: [2, 4] }],
+      duplicateTitles: [
+        {
+          key: "neck pain bankers",
+          title: "Neck pain in bankers",
+          rows: [2, 4],
+        },
+      ],
       unknownPrograms: ["MS Physio"],
+      otherInstitute: [5],
     })
   })
 })

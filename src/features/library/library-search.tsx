@@ -7,12 +7,12 @@ import {
   Icon,
   Notice,
   Pagination,
-  ResearchCard,
   SearchBar,
   Select,
 } from "@/components/rh"
 import { PAGE_SIZE, pageList } from "@/domain/library"
-import { recordLink } from "./record-link"
+import { MoreResults } from "./more-results"
+import { ResultCard } from "./result-card"
 import type { LibrarySort } from "@/domain/library"
 import type { LibraryResult } from "./library.queries"
 
@@ -126,6 +126,7 @@ export function LibrarySearch({
   const from = result.total ? (page - 1) * PAGE_SIZE + 1 : 0
   const to = Math.min(page * PAGE_SIZE, result.total)
   const sort = search.sort ?? (search.q ? "relevance" : "newest")
+  const highlight = result.didYouMean ? undefined : search.q
 
   return (
     <>
@@ -241,20 +242,7 @@ export function LibrarySearch({
           {result.results.length ? (
             <div className="lib-list">
               {result.results.map((r) => (
-                <ResearchCard
-                  key={r.id}
-                  title={r.title}
-                  student={r.students || "Student not recorded"}
-                  supervisor={r.supervisor ?? "not recorded"}
-                  abstract={r.abstractSnippet || undefined}
-                  id={r.researchCode ?? undefined}
-                  program={r.program ?? "Program not recorded"}
-                  institute={r.institute}
-                  year={r.year ?? ""}
-                  pdf={r.hasPdf}
-                  highlight={result.didYouMean ? undefined : search.q}
-                  link={recordLink(r)}
-                />
+                <ResultCard key={r.id} item={r} highlight={highlight} />
               ))}
             </div>
           ) : (
@@ -264,6 +252,15 @@ export function LibrarySearch({
               body="Try fewer words or remove a filter."
             />
           )}
+          {last > 1 ? (
+            <MoreResults
+              key={JSON.stringify({ ...search, page })}
+              search={search}
+              page={page}
+              total={result.total}
+              highlight={highlight}
+            />
+          ) : null}
           {last > 1 ? (
             <Pagination
               className="lib-pager"

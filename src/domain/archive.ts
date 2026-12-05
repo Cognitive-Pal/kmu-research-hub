@@ -117,14 +117,45 @@ export function matchProgram(
   )
 }
 
+type InstituteRef = { code: string; name: string }
+
+/**
+ * True when an Institute cell names an institute other than the importing one. Blank cells, the
+ * code and the name all count as this institute; anything after a comma ("IPMR, Peshawar") is ignored.
+ */
+export function namesOtherInstitute(
+  label: string | undefined,
+  institute: InstituteRef
+): boolean {
+  const l = fold((label ?? "").split(",")[0]!)
+  return l !== "" && l !== fold(institute.code) && l !== fold(institute.name)
+}
+
+/** Titles that appear more than once in the file, by normalised title, with their spreadsheet rows. */
+export function duplicateTitles(rows: Array<ArchiveSheetRow>) {
+  const byTitle = new Map<
+    string,
+    { key: string; title: string; rows: Array<number> }
+  >()
+  rows.forEach((r, i) => {
+    const title = r.title?.trim()
+    if (!title) return
+    const key = normaliseTitle(title)
+    const group = byTitle.get(key) ?? { key, title, rows: [] }
+    group.rows.push(i + FIRST_DATA_ROW)
+    byTitle.set(key, group)
+  })
+  return [...byTitle.values()].filter((g) => g.rows.length > 1)
+}
+
 /** File-level problems, by spreadsheet row (the heading is row 1). */
 export function fileChecks(
   rows: Array<ArchiveSheetRow>,
-  programs: Array<ProgramRef> = []
+  ctx: { programs: Array<ProgramRef>; institute: InstituteRef }
 ) {
   const missingYear: Array<number> = []
   const badYear: Array<number> = []
-  const byTitle = new Map<string, { title: string; rows: Array<number> }>()
+  const otherInstitute: Array<number> = []
   const unknown = new Map<string, string>()
 
   rows.forEach((r, i) => {
@@ -133,28 +164,24 @@ export function fileChecks(
     if (!year) missingYear.push(rowNo)
     else if (!yearInRange(Number(year))) badYear.push(rowNo)
 
-    const title = r.title?.trim()
-    if (title) {
-      const key = normaliseTitle(title)
-      const group = byTitle.get(key) ?? { title, rows: [] }
-      group.rows.push(rowNo)
-      byTitle.set(key, group)
-    }
-
     const program = r.program?.trim()
     if (
       program &&
-      !matchProgram(program, programs) &&
+      !matchProgram(program, ctx.programs) &&
       !unknown.has(fold(program))
     )
       unknown.set(fold(program), program)
+
+    if (namesOtherInstitute(r.institute, ctx.institute))
+      otherInstitute.push(rowNo)
   })
 
   return {
     missingYear,
     badYear,
-    duplicateTitles: [...byTitle.values()].filter((g) => g.rows.length > 1),
+    duplicateTitles: duplicateTitles(rows),
     unknownPrograms: [...unknown.values()],
+    otherInstitute,
   }
 }
 export type FileChecks = ReturnType<typeof fileChecks>
