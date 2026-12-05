@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest"
+import {
+  archiveRow,
+  fileChecks,
+  guessArchiveColumn,
+  guessArchiveColumns,
+  matchProgram,
+} from "@/domain/archive"
+
+describe("guessArchiveColumn", () => {
+  it.each([
+    ["Thesis Title", "title"],
+    ["Name of Student", "studentNames"],
+    ["Supervisor", "supervisorName"],
+    ["Supervisor name", "supervisorName"],
+    ["Degree", "program"],
+    ["Key words", "keywords"],
+    ["Year", "year"],
+    ["Abstract", "abstract"],
+    ["PDF file", "pdfFileName"],
+    ["Institute", "institute"],
+  ])("maps %s to %s", (header, field) => {
+    expect(guessArchiveColumn(header)).toEqual({ field })
+  })
+
+  it("leaves Session unmatched with a hint to map it to Year by hand", () => {
+    expect(guessArchiveColumn("Session")).toEqual({
+      field: null,
+      hint: "If this column holds the year, match it to Year by hand.",
+    })
+  })
+
+  it("leaves unknown columns unmatched", () => {
+    expect(guessArchiveColumn("Serial no.")).toEqual({ field: null })
+  })
+})
+
+describe("guessArchiveColumns", () => {
+  it("matches each field at most once, first column wins", () => {
+    expect(guessArchiveColumns(["Title", "Thesis title", "Year"])).toEqual([
+      "title",
+      null,
+      "year",
+    ])
+  })
+})
+
+describe("archiveRow", () => {
+  const ok = { title: "Neck pain in bankers", year: "2019" }
+
+  it("coerces the year and splits keywords into at most 10", () => {
+    const row = archiveRow.parse({
+      ...ok,
+      keywords: "a; b, c;; d,e,f,g,h,i,j,k,l",
+    })
+    expect(row.year).toBe(2019)
+    expect(row.keywords).toEqual([
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f",
+      "g",
+      "h",
+      "i",
+      "j",
+    ])
+  })
+
+  it("drops blank optional cells", () => {
+    expect(archiveRow.parse({ ...ok, abstract: "  " })).toEqual({
+      title: "Neck pain in bankers",
+      year: 2019,
+      keywords: [],
+    })
+  })
+
+  it("refuses short titles and years outside 1990 to this year", () => {
+    expect(archiveRow.safeParse({ ...ok, title: "Neck" }).success).toBe(false)
+    expect(archiveRow.safeParse({ ...ok, year: "1989" }).success).toBe(false)
+    const next = new Date().getFullYear() + 1
+    expect(archiveRow.safeParse({ ...ok, year: `${next}` }).success).toBe(false)
+  })
+})
+
+describe("matchProgram", () => {
+  const programs = [
+    { id: "prg_dpt", code: "DPT", name: "Doctor of Physical Therapy" },
+  ]
+
+  it("matches by code or name, ignoring case", () => {
+    expect(matchProgram("dpt", programs)).toBe("prg_dpt")
+    expect(matchProgram(" doctor of physical therapy ", programs)).toBe(
+      "prg_dpt"
+    )
+    expect(matchProgram("MS Physio", programs)).toBeNull()
+  })
+})
+
+describe("fileChecks", () => {
+  it("reports missing and bad years, duplicate titles and unknown programs by spreadsheet row", () => {
+    const rows = [
+      { title: "Neck pain in bankers", year: "2019", program: "DPT" },
+      { title: "Back pain in drivers", year: "" },
+      { title: "Neck pain in Bankers.", year: "1985" },
+      { title: "Knee pain", year: "twenty", program: "MS Physio" },
+      { title: "Hip pain", year: "2020", program: "ms physio" },
+    ]
+    expect(
+      fileChecks(rows, [{ id: "prg_dpt", code: "DPT", name: "DPT" }])
+    ).toEqual({
+      missingYear: [3],
+      badYear: [4, 5],
+      duplicateTitles: [{ title: "Neck pain in bankers", rows: [2, 4] }],
+      unknownPrograms: ["MS Physio"],
+    })
+  })
+})

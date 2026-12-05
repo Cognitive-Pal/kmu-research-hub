@@ -380,6 +380,8 @@ export const research = pgTable(
     approvedAt: ts("approved_at"),
     pdfFileId: text("pdf_file_id"),
     importId: text("import_id"),
+    /** The thesis PDF file name an archive import row named, so uploads can be matched by name. */
+    archivePdfName: text("archive_pdf_name"),
     /** Hidden from the library by an institute admin (archive records only). */
     hidden: boolean("hidden").notNull().default(false),
     /** Weighted full-text search over title (A), keywords (B) and abstract (C); read-only. */
@@ -393,6 +395,9 @@ export const research = pgTable(
   (t) => [
     index("research_inst_stage_idx").on(t.instituteId, t.stage),
     index("research_supervisor_idx").on(t.supervisorId),
+    index("research_import_idx")
+      .on(t.importId)
+      .where(sql`${t.importId} is not null`),
     index("research_search_gin").using("gin", t.searchTsv),
     index("research_library_idx")
       .on(t.year.desc(), t.id)
@@ -400,6 +405,36 @@ export const research = pgTable(
         sql`(${t.stage} in ('title_approved', 'completed') or ${t.source} = 'archive') and not ${t.hidden}`
       ),
   ]
+)
+
+export const archiveImportStatus = pgEnum("archive_import_status", [
+  "importing",
+  "done",
+  "undone",
+])
+
+export type SkippedRow = { row: number; reason: string }
+
+export const archiveImports = pgTable(
+  "archive_imports",
+  {
+    id: text("id").primaryKey(),
+    instituteId: text("institute_id")
+      .notNull()
+      .references(() => institutes.id),
+    fileName: text("file_name").notNull(),
+    status: archiveImportStatus("status").notNull(),
+    rowCount: integer("row_count").notNull(),
+    importedCount: integer("imported_count").notNull(),
+    skipped: jsonb("skipped").$type<Array<SkippedRow>>().notNull(),
+    createdBy: text("created_by").notNull(),
+    createdAt: ts("created_at").notNull(),
+    finishedAt: ts("finished_at"),
+    undoUntil: ts("undo_until"),
+    undoneAt: ts("undone_at"),
+    undoneBy: text("undone_by"),
+  },
+  (t) => [index("archive_imports_inst_idx").on(t.instituteId, t.createdAt)]
 )
 
 /** Append-only (trigger). `researchId` is null for "test a title". */

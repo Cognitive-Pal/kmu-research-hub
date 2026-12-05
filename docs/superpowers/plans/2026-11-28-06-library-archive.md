@@ -135,13 +135,13 @@ git add -A && git commit -m "feat(library): permission-checked PDF downloads and
   - Job `archive_embed_batch` `{ ids: string[] }`: one `embedder.embed` call for up to 100 texts, then updates each row.
   - `attachArchivePdfs(deps, viewer, { importId })` returns `{ researchId, pdfFileName }[]` still missing a PDF, so the browser can match selected files by name and upload each to `/api/files/thesis-pdf?researchId=…`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Domain: header guessing ("Thesis Title" → title, "Name of Student" → studentNames, "Supervisor" → supervisorName, "Degree" → program, "Key words" → keywords, "Session" → null with a hint to map it to Year by hand), file checks for missing years and duplicate titles.
 
 Service: a 450-row import in three batches imports 450 and enqueues three embed jobs; running the jobs fills every embedding (fake embedder); a duplicate of an existing title is skipped with the reason; program "dpt" maps to the DPT program; undo within 24 hours deletes everything from that import (and nothing else); undo after 24 hours → `VALIDATION` "This import can no longer be undone. Hide single records instead."; another institute's admin is refused at every step; after the import, `runCheck` finds an imported title.
 
-- [ ] **Step 2: Run, implement, pass, commit**
+- [x] **Step 2: Run, implement, pass, commit**
 
 ```bash
 git add -A && git commit -m "feat(archive): batched Excel import with checks, embeddings and 24-hour undo"

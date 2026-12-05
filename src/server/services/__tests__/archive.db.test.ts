@@ -1,0 +1,305 @@
+import { eq, inArray, isNull } from "drizzle-orm"
+import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { closeTestDb, resetTestDb, testDb } from "@/server/db/test-db.server"
+import { testDeps } from "@/server/__tests__/helpers"
+import {
+  seedInstitute,
+  seedInstituteAdmin,
+  seedStudent,
+  viewerFor,
+} from "@/server/__tests__/seed"
+import {
+  archiveImports,
+  files,
+  jobsOutbox,
+  research,
+} from "@/server/db/schema.server"
+import { drainPendingJobs } from "@/server/jobs/jobs.server"
+import "@/server/jobs/archive.jobs.server"
+import {
+  addArchiveBatch,
+  archiveImportsOf,
+  attachArchivePdfs,
+  finishArchiveImport,
+  startArchiveImport,
+  undoArchiveImport,
+} from "@/server/services/archive.server"
+import { runCheck } from "@/server/services/check.server"
+import type { ArchiveRow } from "@/domain/archive"
+
+afterAll(closeTestDb)
+beforeEach(async () => {
+  await resetTestDb([
+    "audit_log",
+    "jobs_outbox",
+    "similarity_checks",
+    "archive_imports",
+    "research",
+    "files",
+    "students",
+    "memberships",
+    "profiles",
+    "programs",
+    "institutes",
+  ])
+  const db = testDb()
+  await seedInstitute(db)
+  await seedInstitute(db, { id: "ins_pic", code: "PIC" })
+  await seedInstituteAdmin(db, "usr_admin")
+  await seedInstituteAdmin(db, "usr_pic_admin", { instituteId: "ins_pic" })
+  await seedStudent(db, "usr_ayesha")
+})
+
+const admin = viewerFor("usr_admin", [
+  { role: "institute_admin", instituteId: "ins_ipmr" },
+])
+const picAdmin = viewerFor("usr_pic_admin", [
+  { role: "institute_admin", instituteId: "ins_pic" },
+])
+const ayesha = viewerFor("usr_ayesha", [
+  { role: "student", instituteId: "ins_ipmr" },
+])
+
+const rowsOf = (n: number, from = 0): Array<ArchiveRow> =>
+  Array.from({ length: n }, (_, i) => ({
+    title: `Archive thesis number ${from + i} on shoulder rehabilitation`,
+    year: 2015,
+    keywords: ["shoulder"],
+    program: "dpt",
+  }))
+
+async function importRows(
+  rows: Array<ArchiveRow>,
+  deps = testDeps().deps
+): Promise<string> {
+  const { importId } = await startArchiveImport(deps, admin, {
+    instituteId: "ins_ipmr",
+    fileName: "ipmr-2015.xlsx",
+    rowCount: rows.length,
+  })
+  for (let i = 0; i < rows.length; i += 200)
+    await addArchiveBatch(deps, admin, {
+      importId,
+      rows: rows.slice(i, i + 200),
+      firstRowNumber: i + 2,
+    })
+  await finishArchiveImport(deps, admin, importId)
+  return importId
+}
+
+const importedRows = (importId: string) =>
+  testDb().select().from(research).where(eq(research.importId, importId))
+
+describe("archive import", () => {
+  it("imports 450 rows in three batches, embeds them through three jobs and maps the program", async () => {
+    const t = testDeps()
+    const importId = await importRows(rowsOf(450), t.deps)
+
+    const rows = await importedRows(importId)
+    expect(rows).toHaveLength(450)
+    expect(rows[0]).toMatchObject({
+      source: "archive",
+      stage: "completed",
+      programId: "prg_dpt",
+      programLabel: null,
+      year: 2015,
+    })
+    const jobs = await testDb()
+      .select()
+      .from(jobsOutbox)
+      .where(eq(jobsOutbox.kind, "archive_embed_batch"))
+    expect(jobs).toHaveLength(3)
+
+    await drainPendingJobs(testDb(), t.deps.ports, {
+      olderThanMs: 0,
+      limit: 10,
+    })
+    const missing = await testDb()
+      .select({ id: research.id })
+      .from(research)
+      .where(isNull(research.embedding))
+    expect(missing).toEqual([])
+
+    const [imp] = await archiveImportsOf(t.deps, admin, "ins_ipmr")
+    expect(imp).toMatchObject({
+      status: "done",
+      rowCount: 450,
+      importedCount: 450,
+      skipped: [],
+    })
+    expect(imp!.undoUntil!.getTime() - imp!.finishedAt!.getTime()).toBe(
+      86_400_000
+    )
+  })
+
+  it("keeps an unknown program as written and skips titles already in Research Hub", async () => {
+    const t = testDeps()
+    await importRows(rowsOf(1), t.deps)
+    const { importId } = await startArchiveImport(t.deps, admin, {
+      instituteId: "ins_ipmr",
+      fileName: "again.xlsx",
+      rowCount: 2,
+    })
+    const result = await addArchiveBatch(t.deps, admin, {
+      importId,
+      rows: [
+        {
+          ...rowsOf(1)[0]!,
+          title: "Archive Thesis Number 0 on Shoulder Rehabilitation.",
+        },
+        { ...rowsOf(1, 7)[0]!, program: "MS Physio", pdfFileName: "t7.pdf" },
+      ],
+      firstRowNumber: 2,
+    })
+    expect(result).toEqual({
+      imported: 1,
+      skipped: [{ row: 2, reason: "Already in Research Hub" }],
+    })
+    const [row] = await importedRows(importId)
+    expect(row).toMatchObject({ programId: null, programLabel: "MS Physio" })
+
+    expect(await attachArchivePdfs(t.deps, admin, { importId })).toEqual([
+      { researchId: row!.id, pdfFileName: "t7.pdf" },
+    ])
+  })
+
+  it("refuses a batch that does not continue where the import stopped", async () => {
+    const t = testDeps()
+    const { importId } = await startArchiveImport(t.deps, admin, {
+      instituteId: "ins_ipmr",
+      fileName: "x.xlsx",
+      rowCount: 400,
+    })
+    await addArchiveBatch(t.deps, admin, {
+      importId,
+      rows: rowsOf(200),
+      firstRowNumber: 2,
+    })
+    await expect(
+      addArchiveBatch(t.deps, admin, {
+        importId,
+        rows: rowsOf(200),
+        firstRowNumber: 2,
+      })
+    ).rejects.toMatchObject({ code: "CONFLICT" })
+    expect(await importedRows(importId)).toHaveLength(200)
+  })
+
+  it("undo within 24 hours deletes the import's rows and PDFs, and nothing else", async () => {
+    const t = testDeps()
+    const keep = await importRows(rowsOf(2, 100), t.deps)
+    const importId = await importRows(rowsOf(3), t.deps)
+    const [first] = await importedRows(importId)
+    await testDb().insert(files).values({
+      id: "fil_pdf",
+      kind: "thesis_pdf",
+      objectKey: "thesis_pdf/fil_pdf.pdf",
+      fileName: "a.pdf",
+      contentType: "application/pdf",
+      sizeBytes: 10,
+      sha256: "x",
+      instituteId: "ins_ipmr",
+      createdAt: new Date(),
+    })
+    await t.storage.put(
+      "thesis_pdf/fil_pdf.pdf",
+      new Uint8Array([1]),
+      "application/pdf"
+    )
+    await testDb()
+      .update(research)
+      .set({ pdfFileId: "fil_pdf" })
+      .where(eq(research.id, first!.id))
+
+    await undoArchiveImport(t.deps, admin, importId)
+
+    expect(await importedRows(importId)).toEqual([])
+    expect(await importedRows(keep)).toHaveLength(2)
+    expect(
+      await testDb()
+        .select()
+        .from(files)
+        .where(inArray(files.id, ["fil_pdf"]))
+    ).toEqual([])
+    expect(await t.storage.get("thesis_pdf/fil_pdf.pdf")).toBeNull()
+    const [imp] = await testDb()
+      .select()
+      .from(archiveImports)
+      .where(eq(archiveImports.id, importId))
+    expect(imp).toMatchObject({ status: "undone", undoneBy: "usr_admin" })
+  })
+
+  it("refuses undo after 24 hours", async () => {
+    const importId = await importRows(rowsOf(1))
+    const later = testDeps({
+      now: () => new Date(Date.now() + 25 * 3_600_000),
+    })
+    await expect(
+      undoArchiveImport(later.deps, admin, importId)
+    ).rejects.toMatchObject({
+      code: "VALIDATION",
+      message:
+        "This import can no longer be undone. Hide single records instead.",
+    })
+  })
+
+  it("refuses another institute's admin at every step", async () => {
+    const { deps } = testDeps()
+    await expect(
+      startArchiveImport(deps, picAdmin, {
+        instituteId: "ins_ipmr",
+        fileName: "x.xlsx",
+        rowCount: 1,
+      })
+    ).rejects.toMatchObject({ code: "FORBIDDEN" })
+    const importId = await importRows(rowsOf(1), deps)
+    const refused = { code: "FORBIDDEN" }
+    await expect(
+      addArchiveBatch(deps, picAdmin, {
+        importId,
+        rows: rowsOf(1),
+        firstRowNumber: 3,
+      })
+    ).rejects.toMatchObject(refused)
+    await expect(
+      finishArchiveImport(deps, picAdmin, importId)
+    ).rejects.toMatchObject(refused)
+    await expect(
+      undoArchiveImport(deps, picAdmin, importId)
+    ).rejects.toMatchObject(refused)
+    await expect(
+      attachArchivePdfs(deps, picAdmin, { importId })
+    ).rejects.toMatchObject(refused)
+    await expect(
+      archiveImportsOf(deps, picAdmin, "ins_ipmr")
+    ).rejects.toMatchObject(refused)
+  })
+
+  it("lets the title check find an imported title", async () => {
+    const t = testDeps()
+    await importRows(
+      [
+        {
+          title:
+            "Reliability of the Urdu version of the Oswestry Disability Index",
+          year: 2018,
+          keywords: ["oswestry", "urdu"],
+        },
+      ],
+      t.deps
+    )
+    await drainPendingJobs(testDb(), t.deps.ports, {
+      olderThanMs: 0,
+      limit: 10,
+    })
+    const check = await runCheck(t.deps, ayesha, {
+      researchId: null,
+      title: "Reliability of the Urdu version of the Oswestry Disability Index",
+      keywords: ["oswestry", "urdu"],
+    })
+    expect(check.matches[0]).toMatchObject({
+      title: "Reliability of the Urdu version of the Oswestry Disability Index",
+    })
+    expect(check.band).toBe("blocked")
+  })
+})
