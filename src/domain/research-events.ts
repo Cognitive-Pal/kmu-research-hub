@@ -6,6 +6,8 @@ export type ResearchEvent = {
   actorName: string | null
 }
 
+const name = (d: EventData) => String(d.name ?? "a student")
+
 /** One line of a research's history, in the design system voice. */
 export function eventLine(e: ResearchEvent): string {
   const who = e.actorName ?? "Someone"
@@ -35,6 +37,24 @@ export function eventLine(e: ResearchEvent): string {
       return `Research ID ${String(d.researchCode ?? "")} issued`
     case "rejected":
       return `${who} did not approve the title`
+    case "co_author_invited":
+      return d.crossInstitute
+        ? `${who} invited ${name(d)}, waiting for both institute admins`
+        : `${who} invited ${name(d)}`
+    case "co_author_joined":
+      return `${who} joined the team`
+    case "co_author_declined":
+      return `${who} declined the invitation`
+    case "member_removed":
+      return `${who} removed ${name(d)} from the team`
+    case "member_left":
+      return `${who} left the team`
+    case "invitation_expired":
+      return `${name(d)}'s invitation expired`
+    case "cross_institute_approved":
+      return `${who} agreed to ${name(d)} joining from another institute`
+    case "cross_institute_refused":
+      return `${who} did not agree to ${name(d)} joining from another institute`
     default:
       return e.kind
   }

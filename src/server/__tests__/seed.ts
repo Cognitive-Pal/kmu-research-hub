@@ -85,7 +85,8 @@ export async function seedStudent(
       programId: instituteId === "ins_ipmr" ? "prg_dpt" : undefined,
       programLevel: "undergraduate",
       semester: 9,
-      enrollmentNo: `ENR-${userId}`,
+      // Stored normalised, as the academic details form saves it.
+      enrollmentNo: `ENR-${userId.toUpperCase()}`,
       registrationNo: `KMU/${userId}`,
       batch: "2021 to 2026",
       detailsCompletedAt: at,

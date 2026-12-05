@@ -76,6 +76,21 @@ describe("checkInvites", () => {
     })
     expect(r[0]?.result).toBe("already_in_team")
   })
+
+  it("prefers the lead's institute when two institutes share a number", () => {
+    const r = checkInvites({
+      leadUserId: "lead",
+      leadInstituteId: "ins_ipmr",
+      placesLeft: 5,
+      maxStudents: 20,
+      numbers: ["0150"],
+      found: [
+        s({ userId: "ipmr", enrollmentNo: "0150", name: "Usman Ali" }),
+        s({ userId: "pic", enrollmentNo: "0150", instituteId: "ins_pic" }),
+      ],
+    })
+    expect(r[0]).toMatchObject({ result: "ready", name: "Usman Ali" })
+  })
 })
 
 describe("names and citations", () => {

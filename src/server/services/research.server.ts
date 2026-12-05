@@ -12,7 +12,11 @@ import {
   revisedTitleSent,
 } from "../mail/templates.server"
 import { getInstitute } from "../repos/institutes.server"
-import { deactivateMembers, insertMember } from "../repos/members.server"
+import {
+  countMembers,
+  deactivateMembers,
+  insertMember,
+} from "../repos/members.server"
 import { getProfile } from "../repos/people.server"
 import {
   acceptedThisYear,
@@ -233,6 +237,15 @@ async function readOwnResearch(
   return r
 }
 
+/** A group goes to a supervisor only once every invitation is answered. */
+async function requireNoOpenInvitations(ex: Executor, researchId: string) {
+  if (await countMembers(ex, researchId, ["invited", "awaiting_admins"]))
+    throw new AppError(
+      "VALIDATION",
+      "Wait until every invitation is answered, or withdraw the open ones."
+    )
+}
+
 export async function sendToSupervisor(
   deps: Deps,
   viewer: Viewer,
@@ -253,6 +266,7 @@ export async function sendToSupervisor(
 
   const r = await readOwnResearch(deps, viewer, input.researchId, "canEdit")
   if (r.stage !== "draft") throw new AppError("CONFLICT", MOVED_ON)
+  await requireNoOpenInvitations(deps.db, r.id)
   const sup = await getSupervisor(deps.db, input.supervisorId)
   if (!sup || sup.instituteId !== r.instituteId || sup.deactivatedAt)
     throw new AppError("VALIDATION", NOT_LISTED, { supervisorId: NOT_LISTED })
@@ -273,6 +287,7 @@ export async function sendToSupervisor(
     const locked = await lockOwnResearch(tx, viewer, r.id, ["draft"])
     // Edited while the check ran: the check no longer matches what would be sent.
     if (locked.version !== r.version) throw new AppError("CONFLICT", STALE)
+    await requireNoOpenInvitations(tx, r.id)
     const requestId = await insertRequest(tx, {
       researchId: r.id,
       supervisorId: sup.userId,

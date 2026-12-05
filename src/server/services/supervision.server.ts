@@ -6,6 +6,7 @@ import {
   declineReason,
   noteInput,
 } from "@/domain/supervision"
+import { listNames, mixNote } from "@/domain/team"
 import { AppError } from "@/lib/app-error"
 import { parseInput } from "@/lib/validate"
 import { appEnv } from "../env.server"
@@ -20,6 +21,7 @@ import {
 import { writeAudit } from "../repos/audit.server"
 import { getFile } from "../repos/files.server"
 import { getInstitute, getProgram } from "../repos/institutes.server"
+import { joinedMembers } from "../repos/members.server"
 import { getProfile } from "../repos/people.server"
 import {
   acceptedThisYear,
@@ -93,15 +95,31 @@ async function lockSupervisedResearch(
   return r
 }
 
-/** Queues an email to the research's lead student (plan 05 adds co-authors). */
+/** Queues an email to every joined member of the research. */
 async function mailStudents(
   tx: Tx,
   r: ResearchRow,
   compose: (studentName: string) => Mail
 ) {
-  if (!r.leadStudentId) return
-  const p = await getProfile(tx, r.leadStudentId)
-  if (p) await enqueueJob(tx, "email", { to: p.email, ...compose(p.fullName) })
+  for (const m of await joinedMembers(tx, [r.id]))
+    await enqueueJob(tx, "email", { to: m.email, ...compose(m.name) })
+}
+
+/** What the supervisor sees of a team at a glance. */
+function groupSummary(
+  members: Array<{
+    name: string
+    programCode: string | null
+    batch: string | null
+  }>
+) {
+  return {
+    size: members.length,
+    names: listNames(members.map((m) => m.name)),
+    mixNote: mixNote(
+      members.map((m) => ({ programName: m.programCode ?? "", batch: m.batch }))
+    ),
+  }
 }
 
 export async function requestsInbox(
@@ -111,6 +129,12 @@ export async function requestsInbox(
 ) {
   requireRole(viewer, "supervisor")
   const rows = await inboxRows(deps.db, viewer.userId, input.status)
+  const members = rows.length
+    ? await joinedMembers(
+        deps.db,
+        rows.map((r) => r.researchId)
+      )
+    : []
   return rows.map((r) => ({
     requestId: r.requestId,
     researchId: r.researchId,
@@ -127,6 +151,7 @@ export async function requestsInbox(
     band: r.band,
     score: r.score,
     when: r.decidedAt ?? r.createdAt,
+    group: groupSummary(members.filter((m) => m.researchId === r.researchId)),
   }))
 }
 
@@ -198,12 +223,11 @@ export async function requestDetail(
   const r = await getResearch(deps.db, req.researchId)
   if (!r?.leadStudentId) throw new AppError("NOT_FOUND", "Research not found.")
   requireSupervisorOf(viewer, r, req.supervisorId)
-  const [file, confirmations, ids] = await Promise.all([
+  const [file, confirmations, members] = await Promise.all([
     caseFile(deps, { ...r, leadStudentId: r.leadStudentId }),
     confirmationsFor(deps.db, requestId),
-    studentsToConfirm(deps.db, r.id),
+    joinedMembers(deps.db, [r.id]),
   ])
-  const names = new Map([[file.student.id, file.student.name]])
   return {
     ...file,
     request: {
@@ -212,9 +236,10 @@ export async function requestDetail(
       createdAt: req.createdAt,
       declineReason: req.declineReason,
     },
-    toConfirm: ids.map((studentId) => ({
+    group: groupSummary(members),
+    toConfirm: members.map(({ userId: studentId, name }) => ({
       studentId,
-      name: names.get(studentId) ?? "",
+      name,
       confirmedAt:
         confirmations.find((c) => c.studentId === studentId)?.confirmedAt ??
         null,

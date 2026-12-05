@@ -1,6 +1,14 @@
-import { and, eq, inArray } from "drizzle-orm"
+import { and, asc, eq, gt, inArray, isNotNull, lte, sql } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
 import { newId } from "@/domain/ids"
-import { researchMembers } from "../db/schema.server"
+import {
+  institutes,
+  profiles,
+  programs,
+  research,
+  researchMembers,
+  students,
+} from "../db/schema.server"
 import type { Executor } from "../db/client.server"
 
 export type MemberRow = typeof researchMembers.$inferSelect
@@ -50,4 +58,154 @@ export async function deactivateMembers(
     .update(researchMembers)
     .set({ active: false })
     .where(eq(researchMembers.researchId, researchId))
+}
+
+export async function lockMember(
+  ex: Executor,
+  id: string
+): Promise<MemberRow | undefined> {
+  const [m] = await ex
+    .select()
+    .from(researchMembers)
+    .where(eq(researchMembers.id, id))
+    .for("update")
+  return m
+}
+
+export async function updateMember(
+  ex: Executor,
+  id: string,
+  patch: Partial<Omit<MemberRow, "id" | "researchId" | "userId" | "createdAt">>
+): Promise<void> {
+  await ex.update(researchMembers).set(patch).where(eq(researchMembers.id, id))
+}
+
+/** How many rows of a research are in these statuses. */
+export async function countMembers(
+  ex: Executor,
+  researchId: string,
+  statuses: Array<MemberStatus>
+): Promise<number> {
+  const [r] = await ex
+    .select({ n: sql<number>`count(*)::int` })
+    .from(researchMembers)
+    .where(
+      and(
+        eq(researchMembers.researchId, researchId),
+        inArray(researchMembers.status, statuses)
+      )
+    )
+  return r?.n ?? 0
+}
+
+/** Joined members of these research, lead first, then in the order they joined. */
+export function joinedMembers(ex: Executor, researchIds: Array<string>) {
+  return ex
+    .select({
+      researchId: researchMembers.researchId,
+      userId: researchMembers.userId,
+      role: researchMembers.role,
+      name: profiles.fullName,
+      email: profiles.email,
+      programCode: programs.code,
+      batch: students.batch,
+    })
+    .from(researchMembers)
+    .innerJoin(profiles, eq(profiles.id, researchMembers.userId))
+    .leftJoin(students, eq(students.userId, researchMembers.userId))
+    .leftJoin(programs, eq(programs.id, students.programId))
+    .where(
+      and(
+        inArray(researchMembers.researchId, researchIds),
+        eq(researchMembers.status, "joined")
+      )
+    )
+    .orderBy(
+      asc(sql`${researchMembers.role} <> 'lead'`),
+      asc(researchMembers.respondedAt)
+    )
+}
+
+/**
+ * Students with academic details whose enrollment number is in `numbers` (stored normalised),
+ * with whether they are already in an active research or in this team.
+ */
+export function inviteCandidates(
+  ex: Executor,
+  researchId: string,
+  numbers: Array<string>
+) {
+  return ex
+    .select({
+      userId: students.userId,
+      enrollmentNo: sql<string>`${students.enrollmentNo}`,
+      name: profiles.fullName,
+      email: profiles.email,
+      instituteId: sql<string>`${students.instituteId}`,
+      instituteName: institutes.name,
+      programName: sql<string>`coalesce(${programs.name}, ${students.otherProgramName}, '')`,
+      batch: students.batch,
+      inActiveResearch: sql<boolean>`exists (
+        select 1 from research_members o where o.user_id = ${students.userId}
+        and o.status = 'joined' and o.active)`,
+      alreadyInThisTeam: sql<boolean>`exists (
+        select 1 from research_members o where o.user_id = ${students.userId}
+        and o.research_id = ${researchId}
+        and o.status in ('invited', 'awaiting_admins', 'joined'))`,
+    })
+    .from(students)
+    .innerJoin(profiles, eq(profiles.id, students.userId))
+    .innerJoin(institutes, eq(institutes.id, students.instituteId))
+    .leftJoin(programs, eq(programs.id, students.programId))
+    .where(
+      and(
+        inArray(students.enrollmentNo, numbers),
+        isNotNull(students.detailsCompletedAt)
+      )
+    )
+}
+
+/** The student's invitations still open to answer, with the research, its lead and its team size. */
+export function openInvitationsOf(ex: Executor, userId: string, now: Date) {
+  const lead = alias(profiles, "lead")
+  return ex
+    .select({
+      memberId: researchMembers.id,
+      researchId: research.id,
+      title: research.title,
+      leadName: lead.fullName,
+      expiresAt: researchMembers.expiresAt,
+      teamSize: sql<number>`(
+        select count(*)::int from research_members m
+        where m.research_id = ${research.id} and m.status = 'joined')`,
+    })
+    .from(researchMembers)
+    .innerJoin(research, eq(research.id, researchMembers.researchId))
+    .innerJoin(lead, eq(lead.id, research.leadStudentId))
+    .where(
+      and(
+        eq(researchMembers.userId, userId),
+        eq(researchMembers.status, "invited"),
+        gt(researchMembers.expiresAt, now)
+      )
+    )
+    .orderBy(asc(researchMembers.expiresAt))
+}
+
+/** Invitations past their expiry, locked so two overlapping runs never expire one twice. */
+export function lockExpiredInvitations(ex: Executor, now: Date) {
+  return ex
+    .select({
+      id: researchMembers.id,
+      researchId: researchMembers.researchId,
+      userId: researchMembers.userId,
+    })
+    .from(researchMembers)
+    .where(
+      and(
+        eq(researchMembers.status, "invited"),
+        lte(researchMembers.expiresAt, now)
+      )
+    )
+    .for("update", { skipLocked: true })
 }

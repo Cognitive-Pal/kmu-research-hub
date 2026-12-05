@@ -331,7 +331,7 @@ describe("supervisor decisions", () => {
     expect(d.toConfirm).toEqual([
       { studentId: "usr_ayesha", name: "usr_ayesha", confirmedAt: null },
     ])
-    expect(d.student.enrollmentNo).toBe("ENR-usr_ayesha")
+    expect(d.student.enrollmentNo).toBe("ENR-USR_AYESHA")
     expect(d.check?.band).toBe("original")
     expect(d.request.status).toBe("pending")
   })

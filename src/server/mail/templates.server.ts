@@ -287,3 +287,94 @@ export function requestReminder(v: {
     button: { label: "Open the institute overview", link: v.link },
   })
 }
+
+export function coAuthorInvitation(v: {
+  studentName: string
+  leadName: string
+  title: string
+  days: number
+  link: string
+}): Mail {
+  return mail({
+    subject: `${v.leadName} invited you to join a research`,
+    paragraphs: [
+      `Assalam-o-Alaikum ${v.studentName},`,
+      `${v.leadName} has invited you to join "${v.title}" as a co-author.`,
+      `The invitation is open for ${v.days} days. You can be in one active research at a time.`,
+    ],
+    button: { label: "See the invitation", link: v.link },
+  })
+}
+
+export function crossInstituteRequest(v: {
+  leadName: string
+  leadInstitute: string
+  studentName: string
+  studentInstitute: string
+  title: string
+  link: string
+}): Mail {
+  return mail({
+    subject: `A student from ${v.studentInstitute} is invited to an ${v.leadInstitute} research`,
+    paragraphs: [
+      `${v.leadName} (${v.leadInstitute}) wants to add ${v.studentName} (${v.studentInstitute}) as a co-author of "${v.title}".`,
+      "Students from different institutes can work together only when both institute admins agree.",
+    ],
+    button: { label: "Review the request", link: v.link },
+  })
+}
+
+export function invitationAnswered(v: {
+  leadName: string
+  studentName: string
+  joined: boolean
+  title: string
+  link: string
+}): Mail {
+  return mail({
+    subject: v.joined
+      ? `${v.studentName} joined your research`
+      : `${v.studentName} declined your invitation`,
+    paragraphs: [
+      `Assalam-o-Alaikum ${v.leadName},`,
+      v.joined
+        ? `${v.studentName} has joined "${v.title}".`
+        : `${v.studentName} has declined your invitation to "${v.title}". The place is free again.`,
+    ],
+    button: { label: "Open your team", link: v.link },
+  })
+}
+
+export function crossInstituteRefused(v: {
+  leadName: string
+  studentName: string
+  adminName: string
+  note: string | null
+  link: string
+}): Mail {
+  return mail({
+    subject: `${v.studentName} cannot join your research`,
+    paragraphs: [
+      `Assalam-o-Alaikum ${v.leadName},`,
+      `${v.adminName} did not agree to ${v.studentName} joining your research from another institute.`,
+      ...(v.note ? ["The reason given:", v.note] : []),
+      "The place is free again.",
+    ],
+    button: { label: "Open your team", link: v.link },
+  })
+}
+
+export function invitationExpired(v: {
+  leadName: string
+  studentName: string
+  link: string
+}): Mail {
+  return mail({
+    subject: `${v.studentName}'s invitation expired`,
+    paragraphs: [
+      `Assalam-o-Alaikum ${v.leadName},`,
+      `${v.studentName}'s invitation expired. The place is free again.`,
+    ],
+    button: { label: "Open your team", link: v.link },
+  })
+}

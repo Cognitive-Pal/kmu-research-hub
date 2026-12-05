@@ -21,4 +21,21 @@ describe("eventLine", () => {
       })
     ).toBe("Revised title sent back to the supervisor")
   })
+
+  it("tells the team's story", () => {
+    expect(
+      eventLine({
+        kind: "co_author_invited",
+        data: { name: "Zara Khan", crossInstitute: true },
+        actorName: "Ayesha Khan",
+      })
+    ).toBe("Ayesha Khan invited Zara Khan, waiting for both institute admins")
+    expect(
+      eventLine({
+        kind: "invitation_expired",
+        data: { name: "Usman Ali" },
+        actorName: null,
+      })
+    ).toBe("Usman Ali's invitation expired")
+  })
 })

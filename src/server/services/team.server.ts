@@ -1,0 +1,391 @@
+import { hasRole, requireRole } from "@/domain/authz"
+import {
+  checkInvites,
+  crossInstituteInput,
+  inviteNumbersInput,
+  memberInput,
+  respondInput,
+} from "@/domain/team"
+import { normaliseEnrollment } from "@/domain/text"
+import { AppError, pgCode } from "@/lib/app-error"
+import { parseInput } from "@/lib/validate"
+import { appEnv } from "../env.server"
+import { enqueueJob } from "../jobs/jobs.server"
+import {
+  coAuthorInvitation,
+  crossInstituteRefused,
+  crossInstituteRequest,
+  invitationAnswered,
+} from "../mail/templates.server"
+import { writeAudit } from "../repos/audit.server"
+import { getInstitute } from "../repos/institutes.server"
+import {
+  LIVE_STATUSES,
+  countMembers,
+  insertMember,
+  inviteCandidates,
+  lockMember,
+  openInvitationsOf,
+  updateMember,
+} from "../repos/members.server"
+import { getProfile, instituteAdminEmails } from "../repos/people.server"
+import {
+  activeResearchOf,
+  getResearch,
+  insertEvent,
+  lockResearch,
+} from "../repos/research.server"
+import { getStudent } from "../repos/students.server"
+import { researchAccess } from "./access.server"
+import { MOVED_ON, lockOwnResearch } from "./research.server"
+import { readRules } from "./rules.server"
+import type { Executor, Tx } from "../db/client.server"
+import type { Deps } from "../deps.server"
+import type { Mail } from "../mail/templates.server"
+import type { ResearchRow } from "../repos/research.server"
+import type { Viewer } from "@/domain/authz"
+import type { UniversityRules } from "@/domain/rules"
+import type { z } from "zod"
+
+const DAY_MS = 86_400_000
+const ALREADY_IN = "You are already in another active research."
+const DRAFT_ONLY = "The team can change only while the research is a draft."
+
+export const teamLink = (researchId: string) =>
+  `${appEnv().APP_ORIGIN}/research/${researchId}/team`
+const invitationsLink = () => `${appEnv().APP_ORIGIN}/invitations`
+const approvalsLink = () => `${appEnv().APP_ORIGIN}/admin/approvals`
+const inviteExpiry = (at: Date, rules: UniversityRules) =>
+  new Date(at.getTime() + rules.coAuthorInviteDays * DAY_MS)
+
+/** Places left in the team and what each pasted number would become. */
+async function explainNumbers(
+  ex: Executor,
+  r: ResearchRow,
+  viewer: Viewer,
+  numbers: Array<string>,
+  rules: UniversityRules
+) {
+  const used = await countMembers(ex, r.id, LIVE_STATUSES)
+  const placesLeft = Math.max(0, rules.maxStudents - used)
+  const found = await inviteCandidates(
+    ex,
+    r.id,
+    numbers.map(normaliseEnrollment)
+  )
+  const checks = checkInvites({
+    leadUserId: viewer.userId,
+    leadInstituteId: r.instituteId,
+    placesLeft,
+    maxStudents: rules.maxStudents,
+    numbers,
+    found,
+  })
+  return { placesLeft, found, checks }
+}
+
+/** The lead's look at pasted numbers before inviting. Changes nothing. */
+export async function checkCoAuthors(
+  deps: Deps,
+  viewer: Viewer,
+  input: z.input<typeof inviteNumbersInput>
+) {
+  requireRole(viewer, "student")
+  const { researchId, numbers } = parseInput(inviteNumbersInput, input)
+  if (!(await researchAccess(deps.db, researchId, viewer)).canEdit)
+    throw new AppError("FORBIDDEN", "Only the lead student invites co-authors.")
+  const r = await getResearch(deps.db, researchId)
+  if (r?.stage !== "draft") throw new AppError("CONFLICT", DRAFT_ONLY)
+  const { rules } = await readRules(deps)
+  const { checks, placesLeft } = await explainNumbers(
+    deps.db,
+    r,
+    viewer,
+    numbers,
+    rules
+  )
+  return { checks, placesLeft }
+}
+
+/**
+ * Invites every number that checks out, inside one transaction on the locked research.
+ * Same institute: invited at once. Another institute: waits for both institute admins.
+ */
+export async function inviteCoAuthors(
+  deps: Deps,
+  viewer: Viewer,
+  input: z.input<typeof inviteNumbersInput>
+) {
+  requireRole(viewer, "student")
+  const { researchId, numbers } = parseInput(inviteNumbersInput, input)
+  const { rules } = await readRules(deps)
+  return deps.db.transaction(async (tx) => {
+    const r = await lockOwnResearch(tx, viewer, researchId, ["draft"])
+    const { checks, found } = await explainNumbers(
+      tx,
+      r,
+      viewer,
+      numbers,
+      rules
+    )
+    const at = new Date()
+    const home = await getInstitute(tx, r.instituteId)
+    let invited = 0
+    let awaitingAdmins = 0
+    for (const c of checks) {
+      if (c.result !== "ready" && c.result !== "cross_institute") continue
+      const s = found.find((f) => f.userId === c.userId)!
+      const cross = c.result === "cross_institute"
+      await insertMember(tx, {
+        researchId,
+        userId: s.userId,
+        role: "co_author",
+        status: cross ? "awaiting_admins" : "invited",
+        active: true,
+        crossInstitute: cross,
+        invitedBy: viewer.userId,
+        invitedAt: at,
+        expiresAt: cross ? null : inviteExpiry(at, rules),
+      })
+      await insertEvent(tx, {
+        researchId,
+        actorId: viewer.userId,
+        kind: "co_author_invited",
+        data: { userId: s.userId, name: s.name, crossInstitute: cross },
+      })
+      if (cross) {
+        awaitingAdmins += 1
+        const mail = crossInstituteRequest({
+          leadName: viewer.name,
+          leadInstitute: home?.name ?? "",
+          studentName: s.name,
+          studentInstitute: s.instituteName,
+          title: r.title,
+          link: approvalsLink(),
+        })
+        const admins = [
+          ...(await instituteAdminEmails(tx, r.instituteId)),
+          ...(await instituteAdminEmails(tx, s.instituteId)),
+        ]
+        for (const to of new Set(admins))
+          await enqueueJob(tx, "email", { to, ...mail })
+      } else {
+        invited += 1
+        await enqueueJob(tx, "email", {
+          to: s.email,
+          ...coAuthorInvitation({
+            studentName: s.name,
+            leadName: viewer.name,
+            title: r.title,
+            days: rules.coAuthorInviteDays,
+            link: invitationsLink(),
+          }),
+        })
+      }
+    }
+    if (!invited && !awaitingAdmins)
+      throw new AppError(
+        "VALIDATION",
+        "None of these numbers can be invited. See the note next to each."
+      )
+    return { invited, awaitingAdmins, checks }
+  })
+}
+
+/** Locks a member row and its research; the research must still be a draft. */
+async function lockMemberInDraft(tx: Tx, memberId: string) {
+  const m = await lockMember(tx, memberId)
+  if (!m) throw new AppError("NOT_FOUND", "Invitation not found.")
+  const r = await lockResearch(tx, m.researchId)
+  if (!r) throw new AppError("NOT_FOUND", "Research not found.")
+  if (r.stage !== "draft") throw new AppError("CONFLICT", MOVED_ON)
+  return { m, r }
+}
+
+async function mailLead(
+  tx: Tx,
+  r: ResearchRow,
+  compose: (leadName: string) => Mail
+) {
+  const lead = r.leadStudentId
+    ? await getProfile(tx, r.leadStudentId)
+    : undefined
+  if (lead)
+    await enqueueJob(tx, "email", { to: lead.email, ...compose(lead.fullName) })
+}
+
+export async function respondToInvitation(
+  deps: Deps,
+  viewer: Viewer,
+  input: z.input<typeof respondInput>
+): Promise<void> {
+  requireRole(viewer, "student")
+  const { memberId, answer } = parseInput(respondInput, input)
+  const joined = answer === "join"
+  try {
+    await deps.db.transaction(async (tx) => {
+      const { m, r } = await lockMemberInDraft(tx, memberId)
+      if (m.userId !== viewer.userId)
+        throw new AppError("FORBIDDEN", "This invitation is not for you.")
+      if (m.status !== "invited" || (m.expiresAt && m.expiresAt <= new Date()))
+        throw new AppError("CONFLICT", "This invitation is no longer open.")
+      // The unique index on joined, active members is the final guard against a race.
+      if (joined && (await activeResearchOf(tx, viewer.userId)))
+        throw new AppError("CONFLICT", ALREADY_IN)
+      await updateMember(tx, m.id, {
+        status: joined ? "joined" : "declined",
+        respondedAt: new Date(),
+      })
+      await insertEvent(tx, {
+        researchId: r.id,
+        actorId: viewer.userId,
+        kind: joined ? "co_author_joined" : "co_author_declined",
+      })
+      await mailLead(tx, r, (leadName) =>
+        invitationAnswered({
+          leadName,
+          studentName: viewer.name,
+          joined,
+          title: r.title,
+          link: teamLink(r.id),
+        })
+      )
+    })
+  } catch (error) {
+    if (pgCode(error) === "23505") throw new AppError("CONFLICT", ALREADY_IN)
+    throw error
+  }
+}
+
+/** The lead removes a co-author or withdraws an invitation, or a co-author leaves. Drafts only. */
+export async function removeMember(
+  deps: Deps,
+  viewer: Viewer,
+  input: z.input<typeof memberInput>
+): Promise<void> {
+  requireRole(viewer, "student")
+  const { memberId } = parseInput(memberInput, input)
+  await deps.db.transaction(async (tx) => {
+    const { m, r } = await lockMemberInDraft(tx, memberId)
+    const self = m.userId === viewer.userId
+    if (m.role === "lead")
+      throw new AppError("FORBIDDEN", "The lead stays with the research.")
+    if (!self && !(await researchAccess(tx, r.id, viewer)).canEdit)
+      throw new AppError("FORBIDDEN", "Only the lead student changes the team.")
+    if (!LIVE_STATUSES.includes(m.status))
+      throw new AppError("CONFLICT", "This student is no longer in the team.")
+    await updateMember(tx, m.id, { status: "removed" })
+    const p = await getProfile(tx, m.userId)
+    await insertEvent(tx, {
+      researchId: r.id,
+      actorId: viewer.userId,
+      kind: self ? "member_left" : "member_removed",
+      data: { userId: m.userId, name: p?.fullName ?? null },
+    })
+  })
+}
+
+/**
+ * Both institute admins agree before a student from another institute is invited.
+ * The admin of the research's institute and the admin of the student's institute each decide once.
+ */
+export async function approveCrossInstitute(
+  deps: Deps,
+  viewer: Viewer,
+  input: z.input<typeof crossInstituteInput>
+): Promise<void> {
+  requireRole(viewer, "institute_admin")
+  const { memberId, decision, note } = parseInput(crossInstituteInput, input)
+  const { rules } = await readRules(deps)
+  await deps.db.transaction(async (tx) => {
+    const { m, r } = await lockMemberInDraft(tx, memberId)
+    const s = await getStudent(tx, m.userId)
+    const home = hasRole(viewer, "institute_admin", r.instituteId)
+    const other =
+      Boolean(s?.instituteId) &&
+      hasRole(viewer, "institute_admin", s!.instituteId!)
+    if (!home && !other)
+      throw new AppError("FORBIDDEN", "You do not have access to this.")
+    if (m.status !== "awaiting_admins")
+      throw new AppError("CONFLICT", "This request has already been decided.")
+
+    const at = new Date()
+    const p = await getProfile(tx, m.userId)
+    const name = p?.fullName ?? ""
+    const audit = (action: string) =>
+      writeAudit(tx, {
+        actorId: viewer.userId,
+        action,
+        subjectType: "research_member",
+        subjectId: m.id,
+        instituteId: home ? r.instituteId : s?.instituteId,
+        data: { researchId: r.id, note: note ?? null },
+      })
+
+    if (decision === "refuse") {
+      await updateMember(tx, m.id, { status: "declined", respondedAt: at })
+      await insertEvent(tx, {
+        researchId: r.id,
+        actorId: viewer.userId,
+        kind: "cross_institute_refused",
+        data: { userId: m.userId, name, note: note ?? null },
+      })
+      await audit("member.cross_institute_refused")
+      await mailLead(tx, r, (leadName) =>
+        crossInstituteRefused({
+          leadName,
+          studentName: name,
+          adminName: viewer.name,
+          note: note ?? null,
+          link: teamLink(r.id),
+        })
+      )
+      return
+    }
+
+    const bothAgreed =
+      (home || m.homeAdminApprovedAt) && (other || m.otherAdminApprovedAt)
+    await updateMember(tx, m.id, {
+      ...(home && {
+        homeAdminApprovedBy: viewer.userId,
+        homeAdminApprovedAt: at,
+      }),
+      ...(other && {
+        otherAdminApprovedBy: viewer.userId,
+        otherAdminApprovedAt: at,
+      }),
+      ...(bothAgreed && {
+        status: "invited",
+        expiresAt: inviteExpiry(at, rules),
+      }),
+    })
+    await insertEvent(tx, {
+      researchId: r.id,
+      actorId: viewer.userId,
+      kind: "cross_institute_approved",
+      data: { userId: m.userId, name },
+    })
+    await audit("member.cross_institute_approved")
+    if (bothAgreed && p) {
+      const lead = r.leadStudentId
+        ? await getProfile(tx, r.leadStudentId)
+        : undefined
+      await enqueueJob(tx, "email", {
+        to: p.email,
+        ...coAuthorInvitation({
+          studentName: name,
+          leadName: lead?.fullName ?? "A student",
+          title: r.title,
+          days: rules.coAuthorInviteDays,
+          link: invitationsLink(),
+        }),
+      })
+    }
+  })
+}
+
+/** The student's open invitations, soonest expiry first. */
+export async function myInvitations(deps: Deps, viewer: Viewer) {
+  requireRole(viewer, "student")
+  return openInvitationsOf(deps.db, viewer.userId, new Date())
+}

@@ -11,7 +11,7 @@ import {
   students,
   supervisors,
 } from "../db/schema.server"
-import { liveMembership } from "./members.server"
+import { joinedMembers, liveMembership } from "./members.server"
 import type { Executor } from "../db/client.server"
 import type { EventData } from "@/domain/research-events"
 import type { Stage } from "@/domain/research"
@@ -28,16 +28,13 @@ export async function isResearchMember(
   return m?.status === "joined"
 }
 
-/** The students a supervisor confirms before accepting: the lead (plan 05 adds joined co-authors). */
+/** The students a supervisor confirms before accepting: every joined member, lead first. */
 export async function studentsToConfirm(
   ex: Executor,
   researchId: string
 ): Promise<Array<string>> {
-  const [r] = await ex
-    .select({ lead: research.leadStudentId })
-    .from(research)
-    .where(eq(research.id, researchId))
-  return r?.lead ? [r.lead] : []
+  const rows = await joinedMembers(ex, [researchId])
+  return rows.map((m) => m.userId)
 }
 
 export async function getResearch(

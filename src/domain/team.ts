@@ -1,4 +1,25 @@
+import { z } from "zod"
 import { normaliseEnrollment } from "./text"
+
+const id = z.string().min(1).max(64)
+
+export const inviteNumbersInput = z.object({
+  researchId: id,
+  numbers: z
+    .array(z.string().trim().max(40, "Each number is at most 40 characters."))
+    .min(1, "Paste at least one enrollment number.")
+    .max(60, "Paste at most 60 numbers at a time."),
+})
+export const respondInput = z.object({
+  memberId: id,
+  answer: z.enum(["join", "decline"]),
+})
+export const memberInput = z.object({ memberId: id })
+export const crossInstituteInput = z.object({
+  memberId: id,
+  decision: z.enum(["approve", "refuse"]),
+  note: z.string().trim().max(500, "Use at most 500 characters.").optional(),
+})
 
 export type CandidateStudent = {
   userId: string
@@ -24,6 +45,7 @@ export type InviteResult =
 export type InviteCheck = {
   enrollmentNo: string
   result: InviteResult
+  userId?: string
   name?: string
   note: string
 }
@@ -40,9 +62,13 @@ export function checkInvites(input: {
   numbers: Array<string>
   found: Array<CandidateStudent>
 }): Array<InviteCheck> {
-  const byNumber = new Map(
-    input.found.map((s) => [normaliseEnrollment(s.enrollmentNo), s])
-  )
+  // Enrollment numbers are unique per institute; on a clash the lead's institute wins.
+  const byNumber = new Map<string, CandidateStudent>()
+  for (const s of input.found) {
+    const key = normaliseEnrollment(s.enrollmentNo)
+    if (!byNumber.has(key) || s.instituteId === input.leadInstituteId)
+      byNumber.set(key, s)
+  }
   const numbers = [...new Set(input.numbers.map(normaliseEnrollment))].filter(
     Boolean
   )
@@ -53,7 +79,7 @@ export function checkInvites(input: {
     const check = (result: InviteResult, note: string): InviteCheck => ({
       enrollmentNo,
       result,
-      ...(s && { name: s.name }),
+      ...(s && { userId: s.userId, name: s.name }),
       note,
     })
     if (!s) return check("not_found", "No student with this number.")
