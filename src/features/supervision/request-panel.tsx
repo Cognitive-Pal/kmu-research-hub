@@ -46,9 +46,11 @@ export function RequestPanel({
           rules={rules}
           sub={`Requested ${formatListDate(d.request.createdAt)}`}
           badge={
-            <StatusBadge status={allConfirmed ? "verified" : "pending"}>
-              {allConfirmed ? "Confirmed by you" : "Not confirmed yet"}
-            </StatusBadge>
+            pending || allConfirmed ? (
+              <StatusBadge status={allConfirmed ? "verified" : "pending"}>
+                {allConfirmed ? "Confirmed by you" : "Not confirmed yet"}
+              </StatusBadge>
+            ) : undefined
           }
         />
         {pending ? (

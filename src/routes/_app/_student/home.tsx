@@ -88,6 +88,28 @@ function Home() {
   )
 }
 
+/** Steps that set the research back get a plain marker, not a tick. */
+const SETBACKS = new Set([
+  "withdrawn",
+  "declined",
+  "revision_requested",
+  "rejected",
+])
+
+function FeedIcon({ kind }: { kind: string }) {
+  const [tone, icon] =
+    kind === "approved"
+      ? (["id", "hash"] as const)
+      : SETBACKS.has(kind)
+        ? (["note", "info"] as const)
+        : (["ok", "check"] as const)
+  return (
+    <span className={`feed__ic feed__ic--${tone}`}>
+      <Icon name={icon} />
+    </span>
+  )
+}
+
 function ResearchCard({ view }: { view: ResearchView }) {
   const r = view.research
   const now = new Date()
@@ -117,11 +139,7 @@ function ResearchCard({ view }: { view: ResearchView }) {
           <ul className="feed">
             {recent.map((e) => (
               <li key={e.id}>
-                <span
-                  className={`feed__ic feed__ic--${e.kind === "approved" ? "id" : "ok"}`}
-                >
-                  <Icon name={e.kind === "approved" ? "hash" : "check"} />
-                </span>
+                <FeedIcon kind={e.kind} />
                 <div>
                   {eventLine(e)}
                   <time>{dayLabel(e.at, now)}</time>

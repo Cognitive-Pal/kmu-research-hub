@@ -2,6 +2,10 @@
 .rh-shell {
   min-height: 100dvh;
 }
+/* The sections wrapper only exists for the phone strip; on wide screens it is invisible. */
+.rh-side__sections {
+  display: contents;
+}
 .rh-dialog--md {
   max-width: 560px;
 }
@@ -286,6 +290,7 @@ label.drop:focus-within {
 @media (max-width: 900px) {
   .rh-shell {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
   }
   .rh-side {
     flex-direction: row;
@@ -305,16 +310,21 @@ label.drop:focus-within {
   }
   .rh-nav {
     flex-direction: row;
-    overflow-x: auto;
+    flex-shrink: 0;
   }
   .rh-nav__item {
     white-space: nowrap;
   }
-  /* Brand and account on the first row, the navigation as one scrollable row below. */
-  .rh-side > div:has(.rh-nav) {
+  /* Brand and account on the first row, every section's links as one scrollable row below. */
+  .rh-side__sections {
+    display: flex;
     order: 1;
     flex-basis: 100%;
     min-width: 0;
+    overflow-x: auto;
+  }
+  .rh-side__section {
+    display: contents;
   }
   .rh-side__foot {
     margin-top: 0;

@@ -298,6 +298,10 @@
   background: var(--brass-soft);
   color: var(--brass);
 }
+.feed__ic--note {
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+}
 
 /* The student's research page once sent. */
 .rs-grid {
@@ -565,8 +569,7 @@
   display: none;
 }
 @media (max-width: 900px) {
-  .student-shell .rh-side .rh-nav,
-  .student-shell .rh-side__label {
+  .student-shell .rh-side__sections {
     display: none;
   }
   .student-shell .rh-content {
