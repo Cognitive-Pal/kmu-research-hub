@@ -49,4 +49,4 @@ Prettier: no semicolons, double quotes, `es5` trailing commas. Path alias `@/*` 
 
 ## Docs
 
-The spec `docs/superpowers/specs/2026-11-28-kmu-research-hub-mvp-spec.md` is the source of truth. If the spec is wrong or silent, update it in the same pull request. The plans in `docs/superpowers/plans/` are history once done.
+The spec `docs/superpowers/specs/2026-11-28-kmu-research-hub-mvp-spec.md` is the source of truth. If the spec is wrong or silent, update it in the same pull request. The plans in `docs/superpowers/plans/` are history once done. Operations (deploy, rollback, secrets, backups, support cases) are in `docs/runbook.md`; the pilot go-live steps in `docs/pilot-checklist.md`.
