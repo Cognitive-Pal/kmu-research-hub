@@ -6,7 +6,7 @@ test("a visitor searches, filters by year and opens a record", async ({
 }) => {
   await page.goto("/library")
   await hydrated(page)
-  const search = page.getByRole("searchbox", { name: "Search research" })
+  const search = page.getByRole("combobox", { name: "Search research" })
   await search.fill("kinesio taping")
   await search.press("Enter")
   await expect(page).toHaveURL(/q=kinesio/)
