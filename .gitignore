@@ -16,3 +16,6 @@ e2e/.auth
 test-results
 playwright-report
 lh-*.json
+
+# Pilot institutes with real names and emails (scripts/seed-pilot.ts)
+pilot.json

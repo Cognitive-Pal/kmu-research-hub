@@ -107,6 +107,17 @@ export async function codeTaken(
   return Boolean(i)
 }
 
+export async function instituteIdByCode(
+  ex: Executor,
+  code: string
+): Promise<string | undefined> {
+  const [i] = await ex
+    .select({ id: institutes.id })
+    .from(institutes)
+    .where(eq(institutes.code, code))
+  return i?.id
+}
+
 /**
  * Every institute with its live numbers; `research` counts approved and completed titles.
  * The subqueries name `${institutes}.id` in full: Drizzle drops the table from a bare column here.

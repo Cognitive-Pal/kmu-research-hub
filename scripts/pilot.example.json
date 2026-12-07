@@ -1,0 +1,38 @@
+{
+  "actorEmail": "kmu-admin@example.com",
+  "institutes": [
+    {
+      "name": "Institute of Physical Medicine and Rehabilitation",
+      "code": "IPMR",
+      "status": "constituent",
+      "city": "Peshawar",
+      "focal": { "name": "IPMR Focal Person", "email": "ipmr-focal@example.com" },
+      "programs": [
+        {
+          "name": "Doctor of Physical Therapy",
+          "code": "DPT",
+          "level": "undergraduate"
+        },
+        {
+          "name": "MS Physical Therapy",
+          "code": "MSPT",
+          "level": "ms_mphil"
+        }
+      ]
+    },
+    {
+      "name": "Peshawar Institute of Cardiology",
+      "code": "PIC",
+      "status": "constituent",
+      "city": "Peshawar",
+      "focal": { "name": "PIC Focal Person", "email": "pic-focal@example.com" },
+      "programs": [
+        {
+          "name": "MS Cardiac Perfusion",
+          "code": "MSCP",
+          "level": "ms_mphil"
+        }
+      ]
+    }
+  ]
+}
