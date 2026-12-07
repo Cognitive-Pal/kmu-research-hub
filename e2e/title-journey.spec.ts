@@ -26,9 +26,10 @@ test("a student sends an original title and the supervisor approves it", async (
 
   // Close to a seeded archive thesis first.
   await writeTitle(student, NEAR_ARCHIVE_TITLE.replace("Athletes", "Runners"))
-  await expect(student.getByText("Similar work exists").first()).toBeVisible({
-    timeout: 20_000,
-  })
+  // Real embeddings on preview score this "Blocked"; local fakes score it "Similar work exists".
+  await expect(
+    student.getByText(/Similar work exists|Blocked/).first()
+  ).toBeVisible({ timeout: 20_000 })
 
   await writeTitle(student, ORIGINAL_TITLE)
   await expect(student.getByText("Looks original").first()).toBeVisible({
@@ -46,7 +47,10 @@ test("a student sends an original title and the supervisor approves it", async (
   await student
     .getByRole("button", { name: `Send to ${E2E.supervisor.name}` })
     .click()
-  await expect(student).toHaveURL(/\/my-research\/(?!new)/)
+  // Sending runs the similarity check on the server, which is slower on preview.
+  await expect(student).toHaveURL(/\/my-research\/(?!new)/, {
+    timeout: 20_000,
+  })
 
   const supervisorContext = await browser.newContext({
     storageState: stateFile("supervisor"),
