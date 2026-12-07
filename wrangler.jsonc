@@ -50,7 +50,7 @@
     },
   ],
   "vars": {
-    "APP_ORIGIN": "https://hub.example.edu.pk",
+    "APP_ORIGIN": "https://kmu-research-hub.iam-abdulrehman-dev.workers.dev",
     "S3_BUCKET": "theses",
     "AWS_REGION": "ap-southeast-1",
     "MAIL_FROM": "Research Hub <hub@example.edu.pk>",
