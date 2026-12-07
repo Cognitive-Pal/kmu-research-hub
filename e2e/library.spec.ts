@@ -28,3 +28,15 @@ test("a visitor searches, filters by year and opens a record", async ({
     page.getByText("Sign in to download the full thesis")
   ).toBeVisible()
 })
+
+test("an unknown Research ID answers 404 with the not-found page", async ({
+  page,
+}) => {
+  const res = await page.goto("/research/NO-SUCH-ID")
+  expect(res?.status()).toBe(404)
+  await expect(
+    page.getByRole("heading", {
+      name: "We could not find this thesis in the library",
+    })
+  ).toBeVisible()
+})

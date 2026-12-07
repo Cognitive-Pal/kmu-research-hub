@@ -5,11 +5,14 @@ import {
   RecordPage,
   recordDescription,
 } from "@/features/library/record-page"
+import { orNotFound } from "@/lib/or-not-found"
 import { archiveRecordQuery } from "@/features/library/library.queries"
 
 export const Route = createFileRoute("/archive/$id")({
   loader: ({ context, params }) =>
-    context.queryClient.ensureQueryData(archiveRecordQuery(params.id)),
+    orNotFound(
+      context.queryClient.ensureQueryData(archiveRecordQuery(params.id))
+    ),
   head: ({ loaderData }) => ({
     meta: loaderData
       ? [
@@ -18,6 +21,7 @@ export const Route = createFileRoute("/archive/$id")({
         ]
       : [{ title: "Not found · Research Hub" }],
   }),
+  notFoundComponent: RecordMissing,
   errorComponent: RecordMissing,
   component: Record,
 })
