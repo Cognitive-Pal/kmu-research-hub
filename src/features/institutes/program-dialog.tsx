@@ -122,8 +122,8 @@ export function ProgramDialog({
               id="level"
               value={form.level}
               options={LEVELS}
-              onChange={(e) =>
-                setForm({ ...form, level: e.target.value as ProgramLevel })
+              onValueChange={(v) =>
+                setForm({ ...form, level: v as ProgramLevel })
               }
             />
           </Field>

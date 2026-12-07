@@ -53,7 +53,7 @@ export function ColumnMapper({ fields, rows, onChange }: ColumnMapperProps) {
                     placeholder="Choose a field"
                     value={r.target ?? ""}
                     aria-label={`Field for ${r.column}`}
-                    onChange={(e) => onChange?.(r.column, e.target.value)}
+                    onValueChange={(v) => onChange?.(r.column, v)}
                   />
                 </td>
                 <td>

@@ -1,5 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
+import {
+  keepPreviousData,
+  useQuery,
+  useSuspenseQuery,
+} from "@tanstack/react-query"
 import { useState } from "react"
 import { Button, EmptyState, Notice, SearchBar } from "@/components/rh"
 import { AddSupervisorDialog } from "@/features/supervisors/add-supervisor-dialog"
@@ -27,7 +31,10 @@ function Supervisors() {
   const { instituteId } = Route.useRouteContext()
   const { data: inst } = useSuspenseQuery(adminInstituteQuery(instituteId))
   const [search, setSearch] = useState("")
-  const { data: rows = [] } = useQuery(supervisorsQuery(instituteId, search))
+  const { data: rows = [], isPlaceholderData } = useQuery({
+    ...supervisorsQuery(instituteId, search),
+    placeholderData: keepPreviousData,
+  })
   const [dialog, setDialog] = useState<"add" | "import" | null>(null)
   const [rowAction, setRowAction] = useState<{
     action: RowAction
@@ -77,10 +84,12 @@ function Supervisors() {
             />
           </div>
           {rows.length ? (
-            <SupervisorsTable
-              rows={rows}
-              onAction={(action, row) => setRowAction({ action, row })}
-            />
+            <div className="rh-busy" aria-busy={isPlaceholderData}>
+              <SupervisorsTable
+                rows={rows}
+                onAction={(action, row) => setRowAction({ action, row })}
+              />
+            </div>
           ) : (
             <EmptyState
               icon="search"

@@ -25,6 +25,9 @@ export const libraryQuery = z.object({
 })
 export type LibraryQuery = z.input<typeof libraryQuery>
 
+/** What the search box sends while someone types. */
+export const librarySuggestQuery = z.object({ q: z.string().max(200) })
+
 const FIRST_YEAR = 1990
 
 /** The year facet: each of the last six years, then "2015 to {y-6}" and "Before 2015". */
@@ -107,4 +110,19 @@ export function pageList(current: number, last: number): Array<number | "…"> {
     out.push(p)
   }
   return out
+}
+
+const PREFIX_WORDS = 8
+
+/**
+ * A `to_tsquery` string that treats the last word as a prefix, so "physio" finds
+ * "physiotherapy" while the person is still typing. Only letters and digits survive,
+ * so no tsquery operator from the input reaches Postgres.
+ */
+export function prefixQuery(q: string): string | null {
+  const words = (q.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).slice(
+    0,
+    PREFIX_WORDS
+  )
+  return words.length ? `${words.join(" & ")}:*` : null
 }

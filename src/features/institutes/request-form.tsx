@@ -184,10 +184,10 @@ export function RequestForm({
               <Select
                 id="status"
                 value={v.status}
-                onChange={(e) =>
+                onValueChange={(status) =>
                   setV({
                     ...v,
-                    status: e.target.value as RequestFormValues["status"],
+                    status: status as RequestFormValues["status"],
                   })
                 }
                 options={[
@@ -339,8 +339,8 @@ export function RequestForm({
                   aria-label={`Program ${i + 1} level`}
                   value={p.level}
                   options={LEVELS}
-                  onChange={(e) =>
-                    setProgram(i, { level: e.target.value as ProgramLevel })
+                  onValueChange={(v) =>
+                    setProgram(i, { level: v as ProgramLevel })
                   }
                 />
                 <Button

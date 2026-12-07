@@ -85,8 +85,8 @@ export function AcademicForm({
             placeholder="Choose your institute"
             value={v.instituteId}
             aria-invalid={errors.instituteId ? "true" : undefined}
-            onChange={(e) => {
-              const instituteId = e.target.value
+            onValueChange={(v) => {
+              const instituteId = v
               set({
                 instituteId,
                 programId: instituteId === "other" ? "other" : "",
@@ -132,7 +132,7 @@ export function AcademicForm({
               value={v.programId}
               disabled={!v.instituteId}
               aria-invalid={errors.programId ? "true" : undefined}
-              onChange={(e) => set({ programId: e.target.value })}
+              onValueChange={(v) => set({ programId: v })}
               options={[
                 ...programs.map((p) => ({ value: p.id, label: p.name })),
                 OTHER,
@@ -152,9 +152,9 @@ export function AcademicForm({
               name="programLevel"
               placeholder="Choose"
               value={v.programLevel}
-              onChange={(e) =>
+              onValueChange={(v) =>
                 set({
-                  programLevel: e.target.value as AcademicDraft["programLevel"],
+                  programLevel: v as AcademicDraft["programLevel"],
                 })
               }
               options={PROGRAM_LEVELS.map((l) => ({
@@ -181,7 +181,7 @@ export function AcademicForm({
             name="semester"
             placeholder="Choose"
             value={v.semester}
-            onChange={(e) => set({ semester: e.target.value })}
+            onValueChange={(v) => set({ semester: v })}
             options={SEMESTERS}
           />
         </Field>
@@ -232,7 +232,7 @@ export function AcademicForm({
               name="batch"
               placeholder="Choose your batch"
               value={v.batch}
-              onChange={(e) => set({ batch: e.target.value })}
+              onValueChange={(v) => set({ batch: v })}
               options={batchOptions()}
             />
           </Field>

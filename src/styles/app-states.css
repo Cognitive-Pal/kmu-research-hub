@@ -1,0 +1,98 @@
+/* Loading, error and not-found states for whole pages, the top progress bar and page transitions. */
+
+.route-state {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 40px;
+}
+.route-state:not(.route-state--pending) {
+  min-height: 50vh;
+  justify-content: center;
+}
+.route-state__cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+.route-state__card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+@media (max-width: 640px) {
+  .route-state {
+    padding: 24px 16px;
+  }
+}
+
+/* Grows while the router loads, then fades out. */
+.route-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: 2px;
+  background: var(--binding);
+  transform-origin: left;
+  transform: scaleX(0);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 400ms var(--ease-standard),
+    opacity 300ms var(--ease-standard) 150ms;
+}
+.route-progress[data-loading="true"] {
+  opacity: 1;
+  transform: scaleX(0.8);
+  transition:
+    transform 8s cubic-bezier(0.1, 0.6, 0.2, 1),
+    opacity 150ms var(--ease-standard);
+}
+
+/* Page changes cross-fade with a short rise; the header stays put. */
+::view-transition-old(root) {
+  animation: page-out 160ms var(--ease-standard) both;
+}
+::view-transition-new(root) {
+  animation: page-in 240ms var(--ease-standard) both;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.rh-pubhead {
+  view-transition-name: site-header;
+}
+.rh-side {
+  view-transition-name: app-sidebar;
+}
+::view-transition-group(site-header),
+::view-transition-group(app-sidebar) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  .rh-skel {
+    animation: none;
+  }
+}

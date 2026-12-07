@@ -100,9 +100,7 @@ export function ChangeRuleDialog({
                 <Select
                   id={k}
                   value={values[k]}
-                  onChange={(e) =>
-                    setValues({ ...values, [k]: e.target.value })
-                  }
+                  onValueChange={(v) => setValues({ ...values, [k]: v })}
                   options={[
                     { value: "kmu_users", label: "Signed-in KMU users" },
                     { value: "public", label: "Everyone" },

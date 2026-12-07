@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
   Button,
   Dialog,
@@ -7,10 +7,11 @@ import {
   Icon,
   Notice,
   Pagination,
-  SearchBar,
   Select,
+  Skeleton,
 } from "@/components/rh"
 import { PAGE_SIZE, pageList } from "@/domain/library"
+import { LibrarySearchBox } from "./library-search-box"
 import { MoreResults } from "./more-results"
 import { ResultCard } from "./result-card"
 import type { LibrarySort } from "@/domain/library"
@@ -47,13 +48,27 @@ const count = (n: number) => n.toLocaleString("en-US")
 export function LibrarySearch({
   search,
   result,
+  busy,
+  failed,
+  onRetry,
   onChange,
 }: {
   search: LibrarySearchState
   result: LibraryResult
+  /** The results on screen belong to the previous search; the new ones are loading. */
+  busy?: boolean
+  /** The latest search failed; the results on screen are older. */
+  failed?: boolean
+  onRetry?: () => void
   onChange: (next: LibrarySearchState) => void
 }) {
   const [filtersOpen, setFiltersOpen] = useState(false)
+  // On wide screens only the result list scrolls: bring it back to the top for each new search.
+  const resultsRef = useRef<HTMLElement>(null)
+  const searchKey = JSON.stringify(search)
+  useEffect(() => {
+    resultsRef.current?.scrollTo({ top: 0 })
+  }, [searchKey])
   const set = (patch: Partial<LibrarySearchState>) =>
     onChange({ ...search, page: undefined, ...patch })
 
@@ -140,7 +155,7 @@ export function LibrarySearch({
           Every approved title and completed thesis at KMU institutes. Check
           what has already been studied before you choose a topic.
         </p>
-        <SearchBar
+        <LibrarySearchBox
           key={search.q ?? ""}
           value={search.q}
           onSearch={(q) => set({ q: q || undefined, sort: undefined })}
@@ -175,7 +190,12 @@ export function LibrarySearch({
           </div>
           {facets}
         </aside>
-        <section className="lib-results">
+        <section
+          ref={resultsRef}
+          className="lib-results rh-busy"
+          aria-busy={busy}
+          aria-label="Results"
+        >
           <div className="lib-bar">
             <p className="lib-bar__count" aria-live="polite">
               <b className="tnum">{count(result.total)}</b>{" "}
@@ -202,7 +222,7 @@ export function LibrarySearch({
                   aria-label="Sort by"
                   options={SORTS}
                   value={sort}
-                  onChange={(e) => set({ sort: e.target.value as LibrarySort })}
+                  onValueChange={(v) => set({ sort: v as LibrarySort })}
                 />
               </label>
             </div>
@@ -225,6 +245,14 @@ export function LibrarySearch({
                 Clear filters
               </Button>
             </div>
+          ) : null}
+          {failed ? (
+            <Notice tone="blocked" title="The latest search did not load">
+              These are the results from before.{" "}
+              <button type="button" className="lib-link" onClick={onRetry}>
+                Try again
+              </button>
+            </Notice>
           ) : null}
           {result.didYouMean ? (
             <Notice tone="info" title={`No exact matches for “${search.q}”`}>
@@ -291,5 +319,62 @@ export function LibrarySearch({
         <div className="lib-sheet">{facets}</div>
       </Dialog>
     </>
+  )
+}
+
+/** The library's outline while its first results load. */
+export function LibrarySkeleton() {
+  return (
+    <div className="lib-skel" aria-busy="true">
+      <span className="rh-sr" role="status">
+        Loading the library
+      </span>
+      <section className="lib-hero">
+        <Skeleton width={120} height={12} />
+        <Skeleton width="min(520px, 90%)" height={30} />
+        <Skeleton width="min(640px, 95%)" />
+        <Skeleton width="min(760px, 100%)" height={48} />
+      </section>
+      <div className="lib-body">
+        <aside className="lib-side">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="lib-skel-group">
+              <Skeleton width={90} height={12} />
+              <Skeleton width="80%" />
+              <Skeleton width="65%" />
+              <Skeleton width="72%" />
+            </div>
+          ))}
+        </aside>
+        <section className="lib-results">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="lib-skel-card">
+              <Skeleton width="85%" height={20} />
+              <Skeleton width="50%" />
+              <Skeleton width="100%" />
+              <Skeleton width="70%" />
+            </div>
+          ))}
+        </section>
+      </div>
+    </div>
+  )
+}
+
+/** Shown when the library's first results fail to load. */
+export function LibraryError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="route-state" role="alert">
+      <EmptyState
+        icon="alert"
+        title="The library did not load"
+        body="Check your connection and try again."
+        action={
+          <Button variant="primary" onClick={onRetry}>
+            Try again
+          </Button>
+        }
+      />
+    </div>
   )
 }

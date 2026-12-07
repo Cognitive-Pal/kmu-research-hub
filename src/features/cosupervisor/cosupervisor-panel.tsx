@@ -1,6 +1,13 @@
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { Button, Notice, Panel, Person, StatusBadge } from "@/components/rh"
+import {
+  Button,
+  Notice,
+  Panel,
+  Person,
+  SkeletonLines,
+  StatusBadge,
+} from "@/components/rh"
 import { formatListDate } from "@/domain/dates"
 import { isAppError } from "@/lib/app-error"
 import { AddCoSupervisorDialog } from "./add-cosupervisor-dialog"
@@ -19,7 +26,12 @@ export function CoSupervisorPanel({
   const remove = useRemoveCoSupervisor()
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  if (!p) return null
+  if (!p)
+    return (
+      <Panel title="Co-supervisor">
+        <SkeletonLines lines={2} />
+      </Panel>
+    )
 
   async function onRemove() {
     setError(null)

@@ -153,10 +153,10 @@ export function AddInstituteDialog({
             <Select
               id="status"
               value={form.status}
-              onChange={(e) =>
+              onValueChange={(v) =>
                 setForm({
                   ...form,
-                  status: e.target.value as AddInstituteInput["status"],
+                  status: v as AddInstituteInput["status"],
                 })
               }
               options={[

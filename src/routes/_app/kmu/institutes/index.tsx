@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useState } from "react"
+import { RoutePending } from "@/components/app/route-states"
 import { Button, EmptyState, Panel, SearchBar, Tabs } from "@/components/rh"
 import { AddInstituteDialog } from "@/features/institutes/add-institute-dialog"
 import { InstitutesTable } from "@/features/institutes/institutes-table"
@@ -18,8 +19,11 @@ function Institutes() {
   const [stage, setStage] = useState<StageFilter>("all")
   const [search, setSearch] = useState("")
   const [adding, setAdding] = useState(false)
-  const { data } = useQuery(institutesQuery(stage, search))
-  if (!data) return null
+  const { data, isPlaceholderData } = useQuery({
+    ...institutesQuery(stage, search),
+    placeholderData: keepPreviousData,
+  })
+  if (!data) return <RoutePending />
   const { counts, institutes, unlistedRequests } = data
   const total = Object.values(counts).reduce((a, b) => a + b, 0)
   const students = institutes.reduce((a, r) => a + r.students, 0)
@@ -84,7 +88,9 @@ function Institutes() {
         />
       </div>
       {institutes.length ? (
-        <InstitutesTable rows={institutes} />
+        <div className="rh-busy" aria-busy={isPlaceholderData}>
+          <InstitutesTable rows={institutes} />
+        </div>
       ) : (
         <EmptyState
           icon="building"

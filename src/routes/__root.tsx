@@ -7,6 +7,7 @@ import {
 import { useEffect } from "react"
 import bodyFont from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url"
 import appCss from "@/styles/app.css?url"
+import { RouteProgress } from "@/components/app/route-progress"
 import type { QueryClient } from "@tanstack/react-query"
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
@@ -49,5 +50,10 @@ function Root() {
   useEffect(() => {
     document.documentElement.dataset.hydrated = "true"
   }, [])
-  return <Outlet />
+  return (
+    <>
+      <RouteProgress />
+      <Outlet />
+    </>
+  )
 }

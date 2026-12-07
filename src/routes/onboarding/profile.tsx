@@ -104,9 +104,7 @@ function SupervisorProfile() {
               id="designation"
               value={form.designation}
               options={designations}
-              onChange={(e) =>
-                setForm({ ...form, designation: e.target.value })
-              }
+              onValueChange={(v) => setForm({ ...form, designation: v })}
             />
           </Field>
           <Field
@@ -132,9 +130,7 @@ function SupervisorProfile() {
               id="places"
               value={form.placesPerSession}
               options={places}
-              onChange={(e) =>
-                setForm({ ...form, placesPerSession: e.target.value })
-              }
+              onValueChange={(v) => setForm({ ...form, placesPerSession: v })}
             />
           </Field>
           <Field

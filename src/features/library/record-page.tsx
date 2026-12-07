@@ -30,14 +30,6 @@ function pdfSize(bytes: number | null) {
     : ` · ${(bytes / MB).toFixed(1)} MB`
 }
 
-/** The meta description: the abstract's opening, cut at a word. */
-export function recordDescription(r: LibraryRecord): string {
-  const text = r.abstract ?? `${r.title}. A thesis at ${r.institute.name}.`
-  return text.length <= 160
-    ? text
-    : `${text.slice(0, text.lastIndexOf(" ", 157))}…`
-}
-
 export function PublicFrame({ children }: { children: ReactNode }) {
   return (
     <div className="pub">

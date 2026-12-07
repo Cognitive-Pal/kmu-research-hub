@@ -3,6 +3,8 @@ import {
   PAGE_SIZE,
   formatCitation,
   libraryQuery,
+  librarySuggestQuery,
+  prefixQuery,
   splitNames,
   yearBuckets,
   yearRanges,
@@ -15,6 +17,7 @@ import {
   libraryCount,
   libraryPage,
   libraryRecord,
+  librarySuggestions,
   pdfCount,
   popularKeywords,
   relatedRecords,
@@ -49,7 +52,7 @@ export async function searchLibrary(deps: Deps, input: LibraryQuery) {
     hasPdf: q.hasPdf,
   }
   let match: LibraryMatch | undefined = q.q
-    ? { kind: "words", q: q.q }
+    ? { kind: "words", q: q.q, prefix: prefixQuery(q.q) }
     : undefined
   let total = await libraryCount(deps.db, { ...filters, match })
   let fallback = false
@@ -111,6 +114,15 @@ export async function searchLibrary(deps: Deps, input: LibraryQuery) {
   }
 }
 export type LibraryResult = Awaited<ReturnType<typeof searchLibrary>>
+
+const SUGGESTIONS = 6
+
+/** Up to six library titles matching what is typed so far. */
+export async function suggestLibrary(deps: Deps, input: { q: string }) {
+  const { q } = parseInput(librarySuggestQuery, input)
+  const prefix = prefixQuery(q)
+  return prefix ? librarySuggestions(deps.db, prefix, SUGGESTIONS) : []
+}
 export type LibraryItem = LibraryResult["results"][number]
 
 /** Under `kmu_users`, any signed-in person with an active membership may download. */

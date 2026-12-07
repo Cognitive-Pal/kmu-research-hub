@@ -1,6 +1,13 @@
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { Avatar, Button, Notice, Panel, TextArea } from "@/components/rh"
+import {
+  Avatar,
+  Button,
+  Notice,
+  Panel,
+  SkeletonLines,
+  TextArea,
+} from "@/components/rh"
 import { formatListDate } from "@/domain/dates"
 import { isAppError } from "@/lib/app-error"
 import { useAddComment } from "./comments.mutations"
@@ -27,7 +34,9 @@ export function TimelinePanel({
   const { data: items } = useQuery(timelineQuery(researchId))
   return (
     <Panel title="Activity">
-      {items?.length ? (
+      {!items ? (
+        <SkeletonLines />
+      ) : items.length ? (
         <ul className="thread">
           {[...items].reverse().map((e, i) => (
             <Entry key={`${e.kind}-${i}`} entry={e} />

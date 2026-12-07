@@ -18,6 +18,7 @@ import {
   archiveRecord,
   researchRecord,
   searchLibrary,
+  suggestLibrary,
 } from "@/server/services/library.server"
 
 const { deps } = testDeps({ now: () => new Date("2026-06-01T00:00:00Z") })
@@ -253,6 +254,25 @@ describe("searchLibrary", () => {
     const typo = await searchLibrary(deps, { q: "oswestrey disability" })
     expect(ids(typo)[0]).toBe("res_oswestry")
     expect(typo.didYouMean).toBe(OSWESTRY)
+  })
+
+  it("finds a title from a word still being typed", async () => {
+    const r = await searchLibrary(deps, { q: "oswes" })
+    expect(ids(r)).toContain("res_oswestry")
+    expect(r.didYouMean).toBeNull()
+  })
+})
+
+describe("suggestLibrary", () => {
+  it("suggests library titles for a partly typed query, best match first", async () => {
+    const s = await suggestLibrary(deps, { q: "oswes" })
+    expect(s[0]).toMatchObject({ id: "res_oswestry", title: OSWESTRY })
+    expect(s.map((x) => x.id)).not.toContain("res_hidden")
+    expect(s.length).toBeLessThanOrEqual(6)
+  })
+
+  it("suggests nothing for input with no letters or digits", async () => {
+    expect(await suggestLibrary(deps, { q: "&!" })).toEqual([])
   })
 })
 

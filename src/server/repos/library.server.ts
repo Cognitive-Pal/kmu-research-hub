@@ -35,7 +35,8 @@ const students = sql<string>`coalesce(${research.studentNames}, (
 
 /** How the search text matches: full-text words, or trigram word similarity for typos. */
 export type LibraryMatch =
-  { kind: "words"; q: string } | { kind: "typo"; titleNorm: string }
+  | { kind: "words"; q: string; prefix: string | null }
+  | { kind: "typo"; titleNorm: string }
 
 export type LibraryFilters = {
   match?: LibraryMatch
@@ -47,12 +48,19 @@ export type LibraryFilters = {
 }
 type Facet = "program" | "year" | "supervisor" | "institute" | "hasPdf"
 
-const tsQuery = (q: string) =>
-  sql`websearch_to_tsquery('english', f_unaccent(${q}))`
+/** `prefix` comes from `prefixQuery` (domain), which leaves only letters, digits and its own operators. */
+const prefixTsQuery = (prefix: string) =>
+  sql`to_tsquery('english', f_unaccent(${prefix}))`
+
+/** The typed words, or the same words with the last one still being typed. */
+const tsQuery = (m: { q: string; prefix: string | null }) => {
+  const words = sql`websearch_to_tsquery('english', f_unaccent(${m.q}))`
+  return m.prefix ? sql`(${words} || ${prefixTsQuery(m.prefix)})` : words
+}
 
 function matches(m: LibraryMatch): SQL {
   return m.kind === "words"
-    ? sql`${research.searchTsv} @@ ${tsQuery(m.q)}`
+    ? sql`${research.searchTsv} @@ ${tsQuery(m)}`
     : sql`${m.titleNorm} <% ${research.titleNorm}`
 }
 
@@ -92,7 +100,7 @@ function orderFor(sort: LibrarySort, m: LibraryMatch | undefined): Array<SQL> {
     case "relevance":
       if (m?.kind === "words")
         return [
-          sql`ts_rank_cd(${research.searchTsv}, ${tsQuery(m.q)}) desc`,
+          sql`ts_rank_cd(${research.searchTsv}, ${tsQuery(m)}) desc`,
           sql`${research.id}`,
         ]
       if (m?.kind === "typo")
@@ -333,4 +341,24 @@ export async function popularKeywords(
     order by count(*) desc, lower(k)
     limit ${limit}`)
   return rows.rows.map((r) => r.keyword)
+}
+
+/** Titles for the search box's suggestions, best match first. */
+export function librarySuggestions(
+  ex: Executor,
+  prefix: string,
+  limit: number
+) {
+  const query = prefixTsQuery(prefix)
+  return ex
+    .select({
+      id: research.id,
+      researchCode: research.researchCode,
+      title: research.title,
+      year: research.year,
+    })
+    .from(research)
+    .where(and(inLibrary, sql`${research.searchTsv} @@ ${query}`))
+    .orderBy(sql`ts_rank_cd(${research.searchTsv}, ${query}) desc`, research.id)
+    .limit(limit)
 }

@@ -57,7 +57,7 @@ export function AuditLogView({
             aria-label="Action"
             options={ACTION_OPTIONS}
             value={filters.action ?? ""}
-            onChange={(e) => set({ action: e.target.value || undefined })}
+            onValueChange={(v) => set({ action: v || undefined })}
           />
           {institutes ? (
             <Select
@@ -67,9 +67,7 @@ export function AuditLogView({
                 ...institutes.map((i) => ({ value: i.id, label: i.code })),
               ]}
               value={filters.instituteId ?? ""}
-              onChange={(e) =>
-                set({ instituteId: e.target.value || undefined })
-              }
+              onValueChange={(v) => set({ instituteId: v || undefined })}
             />
           ) : null}
           {filters.actorId ? (

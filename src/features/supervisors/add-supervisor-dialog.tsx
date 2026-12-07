@@ -120,10 +120,8 @@ export function AddSupervisorDialog({
       </Dialog>
     )
 
-  const set =
-    (k: keyof Form) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-      setForm({ ...form, [k]: e.target.value })
+  const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm({ ...form, [k]: e.target.value })
   const err = (k: keyof Form) => ({
     invalid: !!errors[k],
     "aria-describedby": errors[k] ? `${k}-err` : undefined,
@@ -177,7 +175,7 @@ export function AddSupervisorDialog({
             <Select
               id="designation"
               value={form.designation}
-              onChange={set("designation")}
+              onValueChange={(designation) => setForm({ ...form, designation })}
               options={designations}
             />
           </Field>

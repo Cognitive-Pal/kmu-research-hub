@@ -118,10 +118,10 @@ function ProfileForm({ setup }: { setup: Setup }) {
         <Select
           id="status"
           value={form.status}
-          onChange={(e) =>
+          onValueChange={(v) =>
             setForm({
               ...form,
-              status: e.target.value as typeof form.status,
+              status: v as typeof form.status,
             })
           }
           options={[

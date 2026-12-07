@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start"
 import { z } from "zod"
-import { libraryQuery } from "@/domain/library"
+import { libraryQuery, librarySuggestQuery } from "@/domain/library"
 import { publicMiddleware } from "@/features/shared/middleware"
 import { validate } from "@/lib/validate"
 
@@ -11,6 +11,15 @@ export const searchLibraryFn = createServerFn({ method: "GET" })
     const { currentDeps } = await import("@/server/deps.server")
     const { searchLibrary } = await import("@/server/services/library.server")
     return searchLibrary(currentDeps(), data)
+  })
+
+export const suggestLibraryFn = createServerFn({ method: "GET" })
+  .middleware([publicMiddleware])
+  .validator(validate(librarySuggestQuery))
+  .handler(async ({ data }) => {
+    const { currentDeps } = await import("@/server/deps.server")
+    const { suggestLibrary } = await import("@/server/services/library.server")
+    return suggestLibrary(currentDeps(), data)
   })
 
 export const researchRecordFn = createServerFn({ method: "GET" })

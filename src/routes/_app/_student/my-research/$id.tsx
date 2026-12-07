@@ -8,6 +8,7 @@ import {
   Panel,
   Person,
   ResearchId,
+  SkeletonLines,
 } from "@/components/rh"
 import { SimilarityReport } from "@/components/app/similarity-report"
 import { formatListDate } from "@/domain/dates"
@@ -62,7 +63,9 @@ function ResearchPage() {
             supervisors={options.supervisors}
             rules={view.rules}
           />
-        ) : null
+        ) : (
+          <SkeletonLines lines={5} label="Loading the editor" />
+        )
       ) : (
         <Status view={view} />
       )}

@@ -2,7 +2,7 @@ import { Link, createFileRoute } from "@tanstack/react-router"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { Suspense } from "react"
 import { z } from "zod"
-import { EmptyState, RequestCard, Tabs } from "@/components/rh"
+import { EmptyState, RequestCard, SkeletonLines, Tabs } from "@/components/rh"
 import { ageLabel, daysBetween } from "@/domain/dates"
 import { RequestPanel } from "@/features/supervision/request-panel"
 import {
@@ -63,7 +63,9 @@ function Requests() {
           navigate({ search: { tab: id as "pending" | "decided" } })
         }
       />
-      {list.length ? (
+      {tab === "decided" && !decided ? (
+        <SkeletonLines lines={4} label="Loading decided requests" />
+      ) : list.length ? (
         <div
           className="sv-grid"
           data-open={search.request ? "true" : undefined}

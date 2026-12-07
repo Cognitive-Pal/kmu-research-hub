@@ -4,6 +4,7 @@ import {
   libraryQuery,
   pageList,
   pdfFileName,
+  prefixQuery,
   splitNames,
   yearBuckets,
   yearRanges,
@@ -100,5 +101,26 @@ describe("pageList", () => {
     expect(pageList(1, 63)).toEqual([1, 2, "…", 63])
     expect(pageList(5, 63)).toEqual([1, "…", 4, 5, 6, "…", 63])
     expect(pageList(3, 4)).toEqual([1, 2, 3, 4])
+  })
+})
+
+describe("prefixQuery", () => {
+  it("matches the last word as a prefix, so partial typing finds titles", () => {
+    expect(prefixQuery("physio")).toBe("physio:*")
+    expect(prefixQuery("grip stren")).toBe("grip & stren:*")
+  })
+  it("keeps only letters and digits, so tsquery syntax cannot be injected", () => {
+    expect(prefixQuery("knee & (pain) | !rehab:*")).toBe(
+      "knee & pain & rehab:*"
+    )
+    expect(prefixQuery("Covid-19 vaccine")).toBe("covid & 19 & vaccine:*")
+  })
+  it("returns null when nothing searchable is left", () => {
+    expect(prefixQuery("  &!  ")).toBeNull()
+  })
+  it("caps the number of words", () => {
+    expect(prefixQuery("a b c d e f g h i j k l")).toBe(
+      "a & b & c & d & e & f & g & h:*"
+    )
   })
 })
