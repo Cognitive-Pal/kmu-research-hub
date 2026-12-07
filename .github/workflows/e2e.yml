@@ -1,13 +1,19 @@
-# Runs the Playwright suite and the performance budget against the preview deployment.
-# Preview deploys are by hand for now, so run this by hand after one. Once a preview deploy
-# workflow exists, trigger this from it with `workflow_run`.
+# Runs the Playwright suite and the performance budget against the preview deployment:
+# after each ci run on main that passed (its last job deploys preview), or by hand.
 name: e2e
 
 on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
+
+concurrency: { group: e2e-preview, cancel-in-progress: false }
 
 jobs:
   e2e:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -23,6 +29,8 @@ jobs:
       AUTH_SERVICE_PASSWORD: ${{ secrets.AUTH_SERVICE_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
+        # The commit that ci deployed, not whatever main is now.
+        with: { ref: "${{ github.event.workflow_run.head_sha || github.sha }}" }
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun scripts/seed-e2e.ts
