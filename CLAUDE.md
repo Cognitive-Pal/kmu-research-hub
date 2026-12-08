@@ -35,5 +35,5 @@ Code-level rules (commands, boundaries, invariants) live in `AGENTS.md` once pla
 ## Tooling
 
 - Package manager: **Bun only**. `bun install`, `bun add`, `bun run`, `bunx`. Never npm, npx, yarn or pnpm.
-- Walkthrough testing after every UI change: click through the real flow in a browser with the `browse` tool (opencode browse) or Vercel `agent-browser` (skill `agent-browser`). Check 375 px and 1280 px, light and dark, against the matching screen in `design/research-hub-ds/screens/`.
+- Walkthrough testing after every UI change: always with Vercel `agent-browser` (skill `agent-browser`), never another browser tool. Click through the real flow at 375 px and 1280 px, light and dark, against the matching screen in `design/research-hub-ds/screens/`. Details in `AGENTS.md`.
 - Every commit passes `bun run typecheck`, `bun run lint`, `bun run test`, `bun run test:db`.
