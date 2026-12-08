@@ -31,14 +31,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - name: Generated files are up to date
-        run: bun run cf-typegen && bun run generate-routes && git diff --exit-code
+      - name: Worker types are up to date
+        run: bun run cf-typegen && git diff --exit-code
       - run: bun run typecheck
       - run: bun run lint
       - run: bun run check
       - run: bun run test
       - run: bun run test:db
       - run: bun run check:bundle
+      # The build writes the route tree the way the dev server does (the tsr CLI leaves out the Start footer).
+      - name: Route tree is up to date
+        run: git diff --exit-code src/routeTree.gen.ts
 
   preview:
     if: github.ref == 'refs/heads/main'
