@@ -9,7 +9,7 @@ import {
   SkelText,
   Tabs,
 } from "@/components/rh"
-import { PendingPage } from "@/components/app/route-states"
+import { LoadError, PendingPage } from "@/components/app/route-states"
 import { ageLabel, daysBetween } from "@/domain/dates"
 import {
   RequestPanel,
@@ -94,7 +94,11 @@ function Requests() {
   const tab = search.tab ?? "pending"
   const { data: places } = useSuspenseQuery(placesQuery)
   const { data: waiting } = useSuspenseQuery(inboxQuery("pending"))
-  const { data: decided } = useQuery({
+  const {
+    data: decided,
+    isError: decidedFailed,
+    refetch: refetchDecided,
+  } = useQuery({
     ...inboxQuery("decided"),
     enabled: tab === "decided",
   })
@@ -119,7 +123,12 @@ function Requests() {
           navigate({ search: { tab: id as "pending" | "decided" } })
         }
       />
-      {tab === "decided" && !decided ? (
+      {tab === "decided" && !decided && decidedFailed ? (
+        <LoadError
+          what="Decided requests"
+          onRetry={() => void refetchDecided()}
+        />
+      ) : tab === "decided" && !decided ? (
         <RequestsSkeleton />
       ) : list.length ? (
         <div

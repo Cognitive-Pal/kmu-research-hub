@@ -1,8 +1,16 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { Button, Field, Icon, TextInput } from "@/components/rh"
+import {
+  Button,
+  Field,
+  Icon,
+  SkelFill,
+  SkelText,
+  TextInput,
+} from "@/components/rh"
 import { AuthLayout } from "@/components/app/auth-layout"
+import { PendingPage } from "@/components/app/route-states"
 import { PasswordInput } from "@/components/app/password-input"
 import { PasswordRules } from "@/components/app/password-rules"
 import { acceptInvitationFn } from "@/features/onboarding/onboarding.functions"
@@ -18,7 +26,53 @@ export const Route = createFileRoute("/invite/$token")({
     context.queryClient.ensureQueryData(invitationQuery(params.token)),
   head: () => ({ meta: [{ title: "Set your password · Research Hub" }] }),
   component: Invite,
+  pendingComponent: InvitePending,
 })
+
+/** The password form with the invited person's name and email drawn as placeholders. */
+function InvitePending() {
+  return (
+    <AuthLayout pitch="Every idea checked. Every thesis kept.">
+      <PendingPage>
+        <h1 className="auth-h">
+          <SkelText>Welcome, Dr. Amina Yousafzai</SkelText>
+        </h1>
+        <p className="auth-sub">
+          Choose a password to finish setting up your account.
+        </p>
+        <div className="auth-form rh-skel-controls">
+          <Field
+            label="Email"
+            hint={
+              <SkelText>
+                From the IPMR faculty list. Ask the admin to change it.
+              </SkelText>
+            }
+          >
+            <TextInput readOnly />
+          </Field>
+          <Field label="New password">
+            <PasswordInput readOnly />
+          </Field>
+          <PasswordRules
+            rules={[
+              { label: "8 or more characters", ok: false },
+              { label: "Not your email or name", ok: false },
+            ]}
+          />
+          <div className="auth-actions">
+            <span />
+            <SkelFill>
+              <Button variant="primary" iconRight="arrow-right">
+                Set password and continue
+              </Button>
+            </SkelFill>
+          </div>
+        </div>
+      </PendingPage>
+    </AuthLayout>
+  )
+}
 
 const GONE =
   "This link has expired or was already used. Ask your institute admin for a new one."

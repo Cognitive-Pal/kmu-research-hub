@@ -110,6 +110,12 @@ export function ReviewPanel({
                 rows={3}
                 value={reason}
                 disabled={!allow}
+                invalid={Boolean(errors.permissionReason)}
+                aria-describedby={
+                  errors.permissionReason
+                    ? "permission-reason-err"
+                    : "permission-reason-hint"
+                }
                 onChange={(e) => setReason(e.target.value)}
               />
             </Field>

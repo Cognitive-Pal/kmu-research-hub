@@ -85,6 +85,11 @@ function FirstSignIn() {
         password only you know.
       </p>
       {notice && <Notice tone="blocked">{notice}</Notice>}
+      {signOut.failed && (
+        <Notice tone="blocked">
+          Could not sign out. Check your connection and try again.
+        </Notice>
+      )}
       <form onSubmit={onSubmit} className="auth-form" noValidate>
         <Field label="Sign-in name" htmlFor="email">
           <TextInput
@@ -143,8 +148,12 @@ function FirstSignIn() {
           ]}
         />
         <div className="auth-actions">
-          <Button variant="quiet" onClick={signOut}>
-            Sign out
+          <Button
+            variant="quiet"
+            onClick={signOut.run}
+            loading={signOut.pending}
+          >
+            {signOut.pending ? "Signing out…" : "Sign out"}
           </Button>
           <Button
             variant="primary"

@@ -21,19 +21,32 @@ export function ReviewDecision({
   awaitingChanges: boolean
 }) {
   const [note, setNote] = useState("")
-  const [error, setError] = useState<string | null>(null)
+  // A missing note shows under the note; a failed request above the buttons.
+  const [error, setError] = useState<{ note?: string; form?: string }>({})
   const [done, setDone] = useState<Decision | null>(null)
   const review = useReviewRequest()
+  const deciding = review.isPending ? review.variables.decision : null
 
   async function decide(decision: Decision) {
-    setError(null)
+    setError({})
     if (decision !== "approve" && !note.trim())
-      return setError("Write a note for the institute.")
+      return setError({
+        note:
+          decision === "decline"
+            ? "Write a note saying why you decline."
+            : "Write a note saying what to change.",
+      })
     try {
       await review.mutateAsync({ id, decision, note: note.trim() || undefined })
       setDone(decision)
     } catch (err) {
-      setError(isAppError(err) ? err.message : "Something went wrong.")
+      if (isAppError(err) && err.issues.note)
+        return setError({ note: err.issues.note })
+      setError({
+        form: isAppError(err)
+          ? err.message
+          : "Something went wrong. Try again.",
+      })
     }
   }
 
@@ -52,24 +65,32 @@ export function ReviewDecision({
         label="Note to the institute"
         htmlFor="note"
         hint="Needed to ask for changes or decline. Sent with your decision."
-        error={error}
+        error={error.note}
       >
         <TextArea
           id="note"
           rows={3}
           value={note}
-          onChange={(e) => setNote(e.target.value)}
+          invalid={Boolean(error.note)}
+          aria-describedby={error.note ? "note-err" : "note-hint"}
+          onChange={(e) => {
+            setNote(e.target.value)
+            setError({})
+          }}
         />
       </Field>
+      {error.form ? <Notice tone="blocked">{error.form}</Notice> : null}
       <div className="decide">
         <Button
           onClick={() => void decide("decline")}
+          loading={deciding === "decline"}
           disabled={review.isPending}
         >
           Decline
         </Button>
         <Button
           onClick={() => void decide("changes")}
+          loading={deciding === "changes"}
           disabled={review.isPending}
         >
           Ask for changes
@@ -77,7 +98,8 @@ export function ReviewDecision({
         <Button
           variant="primary"
           icon="check"
-          loading={review.isPending}
+          loading={deciding === "approve"}
+          disabled={review.isPending}
           onClick={() => void decide("approve")}
         >
           Approve and invite {focalName}

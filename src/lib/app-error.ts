@@ -49,7 +49,11 @@ export function toAppError(e: unknown): AppError {
   if (isAppError(e)) return e
   if (e instanceof ZodError) {
     const issues: Record<string, string> = {}
-    for (const i of e.issues) issues[i.path.join(".") || "_"] ??= i.message
+    for (const i of e.issues) {
+      issues[i.path.join(".") || "_"] ??= i.message
+      // A problem inside a list ("keywords.2") also shows on the list's own field.
+      if (i.path.length > 1) issues[String(i.path[0])] ??= i.message
+    }
     return new AppError("VALIDATION", "Check the highlighted fields.", issues)
   }
   const code = pgCode(e)

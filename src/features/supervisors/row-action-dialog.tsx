@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Button, Dialog, Field, Notice, TextArea } from "@/components/rh"
 import { SignInSlip } from "@/components/app/sign-in-slip"
 import { isAppError } from "@/lib/app-error"
+import { submitOnCtrlEnter } from "@/lib/on-enter"
 import { SlipActions } from "./slip-actions"
 import {
   useDeactivateStaff,
@@ -11,6 +12,7 @@ import {
 } from "./supervisors.mutations"
 import type { RowAction } from "./supervisors-table"
 import type { Slip, SupervisorRow } from "./supervisors.queries"
+import type { FormEvent } from "react"
 
 const COPY: Record<
   RowAction,
@@ -50,6 +52,7 @@ export function RowActionDialog({
 }) {
   const [reason, setReason] = useState("")
   const [error, setError] = useState<string | null>(null)
+  const [reasonError, setReasonError] = useState<string | null>(null)
   const [slip, setSlip] = useState<Slip | null>(null)
   const [sent, setSent] = useState(false)
   const mutations = {
@@ -61,8 +64,10 @@ export function RowActionDialog({
   const m = mutations[action]
   const copy = COPY[action]
 
-  async function go() {
+  async function go(e: FormEvent) {
+    e.preventDefault()
     setError(null)
+    setReasonError(null)
     try {
       const userId = row.userId
       if (action === "new_slip")
@@ -73,10 +78,10 @@ export function RowActionDialog({
       if (action === "invite") setSent(true)
       else onClose()
     } catch (err) {
+      if (isAppError(err) && err.issues.reason)
+        return setReasonError(err.issues.reason)
       setError(
-        isAppError(err)
-          ? (err.issues.reason ?? err.message)
-          : "Something went wrong. Try again."
+        isAppError(err) ? err.message : "Something went wrong. Try again."
       )
     }
   }
@@ -120,31 +125,41 @@ export function RowActionDialog({
         <>
           <Button onClick={onClose}>Cancel</Button>
           <Button
+            type="submit"
+            form="row-action"
             variant={action === "deactivate" ? "danger" : "primary"}
             loading={m.isPending}
-            onClick={go}
           >
             {copy.go}
           </Button>
         </>
       }
     >
-      <p>{copy.body}</p>
-      {action === "deactivate" ? (
-        <Field
-          label="Why"
-          htmlFor="reason"
-          hint="Kept in the record of changes."
-        >
-          <TextArea
-            id="reason"
-            rows={2}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
-        </Field>
-      ) : null}
-      {error && <Notice tone="blocked">{error}</Notice>}
+      <form id="row-action" className="dialog-form" onSubmit={go} noValidate>
+        <p>{copy.body}</p>
+        {action === "deactivate" ? (
+          <Field
+            label="Why"
+            htmlFor="reason"
+            hint="Kept in the record of changes."
+            error={reasonError}
+          >
+            <TextArea
+              id="reason"
+              rows={2}
+              value={reason}
+              invalid={Boolean(reasonError)}
+              aria-describedby={reasonError ? "reason-err" : "reason-hint"}
+              onKeyDown={submitOnCtrlEnter}
+              onChange={(e) => {
+                setReason(e.target.value)
+                setReasonError(null)
+              }}
+            />
+          </Field>
+        ) : null}
+        {error && <Notice tone="blocked">{error}</Notice>}
+      </form>
     </Dialog>
   )
 }

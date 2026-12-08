@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { checkReducer, initialCheckState } from "@/hooks/use-debounced-check"
+import { checkReducer, initialCheckState } from "@/hooks/use-title-check"
 
 describe("checkReducer", () => {
   it("ignores a response that arrives after a newer request", () => {

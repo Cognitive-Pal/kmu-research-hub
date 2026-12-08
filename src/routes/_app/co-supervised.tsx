@@ -53,7 +53,7 @@ function Shell({
 }) {
   const signOut = useSignOut()
   return (
-    <AppShell nav={nav} user={{ name, role }} onSignOut={signOut}>
+    <AppShell nav={nav} user={{ name, role }} signOut={signOut}>
       <Outlet />
     </AppShell>
   )

@@ -3,6 +3,7 @@ import { useState } from "react"
 import {
   Avatar,
   Button,
+  Icon,
   Notice,
   Panel,
   SkelFill,
@@ -11,9 +12,11 @@ import {
 } from "@/components/rh"
 import { formatListDate } from "@/domain/dates"
 import { isAppError } from "@/lib/app-error"
+import { submitOnCtrlEnter } from "@/lib/on-enter"
 import { useAddComment } from "./comments.mutations"
 import { timelineQuery } from "./comments.queries"
 import type { TimelineEntry } from "./comments.queries"
+import type { FormEvent } from "react"
 
 const FIELD_LABEL: Record<string, string> = {
   title: "Title",
@@ -131,7 +134,9 @@ function CommentBox({
   const add = useAddComment()
   const [body, setBody] = useState("")
   const [error, setError] = useState<string | null>(null)
-  async function post() {
+  async function post(e: FormEvent) {
+    e.preventDefault()
+    if (!body.trim()) return setError("Write a comment first.")
     setError(null)
     try {
       await add.mutateAsync({ researchId, body })
@@ -145,28 +150,37 @@ function CommentBox({
     }
   }
   return (
-    <div className="reply">
+    <form className="reply" onSubmit={post} noValidate>
       <TextArea
         aria-label="Your comment"
         value={body}
         maxLength={2000}
         invalid={Boolean(error)}
-        onChange={(e) => setBody(e.target.value)}
-        placeholder="Write a comment. Comments cannot be edited, so check before posting."
+        aria-describedby={error ? "comment-err" : undefined}
+        onKeyDown={submitOnCtrlEnter}
+        onChange={(e) => {
+          setBody(e.target.value)
+          setError(null)
+        }}
+        placeholder="Write a comment. Comments cannot be edited, so check before posting. Ctrl+Enter posts."
       />
-      {error ? <Notice tone="blocked">{error}</Notice> : null}
+      {error ? (
+        <p className="rh-field__error" id="comment-err">
+          <Icon name="alert" />
+          {error}
+        </p>
+      ) : null}
       <div className="reply__foot">
         <span className="muted-s">{notifyNote ?? ""}</span>
         <Button
+          type="submit"
           variant="primary"
           size="sm"
           loading={add.isPending}
-          disabled={!body.trim()}
-          onClick={post}
         >
           Post comment
         </Button>
       </div>
-    </div>
+    </form>
   )
 }

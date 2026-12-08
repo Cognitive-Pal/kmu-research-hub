@@ -99,3 +99,28 @@ export function RouteNotFound() {
     </div>
   )
 }
+
+/** In place of a list or panel whose data failed to load, so the rest of the page stays usable. */
+export function LoadError({
+  what,
+  onRetry,
+}: {
+  /** What did not load, e.g. "The supervisor list". */
+  what: string
+  onRetry: () => void
+}) {
+  return (
+    <div className="route-state" role="alert">
+      <EmptyState
+        icon="alert"
+        title={`${what} did not load`}
+        body="Check your connection and try again."
+        action={
+          <Button variant="primary" onClick={onRetry}>
+            Try again
+          </Button>
+        }
+      />
+    </div>
+  )
+}

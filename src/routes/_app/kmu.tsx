@@ -45,7 +45,7 @@ function KmuLayout() {
     <AppShell
       nav={nav}
       user={{ name: session.name, role: "KMU admin" }}
-      onSignOut={signOut}
+      signOut={signOut}
     >
       <Outlet />
     </AppShell>

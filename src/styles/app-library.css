@@ -53,9 +53,15 @@
   gap: 56px;
   padding: 32px 40px 56px;
 }
+/* Filters stay in view while the results scroll, below the sticky site header. */
 .lib-side {
   display: flex;
   flex-direction: column;
+  position: sticky;
+  top: calc(64px + 24px);
+  align-self: start;
+  max-height: calc(100dvh - 64px - 48px);
+  overflow-y: auto;
 }
 .lib-side__title {
   display: flex;
@@ -243,7 +249,7 @@
   flex-direction: column;
   gap: 24px;
   position: sticky;
-  top: 24px;
+  top: calc(64px + 24px);
 }
 .rec-side .rh-rid--lg {
   align-self: flex-start;

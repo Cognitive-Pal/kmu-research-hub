@@ -1,3 +1,4 @@
+import "@/domain/zod-messages"
 import { QueryClient } from "@tanstack/react-query"
 import { createRouter } from "@tanstack/react-router"
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query"
@@ -18,6 +19,8 @@ export function getRouter() {
     context: { queryClient },
     defaultPreload: "intent",
     scrollRestoration: true,
+    // Signed-in pages scroll inside the shell, not the window (see AppShell).
+    scrollToTopSelectors: [".rh-scroll"],
     defaultPendingComponent: RoutePending,
     defaultErrorComponent: RouteError,
     defaultNotFoundComponent: RouteNotFound,

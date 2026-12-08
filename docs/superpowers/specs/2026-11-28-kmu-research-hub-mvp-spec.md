@@ -128,7 +128,7 @@ All of these live in `university_rules` and are changed only by the KMU admin. E
 
 ### 6.4 Research is submitted and approved
 
-1. The student enters a title (10 to 300 characters), 3 to 6 keywords (R11) and an abstract (50 to 2,000 characters). The check runs as they type (debounced) and again on save.
+1. The student enters a title (10 to 300 characters), 3 to 6 keywords (R11) and an abstract (50 to 2,000 characters). The check runs when they press "Check title" (or Enter in the title) and again on save.
 2. Duplication check (section 8) returns an overall score, a band and the closest 5 matches with per-layer scores.
 3. The student chooses a supervisor from their institute's supervisors (full supervisors are greyed out) and sends. This creates a supervision request. A group request is only sent once every open co-author invitation is answered or withdrawn.
 4. The supervisor first confirms the identity of every student on the research (the lead, and each joined co-author for a group), from their academic details and student card photo if there is one, and only then can accept. Or the supervisor declines (decline needs a reason the student sees, such as "I could not confirm you are my student"). After a student's first confirmation they can no longer change their academic details themselves. Accepting uses one place (R5 for groups). Places count research the supervisor accepted in the current calendar year (Asia/Karachi) that is not rejected or withdrawn; a supervisor whose places are full is greyed out and cannot be sent new requests. (Default until KMU defines a session; changing it later is one query.)

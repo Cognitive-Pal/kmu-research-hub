@@ -2,6 +2,29 @@
 .rh-shell {
   min-height: 100dvh;
 }
+/* Wide screens: the shell fills the window and only the content column scrolls,
+   so the sidebar and the breadcrumb bar never move. Phones keep normal page scroll. */
+@media (min-width: 901px) {
+  .rh-shell {
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .rh-side {
+    overflow-y: auto;
+  }
+  .rh-main {
+    min-height: 0;
+  }
+  .rh-topbar {
+    flex-shrink: 0;
+  }
+  .rh-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
 /* The sections wrapper only exists for the phone strip; on wide screens it is invisible. */
 .rh-side__sections {
   display: contents;
@@ -293,6 +316,9 @@ label.drop:focus-within {
     grid-template-rows: auto 1fr;
   }
   .rh-side {
+    position: sticky;
+    top: 0;
+    z-index: 5;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;

@@ -7,6 +7,13 @@
   flex-direction: column;
   background: var(--canvas);
 }
+/* The site header stays at the top while the page scrolls under it. */
+.pub > .rh-pubhead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  flex-shrink: 0;
+}
 .pub-body {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);

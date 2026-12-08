@@ -35,8 +35,8 @@ function Head() {
       <div className="rh-pagehead__txt">
         <h1>Submit your research idea</h1>
         <p>
-          Your idea is checked against every thesis KMU has on record while you
-          type. Nothing is sent until you press Send.
+          Press Check title to compare your idea with every thesis KMU has on
+          record. Nothing is sent until you press Send.
         </p>
       </div>
     </div>

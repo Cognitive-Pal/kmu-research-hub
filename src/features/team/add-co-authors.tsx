@@ -10,7 +10,9 @@ import {
 } from "@/components/rh"
 import { splitNumbers } from "@/domain/team"
 import { isAppError } from "@/lib/app-error"
+import { submitOnCtrlEnter } from "@/lib/on-enter"
 import { useCheckCoAuthors, useInviteCoAuthors } from "./team.mutations"
+import type { FormEvent } from "react"
 import type { InviteCheck } from "@/domain/team"
 import type { TeamView } from "./team.queries"
 
@@ -37,20 +39,25 @@ export function AddCoAuthors({ team }: { team: TeamView }) {
   const [text, setText] = useState("")
   const [checks, setChecks] = useState<Array<InviteCheck> | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [fieldError, setFieldError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
   const placesLeft = team.maxStudents - team.placesUsed
   const numbers = splitNumbers(text)
   const ready = checks?.filter(invitable) ?? []
 
-  const fail = (err: unknown) =>
-    setError(
-      isAppError(err)
-        ? (Object.values(err.issues)[0] ?? err.message)
-        : "Something went wrong. Try again."
-    )
+  // A problem with the numbers shows under the box; anything else in a notice.
+  const fail = (err: unknown) => {
+    const issue = isAppError(err) ? Object.values(err.issues)[0] : undefined
+    if (issue) return setFieldError(issue)
+    setError(isAppError(err) ? err.message : "Something went wrong. Try again.")
+  }
 
-  async function onCheck() {
+  async function onCheck(e: FormEvent) {
+    e.preventDefault()
     setError(null)
+    setFieldError(null)
+    if (!numbers.length)
+      return setFieldError("Paste at least one enrollment number.")
     setDone(null)
     try {
       const r = await check.mutateAsync({
@@ -89,28 +96,33 @@ export function AddCoAuthors({ team }: { team: TeamView }) {
 
   return (
     <Panel title="Add co-authors">
-      <div className="invite-form">
+      <form className="invite-form" onSubmit={onCheck} noValidate>
         <Field
           label="Enrollment numbers"
           htmlFor="paste"
-          hint={`One per line, or copy a column from Excel. ${placesLeft} ${placesLeft === 1 ? "place" : "places"} left.`}
+          hint={`One per line, or copy a column from Excel. ${placesLeft} ${placesLeft === 1 ? "place" : "places"} left. Ctrl+Enter checks.`}
+          error={fieldError}
         >
           <TextArea
             id="paste"
             className="paste"
             value={text}
             spellCheck={false}
+            invalid={Boolean(fieldError)}
+            aria-describedby={fieldError ? "paste-err" : "paste-hint"}
+            onKeyDown={submitOnCtrlEnter}
             onChange={(e) => {
               setText(e.target.value)
               setChecks(null)
+              setFieldError(null)
             }}
           />
         </Field>
         <Button
+          type="submit"
           icon="search"
           loading={check.isPending}
-          disabled={!numbers.length || placesLeft <= 0}
-          onClick={onCheck}
+          disabled={placesLeft <= 0}
         >
           Check numbers
         </Button>
@@ -144,7 +156,7 @@ export function AddCoAuthors({ team }: { team: TeamView }) {
               : `Invite ${ready.length} students`}
           </Button>
         ) : null}
-      </div>
+      </form>
     </Panel>
   )
 }

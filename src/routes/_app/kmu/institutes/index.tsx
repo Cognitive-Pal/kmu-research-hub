@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { PendingPage } from "@/components/app/route-states"
+import { LoadError, PendingPage } from "@/components/app/route-states"
 import {
   Button,
   EmptyState,
@@ -88,10 +88,17 @@ function Institutes() {
   const [stage, setStage] = useState<StageFilter>("all")
   const [search, setSearch] = useState("")
   const [adding, setAdding] = useState(false)
-  const { data, isPlaceholderData } = useQuery({
+  const { data, isPlaceholderData, isError, refetch } = useQuery({
     ...institutesQuery(stage, search),
     placeholderData: keepPreviousData,
   })
+  if (!data && isError)
+    return (
+      <>
+        <Head onAdd={() => setAdding(true)} />
+        <LoadError what="The institute list" onRetry={() => void refetch()} />
+      </>
+    )
   if (!data) return <InstitutesPending />
   const { counts, institutes, unlistedRequests } = data
   const total = Object.values(counts).reduce((a, b) => a + b, 0)

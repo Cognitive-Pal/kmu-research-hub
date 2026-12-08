@@ -12,12 +12,14 @@ import {
   TextInput,
 } from "@/components/rh"
 import { isAppError } from "@/lib/app-error"
+import { submitOnCtrlEnter } from "@/lib/on-enter"
 import {
   useAddKmuCoSupervisor,
   useRequestOutsideCoSupervisor,
 } from "./cosupervisor.mutations"
 import { searchCoSupervisorsQuery } from "./cosupervisor.queries"
 import type { FacultyMatch } from "./cosupervisor.queries"
+import type { FormEvent } from "react"
 
 type Kind = "kmu" | "outside"
 const EMPTY = {
@@ -59,7 +61,8 @@ export function AddCoSupervisorDialog({
     onOpenChange(false)
   }
 
-  async function go() {
+  async function go(e?: FormEvent) {
+    e?.preventDefault()
     setErrors({})
     try {
       if (kind === "kmu" && picked)
@@ -68,10 +71,13 @@ export function AddCoSupervisorDialog({
         await askOutside.mutateAsync({ researchId, ...person })
       close()
     } catch (err) {
+      // Field problems show under their fields; only other problems get the notice.
       setErrors(
-        isAppError(err)
-          ? { _: err.message, ...err.issues }
-          : { _: "Something went wrong. Try again." }
+        !isAppError(err)
+          ? { _: "Something went wrong. Try again." }
+          : Object.keys(err.issues).length
+            ? err.issues
+            : { _: err.message }
       )
     }
   }
@@ -83,6 +89,7 @@ export function AddCoSupervisorDialog({
         type={type}
         value={person[k]}
         invalid={Boolean(errors[k])}
+        aria-describedby={errors[k] ? `co-${k}-err` : undefined}
         onChange={(e) => setPerson({ ...person, [k]: e.target.value })}
       />
     </Field>
@@ -101,7 +108,10 @@ export function AddCoSupervisorDialog({
             variant="primary"
             loading={addKmu.isPending || askOutside.isPending}
             disabled={kind === "kmu" && !picked}
-            onClick={go}
+            // The outside form submits itself, so Enter in its fields works too.
+            {...(kind === "outside"
+              ? { type: "submit", form: "co-outside" }
+              : { onClick: () => void go() })}
           >
             {kind === "outside"
               ? "Send to admin for approval"
@@ -196,7 +206,12 @@ export function AddCoSupervisorDialog({
             ) : null}
           </>
         ) : (
-          <>
+          <form
+            id="co-outside"
+            className="dialog-form"
+            onSubmit={go}
+            noValidate
+          >
             <div className="g2">
               {field("name", "Full name")}
               {field("email", "Email", "email")}
@@ -213,6 +228,10 @@ export function AddCoSupervisorDialog({
                 id="co-reason"
                 value={person.reason}
                 invalid={Boolean(errors.reason)}
+                aria-describedby={
+                  errors.reason ? "co-reason-err" : "co-reason-hint"
+                }
+                onKeyDown={submitOnCtrlEnter}
                 onChange={(e) =>
                   setPerson({ ...person, reason: e.target.value })
                 }
@@ -225,7 +244,7 @@ export function AddCoSupervisorDialog({
               Once approved, they get an invitation email and see only this
               research.
             </Notice>
-          </>
+          </form>
         )}
         {errors._ ? <Notice tone="blocked">{errors._}</Notice> : null}
       </div>

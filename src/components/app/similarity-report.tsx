@@ -52,7 +52,7 @@ export function SimilarityReport({
         <p className="report__note">
           <Icon name="info" />
           The meaning check could not run this time, so only the exact title and
-          wording were compared. It runs again when you change the title.
+          wording were compared. Check the title again to retry it.
         </p>
       ) : null}
       <div className="report__head">

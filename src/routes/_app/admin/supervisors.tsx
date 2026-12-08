@@ -12,7 +12,7 @@ import {
   SearchBar,
   SkelText,
 } from "@/components/rh"
-import { PendingPage } from "@/components/app/route-states"
+import { LoadError, PendingPage } from "@/components/app/route-states"
 import { AddSupervisorDialog } from "@/features/supervisors/add-supervisor-dialog"
 import { ImportFacultyDialog } from "@/features/supervisors/import-faculty-dialog"
 import { RowActionDialog } from "@/features/supervisors/row-action-dialog"
@@ -92,7 +92,12 @@ function Supervisors() {
   const { instituteId } = Route.useRouteContext()
   const { data: inst } = useSuspenseQuery(adminInstituteQuery(instituteId))
   const [search, setSearch] = useState("")
-  const { data: rows = [], isPlaceholderData } = useQuery({
+  const {
+    data: rows = [],
+    isPlaceholderData,
+    isError,
+    refetch,
+  } = useQuery({
     ...supervisorsQuery(instituteId, search),
     placeholderData: keepPreviousData,
   })
@@ -131,7 +136,12 @@ function Supervisors() {
               onSearch={setSearch}
             />
           </div>
-          {rows.length ? (
+          {isError ? (
+            <LoadError
+              what="The supervisor list"
+              onRetry={() => void refetch()}
+            />
+          ) : rows.length ? (
             <div className="rh-busy" aria-busy={isPlaceholderData}>
               <SupervisorsTable
                 rows={rows}

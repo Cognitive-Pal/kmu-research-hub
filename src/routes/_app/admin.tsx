@@ -83,7 +83,7 @@ function AdminLayout() {
     <AppShell
       nav={NAV}
       user={{ name: session.name, role: `Admin · ${inst.code}` }}
-      onSignOut={signOut}
+      signOut={signOut}
     >
       <Outlet />
     </AppShell>

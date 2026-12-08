@@ -104,3 +104,29 @@
 .route-pending {
   display: contents;
 }
+
+/* Signing out: cover the page so nothing is clicked while the session ends. */
+.rh-signout {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+  background: color-mix(in oklab, var(--canvas) 80%, transparent);
+  backdrop-filter: blur(2px);
+  animation: page-in var(--duration-base) ease;
+}
+.rh-side__foot {
+  flex-wrap: wrap;
+}
+.rh-side__err {
+  flex-basis: 100%;
+  font-size: 12.5px;
+  line-height: 17px;
+  color: var(--blocked);
+}

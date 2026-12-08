@@ -39,7 +39,7 @@ function StudentLayout() {
       <AppShell
         nav={NAV}
         user={{ name: session.name, role: "Student" }}
-        onSignOut={signOut}
+        signOut={signOut}
       >
         <Outlet />
       </AppShell>

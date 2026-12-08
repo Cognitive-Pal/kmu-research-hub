@@ -1,7 +1,8 @@
 import { useState } from "react"
 import { Button, Dialog, Field, Notice, TextArea } from "@/components/rh"
 import { isAppError } from "@/lib/app-error"
-import type { ReactNode } from "react"
+import { submitOnCtrlEnter } from "@/lib/on-enter"
+import type { FormEvent, ReactNode } from "react"
 
 /** A dialog that asks for a short text (a reason or a note) before an action runs. */
 export function TextDialog({
@@ -29,21 +30,28 @@ export function TextDialog({
   onSubmit: (text: string) => Promise<unknown>
 }) {
   const [text, setText] = useState("")
-  const [error, setError] = useState<string | null>(null)
+  // A problem with the text shows under the field; anything else above the buttons.
+  const [error, setError] = useState<{ field?: string; form?: string }>({})
   const [busy, setBusy] = useState(false)
 
-  async function submit() {
+  async function submit(e: FormEvent) {
+    e.preventDefault()
     setBusy(true)
-    setError(null)
+    setError({})
     try {
       await onSubmit(text)
       setText("")
       onOpenChange(false)
     } catch (err) {
+      const issue = isAppError(err) ? err.issues[field] : undefined
       setError(
-        isAppError(err)
-          ? (err.issues[field] ?? err.message)
-          : "Something went wrong. Try again."
+        issue
+          ? { field: issue }
+          : {
+              form: isAppError(err)
+                ? err.message
+                : "Something went wrong. Try again.",
+            }
       )
     } finally {
       setBusy(false)
@@ -60,24 +68,42 @@ export function TextDialog({
         <>
           <Button onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button
+            type="submit"
+            form="text-dialog"
             variant={danger ? "danger" : "primary"}
             loading={busy}
-            onClick={submit}
           >
             {go}
           </Button>
         </>
       }
     >
-      <div className="dialog-form">
+      <form
+        id="text-dialog"
+        className="dialog-form"
+        onSubmit={submit}
+        noValidate
+      >
         <p>{intro}</p>
-        <Field label={label} htmlFor="dialog-text" error={error}>
+        <Field
+          label={label}
+          htmlFor="dialog-text"
+          error={error.field}
+          hint="Press Ctrl+Enter to send."
+        >
           <TextArea
             id="dialog-text"
             rows={4}
             value={text}
-            invalid={Boolean(error)}
-            onChange={(e) => setText(e.target.value)}
+            invalid={Boolean(error.field)}
+            aria-describedby={
+              error.field ? "dialog-text-err" : "dialog-text-hint"
+            }
+            onKeyDown={submitOnCtrlEnter}
+            onChange={(e) => {
+              setText(e.target.value)
+              setError({})
+            }}
           />
         </Field>
         {suggestion && !text ? (
@@ -85,10 +111,8 @@ export function TextDialog({
             Use “{suggestion}”
           </Button>
         ) : null}
-        {error && !error.includes("character") ? (
-          <Notice tone="blocked">{error}</Notice>
-        ) : null}
-      </div>
+        {error.form ? <Notice tone="blocked">{error.form}</Notice> : null}
+      </form>
     </Dialog>
   )
 }

@@ -19,7 +19,7 @@ function SupervisorLayout() {
     <AppShell
       nav={nav}
       user={{ name: session.name, role: "Supervisor" }}
-      onSignOut={signOut}
+      signOut={signOut}
     >
       <Outlet />
     </AppShell>

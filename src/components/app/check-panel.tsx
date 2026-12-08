@@ -1,0 +1,71 @@
+import { Icon, Notice, Panel } from "@/components/rh"
+import { SimilarityReport, SimilarityReportSkeleton } from "./similarity-report"
+import type { BandRules } from "@/components/rh"
+import type { ReportCheck } from "./similarity-report"
+
+type CheckView<T extends ReportCheck> = {
+  pending: boolean
+  result: T | null
+  error: string | null
+  stale: boolean
+}
+
+/**
+ * The "Similarity check" panel beside a title form: an empty prompt, the report skeleton
+ * while the first check runs, the report (dimmed while a newer check runs), and errors
+ * in the panel where the check happens.
+ */
+export function CheckPanel<T extends ReportCheck>({
+  check,
+  rules,
+  empty,
+}: {
+  check: CheckView<T>
+  rules: BandRules
+  empty: string
+}) {
+  const { pending, result, error, stale } = check
+  return (
+    <Panel
+      className="sub-check"
+      flush
+      title="Similarity check"
+      action={
+        <span className="sub-check__meta" aria-live="polite">
+          {pending ? (
+            "Checking…"
+          ) : result && !stale ? (
+            <>
+              <Icon name="check" />
+              Checked
+            </>
+          ) : null}
+        </span>
+      }
+    >
+      {error ? (
+        <Notice
+          tone="blocked"
+          title="The check did not run"
+          className="sub-check__notice"
+        >
+          {error}
+        </Notice>
+      ) : null}
+      {stale && !pending ? (
+        <Notice tone="info" className="sub-check__notice">
+          You changed the title or keywords. Check again to update the result.
+        </Notice>
+      ) : null}
+      {result ? (
+        <div className="sub-check__body" aria-busy={pending || undefined}>
+          <SimilarityReport check={result} rules={rules} />
+        </div>
+      ) : pending ? (
+        <SimilarityReportSkeleton />
+      ) : error ? null : (
+        <p className="sub-check__empty">{empty}</p>
+      )}
+    </Panel>
+  )
+}

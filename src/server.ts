@@ -1,3 +1,4 @@
+import "@/domain/zod-messages"
 import handler from "@tanstack/react-start/server-entry"
 import { workersAiEmbedder } from "@/server/ai/workers-ai.server"
 import { neonAuth } from "@/server/auth/neon-auth.server"

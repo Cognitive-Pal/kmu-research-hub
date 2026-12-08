@@ -7,8 +7,11 @@ const ORIGINAL_TITLE =
 const ABSTRACT =
   "This cross-sectional study measures hand grip strength and sleep quality in university field hockey goalkeepers and looks at how the two relate."
 
+/** Types a title and runs the check with Enter, as a student would. */
 async function writeTitle(page: Page, title: string) {
-  await page.getByLabel("Proposed title").fill(title)
+  const field = page.getByLabel("Proposed title")
+  await field.fill(title)
+  await field.press("Enter")
 }
 
 test("a student sends an original title and the supervisor approves it", async ({

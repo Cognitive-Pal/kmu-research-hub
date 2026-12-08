@@ -16,10 +16,16 @@ export type NavItem = {
   link: LinkOptions
 }
 
+export type SignOutState = {
+  run: () => void
+  pending: boolean
+  failed: boolean
+}
+
 export type AppShellProps = {
   nav: Array<{ label?: string; items: Array<NavItem> }>
   user: { name: string; role: ReactNode }
-  onSignOut?: () => void
+  signOut?: SignOutState
   crumbs?: Array<string>
   topRight?: ReactNode
   children?: ReactNode
@@ -30,7 +36,7 @@ export type AppShellProps = {
 export function AppShell({
   nav,
   user,
-  onSignOut,
+  signOut,
   crumbs: crumbsProp,
   topRight,
   children,
@@ -96,12 +102,24 @@ export function AppShell({
             size="sm"
             icon="logout"
             iconOnly
-            onClick={onSignOut}
+            loading={signOut?.pending}
+            onClick={signOut?.run}
           >
-            Sign out
+            {signOut?.pending ? "Signing out" : "Sign out"}
           </Button>
+          {signOut?.failed ? (
+            <p className="rh-side__err" role="alert">
+              Could not sign out. Check your connection and try again.
+            </p>
+          ) : null}
         </div>
       </aside>
+      {signOut?.pending ? (
+        <div className="rh-signout" role="status" aria-live="polite">
+          <span className="rh-btn__spin" aria-hidden="true" />
+          Signing out…
+        </div>
+      ) : null}
       <div className="rh-main">
         {crumbs ? (
           <div className="rh-topbar">
@@ -120,7 +138,10 @@ export function AppShell({
             {topRight}
           </div>
         ) : null}
-        <main className="rh-content">{children}</main>
+        {/* On wide screens only this box scrolls: sidebar and top bar stay put. */}
+        <div className="rh-scroll" data-scroll-restoration-id="app-main">
+          <main className="rh-content">{children}</main>
+        </div>
       </div>
     </div>
   )

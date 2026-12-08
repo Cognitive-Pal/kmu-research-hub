@@ -12,6 +12,7 @@ import {
   Select,
   SkelText,
 } from "@/components/rh"
+import { LoadError } from "@/components/app/route-states"
 import { PAGE_SIZE, pageList } from "@/domain/library"
 import { LibrarySearchBox } from "./library-search-box"
 import { MoreResults } from "./more-results"
@@ -383,18 +384,5 @@ export function LibrarySkeleton({ q }: { q?: string }) {
 
 /** Shown when the library's first results fail to load. */
 export function LibraryError({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div className="route-state" role="alert">
-      <EmptyState
-        icon="alert"
-        title="The library did not load"
-        body="Check your connection and try again."
-        action={
-          <Button variant="primary" onClick={onRetry}>
-            Try again
-          </Button>
-        }
-      />
-    </div>
-  )
+  return <LoadError what="The library" onRetry={onRetry} />
 }
