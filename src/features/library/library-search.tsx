@@ -317,7 +317,6 @@ export function LibrarySearch({
   )
 }
 
-/** The library's outline while its first results load. */
 /** The first results while they load: the real hero and filters, with sample results. */
 export function LibrarySkeleton({ q }: { q?: string }) {
   return (
@@ -353,6 +352,14 @@ export function LibrarySkeleton({ q }: { q?: string }) {
           <FacetGroupSkeleton
             title="Supervisor"
             options={["Dr. Farah Naz", "Dr. Imran Ullah", "Dr. Saima Gul"]}
+          />
+          <FacetGroupSkeleton
+            title="Institute"
+            options={["Institute of Physical Medicine and Rehabilitation"]}
+          />
+          <FacetGroupSkeleton
+            title="Availability"
+            options={["Has thesis PDF"]}
           />
         </aside>
         <section className="lib-results">

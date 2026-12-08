@@ -1,12 +1,16 @@
 import { createFileRoute, redirect } from "@tanstack/react-router"
-import { useSuspenseQuery } from "@tanstack/react-query"
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { Button, Notice } from "@/components/rh"
 import { PendingPage } from "@/components/app/route-states"
 import {
   ResearchEditor,
   ResearchEditorSkeleton,
 } from "@/features/research/research-editor"
-import { newResearchOptionsQuery } from "@/features/research/research.queries"
+import {
+  myResearchQuery,
+  newResearchOptionsQuery,
+} from "@/features/research/research.queries"
+import { ResearchPageSkeleton } from "@/features/research/research-page-skeleton"
 
 /** A new idea. A student with research in progress is taken to it instead. */
 export const Route = createFileRoute("/_app/_student/my-research/new")({
@@ -21,13 +25,20 @@ export const Route = createFileRoute("/_app/_student/my-research/new")({
   },
   head: () => ({ meta: [{ title: "Submit a title · Research Hub" }] }),
   component: NewResearch,
-  pendingComponent: () => (
+  pendingComponent: NewResearchPending,
+})
+
+/** A student whose research the home page already loaded is about to be taken to it. */
+function NewResearchPending() {
+  const mine = useQueryClient().getQueryData(myResearchQuery.queryKey)
+  if (mine?.research) return <ResearchPageSkeleton />
+  return (
     <PendingPage>
       <Head />
       <ResearchEditorSkeleton mode="new" />
     </PendingPage>
-  ),
-})
+  )
+}
 
 function Head() {
   return (

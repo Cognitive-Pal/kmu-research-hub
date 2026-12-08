@@ -20,7 +20,8 @@
   justify-content: center;
   align-items: center;
 }
-.rh-content > .rh-empty {
+.rh-content > .rh-empty,
+.rh-content > .route-pending > .rh-empty {
   flex: 1 1 auto;
   justify-content: center;
   min-height: 50vh;
@@ -98,6 +99,17 @@
 /* A page skeleton lays out as the page itself would. */
 .route-pending {
   display: contents;
+}
+
+/* A count pill still loading shimmers as a whole pill, not as a sliver of its digit. */
+.rh-count:has(> .rh-skel-text) {
+  position: relative;
+  background: none;
+}
+.rh-count > .rh-skel-text {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
 }
 
 /* Signing out: cover the page so nothing is clicked while the session ends. */

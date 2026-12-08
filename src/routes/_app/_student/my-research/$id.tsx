@@ -46,6 +46,11 @@ import {
   SupervisorPeopleSkeleton,
 } from "@/features/research/supervisor-people"
 import { StageBadge } from "@/features/research/stage-badge"
+import {
+  RESEARCH_NOTIFY,
+  ResearchPageHead,
+  ResearchPageSkeleton,
+} from "@/features/research/research-page-skeleton"
 import { isAppError } from "@/lib/app-error"
 import type { ResearchView } from "@/features/research/research.queries"
 import type { ReactNode } from "react"
@@ -59,86 +64,9 @@ export const Route = createFileRoute("/_app/_student/my-research/$id")({
   pendingComponent: ResearchPagePending,
 })
 
-const NOTIFY = "Your team and supervisors are notified."
-
-function Head({
-  editable,
-  started,
-  badge,
-}: {
-  editable: boolean
-  started?: string
-  badge: ReactNode
-}) {
-  return (
-    <div className="rh-pagehead">
-      <div className="rh-pagehead__txt">
-        <h1>{editable ? "Your research idea" : "My research"}</h1>
-        <p>Started {started ?? <SkelText>{SAMPLE.date}</SkelText>}.</p>
-      </div>
-      {badge}
-    </div>
-  )
-}
-
 /** The home page may already know whether this research is still a draft. */
 function ResearchPagePending() {
-  const { id } = Route.useParams()
-  const mine = useQueryClient().getQueryData(myResearchQuery.queryKey)
-  const known = mine?.research.id === id ? mine.research : undefined
-  const editable =
-    !!mine?.canEdit && (known?.stage === "draft" || known?.stage === "revision")
-  return (
-    <PendingPage>
-      <Head
-        editable={editable}
-        badge={
-          <SkelFill>
-            <StageBadge stage={known?.stage ?? "title_approved"} />
-          </SkelFill>
-        }
-      />
-      {editable ? (
-        <ResearchEditorSkeleton mode="draft" />
-      ) : (
-        <div className="rs-grid">
-          <Panel>
-            <div className="rs-main">
-              <p className="rs-title">
-                <SkelText>{known?.title ?? SAMPLE.title}</SkelText>
-              </p>
-              {!known || known.researchCode ? (
-                <SkelFill>
-                  <ResearchId value={SAMPLE.researchId} size="lg" copyable />
-                </SkelFill>
-              ) : null}
-              <SkelFill block>
-                <Notice tone="success" title="Your title is approved">
-                  Your Research ID is permanent. Use it on your synopsis and
-                  thesis.
-                </Notice>
-              </SkelFill>
-              <ResearchJourneySkeleton />
-              <SupervisorPeopleSkeleton />
-              <div>
-                <h2 className="rs-h">Abstract</h2>
-                <p className="rs-abs">
-                  <SkelText>{SAMPLE.abstract}</SkelText>
-                </p>
-                <p className="rs-kw">
-                  <SkelText>low back pain · nurses · core stability</SkelText>
-                </p>
-              </div>
-            </div>
-          </Panel>
-          <Panel className="sub-check" flush title="Similarity check">
-            <SimilarityReportSkeleton matches={1} />
-          </Panel>
-        </div>
-      )}
-      <TimelinePanelSkeleton canComment notifyNote={NOTIFY} />
-    </PendingPage>
-  )
+  return <ResearchPageSkeleton id={Route.useParams().id} />
 }
 
 function ResearchPage() {
@@ -154,7 +82,7 @@ function ResearchPage() {
 
   return (
     <>
-      <Head
+      <ResearchPageHead
         editable={editable}
         started={formatListDate(r.createdAt)}
         badge={<StageBadge stage={r.stage} />}
@@ -175,7 +103,11 @@ function ResearchPage() {
       ) : (
         <Status view={view} />
       )}
-      <TimelinePanel researchId={r.id} canComment notifyNote={NOTIFY} />
+      <TimelinePanel
+        researchId={r.id}
+        canComment
+        notifyNote={RESEARCH_NOTIFY}
+      />
     </>
   )
 }

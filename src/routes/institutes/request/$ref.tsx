@@ -5,7 +5,8 @@ import {
   loadTurnstileKey,
   turnstileSiteKeyQuery,
 } from "@/features/auth/auth.queries"
-import { EmptyState, Notice } from "@/components/rh"
+import { EmptyState, Notice, SkelText } from "@/components/rh"
+import { PendingPage } from "@/components/app/route-states"
 import { RequestForm } from "@/features/institutes/request-form"
 import { RequestPage } from "@/features/institutes/request-page"
 import { useResubmitInstituteRequest } from "@/features/institutes/institutes.mutations"
@@ -17,6 +18,32 @@ export const Route = createFileRoute("/institutes/request/$ref")({
   head: () => ({ meta: [{ title: "Update your request · Research Hub" }] }),
   component: RequestChanges,
 })
+
+/** While the request loads: KMU's note and the form, shaped as they will appear. */
+function RequestChangesPending() {
+  return (
+    <RequestPage
+      intro={
+        <Notice tone="review" title="KMU asks for changes">
+          <SkelText>
+            Please attach the signed authorisation letter and correct the
+            affiliation number.
+          </SkelText>
+        </Notice>
+      }
+    >
+      <PendingPage>
+        <div className="rh-skel-controls">
+          <RequestForm
+            siteKey={undefined}
+            submitLabel="Send the updated request"
+            onSubmit={async () => {}}
+          />
+        </div>
+      </PendingPage>
+    </RequestPage>
+  )
+}
 
 function RequestChanges() {
   const { ref } = Route.useParams()
@@ -39,7 +66,7 @@ function RequestChanges() {
         />
       </RequestPage>
     )
-  if (!request.data) return <RequestPage>{null}</RequestPage>
+  if (!request.data) return <RequestChangesPending />
 
   const { input, note, letterName } = request.data
   return (
