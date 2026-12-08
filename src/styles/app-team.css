@@ -260,18 +260,18 @@
 }
 
 /* Co-supervisor dialog */
-.pick {
+.co-pick {
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
-.pick li {
+.co-pick li {
   border-top: 1px solid var(--line);
 }
-.pick li:first-child {
+.co-pick li:first-child {
   border-top: 0;
 }
-.pick button {
+.co-pick button {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
@@ -285,21 +285,21 @@
   text-align: left;
   cursor: pointer;
 }
-.pick button[aria-pressed="true"] {
+.co-pick button[aria-pressed="true"] {
   background: var(--binding-soft);
 }
-.pick button:focus-visible {
+.co-pick button:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
-.pick .tags {
+.co-pick .tags {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
   margin-top: 6px;
   padding-left: 42px;
 }
-.pick .ok {
+.co-pick .ok {
   color: var(--binding);
 }
 .g2 {

@@ -155,7 +155,7 @@ export function AddCoSupervisorDialog({
               onSearch={setQuery}
             />
             {matches?.length ? (
-              <ul className="pick">
+              <ul className="co-pick">
                 {matches.map((m) => (
                   <li key={m.userId}>
                     <button

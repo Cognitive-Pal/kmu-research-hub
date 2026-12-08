@@ -350,7 +350,12 @@ export function ResearchEditor({
           </div>
         </div>
       </Panel>
-      <CheckPanel check={check} rules={rules} empty={EMPTY_CHECK} />
+      <CheckPanel
+        check={check}
+        rules={rules}
+        empty={EMPTY_CHECK}
+        onRetry={runCheck}
+      />
     </div>
   )
 }

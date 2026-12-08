@@ -63,19 +63,26 @@ export function useTitleCheck<T>(
   function run(): string | null {
     if (input.title.trim().length < MIN_TITLE)
       return `Write at least ${MIN_TITLE} characters of your title to check it.`
-    setCheckedKey(key)
     const mine = ++seq.current
     dispatch({ type: "request" })
     check(input).then(
-      (result) => dispatch({ type: "response", seq: mine, result }),
-      (e: unknown) =>
+      (result) => {
+        // Only a check that answered counts: after a failure the old result is out of date.
+        if (mine === seq.current) setCheckedKey(key)
+        dispatch({ type: "response", seq: mine, result })
+      },
+      (e: unknown) => {
+        // Not one of our errors: the request never got a proper answer (offline, a dropped
+        // connection, a server restart). Keep the cause in the console for whoever debugs it.
+        if (!isAppError(e)) console.error("[title-check]", e)
         dispatch({
           type: "error",
           seq: mine,
           message: isAppError(e)
             ? e.message
-            : "The check did not run. Try again.",
+            : "We could not reach Research Hub. Check your connection, then try again.",
         })
+      }
     )
     return null
   }

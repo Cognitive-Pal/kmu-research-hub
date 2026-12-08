@@ -30,6 +30,8 @@ function ResetPassword() {
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!token) return
+    if (password.length < 8) return setError("Use at least 8 characters.")
+    if (password.length > 128) return setError("Use at most 128 characters.")
     setBusy(true)
     setError(null)
     try {

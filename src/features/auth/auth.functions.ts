@@ -3,11 +3,11 @@ import { z } from "zod"
 import { errorMiddleware, publicMiddleware } from "@/features/shared/middleware"
 import { validate } from "@/lib/validate"
 import { turnstileToken } from "@/domain/human-check"
+import { emailFields, signInFields } from "@/domain/auth"
 import type { Viewer } from "@/domain/authz"
 
 export type SessionView = Viewer
 
-const email = z.email("Enter a valid email address.").max(254)
 /** Same-site paths only, so `next` can never send someone to another site. */
 const safeNext = z
   .string()
@@ -26,15 +26,7 @@ export const sessionFn = createServerFn({ method: "GET" })
 
 export const signInFn = createServerFn({ method: "POST" })
   .middleware([errorMiddleware])
-  .validator(
-    validate(
-      z.object({
-        email,
-        password: z.string().min(1, "Enter your password.").max(128),
-        next: safeNext,
-      })
-    )
-  )
+  .validator(validate(signInFields.extend({ next: safeNext })))
   .handler(async ({ data }) => {
     const { currentDeps } = await import("@/server/deps.server")
     const { enforceRateLimit, ipKey } =
@@ -54,7 +46,7 @@ export const signOutFn = createServerFn({ method: "POST" })
 
 export const forgotPasswordFn = createServerFn({ method: "POST" })
   .middleware([errorMiddleware])
-  .validator(validate(z.object({ email, turnstileToken })))
+  .validator(validate(emailFields.extend({ turnstileToken })))
   .handler(async ({ data }) => {
     const { currentDeps } = await import("@/server/deps.server")
     const { clientIp } = await import("@/server/request-ip.server")

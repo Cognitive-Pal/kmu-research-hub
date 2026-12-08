@@ -19,6 +19,7 @@ import {
   SUPERVISOR_PITCH,
   SupervisorTrack,
 } from "@/features/onboarding/supervisor-track"
+import { newPasswordIssue } from "@/domain/passwords"
 import { isAppError } from "@/lib/app-error"
 
 export const Route = createFileRoute("/invite/$token")({
@@ -105,8 +106,10 @@ function Invite() {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    const issue = newPasswordIssue(password, invite!)
+    setError(issue)
+    if (issue) return
     setBusy(true)
-    setError(null)
     try {
       const r = await acceptInvitationFn({
         data: { token, newPassword: password },
@@ -158,7 +161,10 @@ function Invite() {
           <PasswordInput
             id="newPassword"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value)
+              setError(null)
+            }}
             autoComplete="new-password"
             invalid={!!error}
             aria-describedby={error ? "newPassword-err" : undefined}

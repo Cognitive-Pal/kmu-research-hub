@@ -1,4 +1,4 @@
-import { Icon, Notice, Panel } from "@/components/rh"
+import { Button, Icon, Notice, Panel } from "@/components/rh"
 import { SimilarityReport, SimilarityReportSkeleton } from "./similarity-report"
 import type { BandRules } from "@/components/rh"
 import type { ReportCheck } from "./similarity-report"
@@ -19,10 +19,13 @@ export function CheckPanel<T extends ReportCheck>({
   check,
   rules,
   empty,
+  onRetry,
 }: {
   check: CheckView<T>
   rules: BandRules
   empty: string
+  /** Runs the check again from the error notice. */
+  onRetry: () => void
 }) {
   const { pending, result, error, stale } = check
   return (
@@ -34,7 +37,7 @@ export function CheckPanel<T extends ReportCheck>({
         <span className="sub-check__meta" aria-live="polite">
           {pending ? (
             "Checking…"
-          ) : result && !stale ? (
+          ) : result && !stale && !error ? (
             <>
               <Icon name="check" />
               Checked
@@ -43,16 +46,21 @@ export function CheckPanel<T extends ReportCheck>({
         </span>
       }
     >
-      {error ? (
+      {error && !pending ? (
         <Notice
           tone="blocked"
           title="The check did not run"
           className="sub-check__notice"
+          action={
+            <Button size="sm" onClick={onRetry} loading={pending}>
+              Try again
+            </Button>
+          }
         >
           {error}
         </Notice>
       ) : null}
-      {stale && !pending ? (
+      {stale && !pending && !error ? (
         <Notice tone="info" className="sub-check__notice">
           You changed the title or keywords. Check again to update the result.
         </Notice>

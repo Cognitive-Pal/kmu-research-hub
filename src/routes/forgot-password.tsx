@@ -9,6 +9,7 @@ import {
   loadTurnstileKey,
   turnstileSiteKeyQuery,
 } from "@/features/auth/auth.queries"
+import { emailFields } from "@/domain/auth"
 import { isAppError } from "@/lib/app-error"
 import type { TurnstileHandle } from "@/components/app/turnstile"
 
@@ -29,9 +30,14 @@ function ForgotPassword() {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const email = String(new FormData(e.currentTarget).get("email")).trim()
-    setError(null)
     setNotice(null)
+    const parsed = emailFields.safeParse({
+      email: String(new FormData(e.currentTarget).get("email") ?? ""),
+    })
+    if (!parsed.success)
+      return setError(parsed.error.issues[0]?.message ?? null)
+    const { email } = parsed.data
+    setError(null)
     if (!token)
       return setNotice("Wait for the check to finish, then try again.")
     setBusy(true)
@@ -82,6 +88,8 @@ function ForgotPassword() {
                 autoComplete="email"
                 required
                 invalid={!!error}
+                aria-describedby={error ? "email-err" : undefined}
+                onChange={() => setError(null)}
               />
             </Field>
             <Turnstile ref={turnstile} siteKey={siteKey} onToken={setToken} />

@@ -14,7 +14,7 @@ import { PendingPage } from "@/components/app/route-states"
 import { profileInput } from "@/domain/institutes"
 import { useUpdateProfile } from "@/features/institutes/setup.mutations"
 import { setupQuery } from "@/features/institutes/setup.queries"
-import { issuesByPath } from "@/features/institutes/zod-issues"
+import { issuesByPath } from "@/lib/zod-issues"
 import { isAppError } from "@/lib/app-error"
 import type { Setup } from "@/features/institutes/setup.queries"
 

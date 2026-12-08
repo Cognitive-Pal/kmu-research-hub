@@ -11,8 +11,8 @@ import {
 import { programsInput } from "@/domain/institutes"
 import { PROGRAM_LEVELS, PROGRAM_LEVEL_LABELS } from "@/domain/students"
 import { isAppError } from "@/lib/app-error"
+import { issuesByPath } from "@/lib/zod-issues"
 import { useSavePrograms } from "./setup.mutations"
-import { issuesByPath } from "./zod-issues"
 import type { ProgramLevel } from "@/domain/students"
 import type { ProgramRow } from "./setup.queries"
 

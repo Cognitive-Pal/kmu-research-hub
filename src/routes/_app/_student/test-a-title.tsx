@@ -51,7 +51,7 @@ function TestATitle() {
           </p>
         </div>
       </div>
-      <div className="sub-grid">
+      <div className="sub-grid sub-grid--sticky">
         <Panel>
           <form className="sub-form" onSubmit={submit} noValidate>
             <Field
@@ -102,6 +102,7 @@ function TestATitle() {
           check={check}
           rules={check.result?.rules ?? DEFAULT_BAND_RULES}
           empty={EMPTY}
+          onRetry={() => submit()}
         />
       </div>
     </>

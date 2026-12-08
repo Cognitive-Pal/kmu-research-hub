@@ -1,11 +1,17 @@
 /* Research pages. Ported from design/research-hub-ds/screens/ScreenSubmit.html, ScreenSupervisor.html and ScreenStudentPhone.html. */
 
 /* Submit a title: the form and the check side by side. */
+/* The check takes the larger share, so the matches have room. */
 .sub-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 420px;
+  grid-template-columns: minmax(0, 1fr) minmax(420px, 1.2fr);
   gap: 28px;
   align-items: start;
+}
+/* Test a title: the short form stays in view while the report scrolls. */
+.sub-grid--sticky > .rh-panel:first-child {
+  position: sticky;
+  top: 24px;
 }
 .sub-form {
   display: flex;
@@ -36,10 +42,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-.sub-check {
-  position: sticky;
-  top: 24px;
 }
 .sub-check__meta {
   display: flex;
@@ -528,7 +530,7 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
-  .sub-check {
+  .sub-grid--sticky > .rh-panel:first-child {
     position: static;
   }
   /* On a phone the list and the case take turns. */
@@ -618,7 +620,6 @@
 }
 .sub-check__body[aria-busy="true"] {
   opacity: 0.55;
-  transition: opacity var(--duration-base) ease;
 }
 .sub-actions {
   display: flex;
@@ -627,4 +628,12 @@
 .sub-actions--start {
   justify-content: flex-start;
   margin-top: -8px;
+}
+
+/* The report skeleton: the verdict box outlined, the scale as an empty track. */
+.report-skel__meter {
+  border: 1px solid var(--line);
+}
+.report-skel__track {
+  background: var(--surface-sunken);
 }

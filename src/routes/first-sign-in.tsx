@@ -15,6 +15,7 @@ import {
   SupervisorTrack,
 } from "@/features/onboarding/supervisor-track"
 import { requireSignedIn } from "@/lib/guards"
+import { newPasswordIssue } from "@/domain/passwords"
 import { isAppError } from "@/lib/app-error"
 
 /** Signed in with a slip's one-time password: the only page open until a real password is chosen. */
@@ -51,9 +52,19 @@ function FirstSignIn() {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    setBusy(true)
-    setErrors({})
     setNotice(null)
+    const missing: Record<string, string> = {}
+    if (!oneTime)
+      missing.currentPassword = "Enter the one-time password from your slip."
+    const issue = newPasswordIssue(password, {
+      email: session.email,
+      name: session.name,
+      oneTimePassword: oneTime,
+    })
+    if (issue) missing.newPassword = issue
+    setErrors(missing)
+    if (Object.keys(missing).length) return
+    setBusy(true)
     try {
       const r = await firstSignInFn({
         data: { currentPassword: oneTime, newPassword: password },

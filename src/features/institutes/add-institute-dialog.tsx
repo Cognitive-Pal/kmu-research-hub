@@ -10,8 +10,8 @@ import {
 } from "@/components/rh"
 import { addInstituteInput } from "@/domain/institutes"
 import { isAppError } from "@/lib/app-error"
+import { issuesByPath } from "@/lib/zod-issues"
 import { useAddInstitute } from "./institutes.mutations"
-import { issuesByPath } from "./zod-issues"
 import type { AddInstituteInput } from "@/domain/institutes"
 
 const empty: AddInstituteInput = {

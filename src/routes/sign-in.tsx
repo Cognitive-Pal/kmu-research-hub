@@ -7,7 +7,9 @@ import { AuthLayout } from "@/components/app/auth-layout"
 import { PasswordInput } from "@/components/app/password-input"
 import { signInFn } from "@/features/auth/auth.functions"
 import { rememberOneTimePassword } from "@/features/auth/one-time-password"
+import { signInFields } from "@/domain/auth"
 import { isAppError } from "@/lib/app-error"
+import { issuesByPath } from "@/lib/zod-issues"
 
 export const Route = createFileRoute("/sign-in")({
   validateSearch: z.object({ next: z.string().optional().catch(undefined) }),
@@ -19,36 +21,42 @@ function SignIn() {
   const { next } = Route.useSearch()
   const navigate = useNavigate()
   const qc = useQueryClient()
-  const [error, setError] = useState<string | null>(null)
+  // Field problems under their field; a refused sign-in or a limit in the notice.
+  const [errors, setErrors] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
-    const password = String(f.get("password"))
-    setBusy(true)
-    setError(null)
     setNotice(null)
+    const parsed = signInFields.safeParse({
+      email: String(f.get("email") ?? ""),
+      password: String(f.get("password") ?? ""),
+    })
+    if (!parsed.success) return setErrors(issuesByPath(parsed.error))
+    setErrors({})
+    setBusy(true)
     try {
-      const r = await signInFn({
-        data: {
-          email: String(f.get("email")),
-          password,
-          next,
-        },
-      })
-      if (r.to === "/first-sign-in") rememberOneTimePassword(password)
+      const r = await signInFn({ data: { ...parsed.data, next } })
+      if (r.to === "/first-sign-in")
+        rememberOneTimePassword(parsed.data.password)
       await qc.refetchQueries({ queryKey: ["session"] })
       await navigate({ href: r.to })
     } catch (err) {
-      if (isAppError(err) && err.code === "RATE_LIMITED") setNotice(err.message)
+      if (isAppError(err) && Object.keys(err.issues).length)
+        setErrors(err.issues)
       else
-        setError(isAppError(err) ? err.message : "Sign-in failed. Try again.")
+        setNotice(
+          isAppError(err)
+            ? err.message
+            : "We could not reach Research Hub. Check your connection, then try again."
+        )
     } finally {
       setBusy(false)
     }
   }
+  const clear = (k: string) => () => setErrors(({ [k]: _, ...rest }) => rest)
 
   return (
     <AuthLayout pitch="Every idea checked. Every thesis kept.">
@@ -58,16 +66,19 @@ function SignIn() {
       </p>
       {notice && <Notice tone="blocked">{notice}</Notice>}
       <form onSubmit={onSubmit} className="auth-form" noValidate>
-        <Field label="Email" htmlFor="email">
+        <Field label="Email" htmlFor="email" error={errors.email}>
           <TextInput
             id="email"
             name="email"
             type="email"
             autoComplete="username"
             required
+            invalid={!!errors.email}
+            aria-describedby={errors.email ? "email-err" : undefined}
+            onChange={clear("email")}
           />
         </Field>
-        <Field error={error} htmlFor="password">
+        <Field error={errors.password} htmlFor="password">
           <div className="rh-field__top">
             <label className="rh-field__label" htmlFor="password">
               Password
@@ -81,8 +92,9 @@ function SignIn() {
             name="password"
             autoComplete="current-password"
             required
-            invalid={!!error}
-            aria-describedby={error ? "password-err" : undefined}
+            invalid={!!errors.password}
+            aria-describedby={errors.password ? "password-err" : undefined}
+            onChange={clear("password")}
           />
         </Field>
         <Button variant="primary" size="lg" block type="submit" loading={busy}>

@@ -25,3 +25,12 @@
     gap: 16px;
   }
 }
+
+/* The content column sits in the middle of the space beside the sidebar. */
+.rh-content {
+  margin-inline: auto;
+}
+/* A title form with its check uses the full width, so the report has room. */
+.rh-content:has(> .sub-grid) {
+  max-width: 1680px;
+}
