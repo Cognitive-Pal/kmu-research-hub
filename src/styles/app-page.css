@@ -4,6 +4,9 @@
   background: var(--canvas);
   min-height: 100dvh;
 }
+.app-page__narrow {
+  max-width: 640px;
+}
 .app-fieldset {
   display: flex;
   flex-direction: column;
@@ -22,13 +25,10 @@
   }
 }
 
-/* The content column sits in the middle of the space beside the sidebar. */
+/* The content fills the space beside the sidebar, its left edge under the breadcrumb.
+   Pages cap their own width; empty and error states centre in the whole space. */
 .rh-content {
-  margin-inline: auto;
-}
-/* Forms, the home page and invitations read as one column, centred like the rest. */
-.rh-content--narrow {
-  max-width: calc(640px + 2 * var(--space-10));
+  max-width: none;
 }
 /* A title form with its check uses the full width, so the report has room. */
 .rh-content:has(> .sub-grid) {

@@ -10,6 +10,10 @@
   padding: 40px;
 }
 /* Empty, error and not-found states sit in the middle of the space they have. */
+/* A loading page starts where the page will, under the breadcrumb. */
+.route-state--pending {
+  margin-inline: 0;
+}
 .route-state:not(.route-state--pending) {
   flex: 1 1 auto;
   min-height: 50vh;
