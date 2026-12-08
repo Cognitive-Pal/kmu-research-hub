@@ -20,7 +20,7 @@ import { isAppError } from "@/lib/app-error"
 import type { AcademicDraft } from "@/features/registration/academic-draft"
 
 export const Route = createFileRoute("/_app/_student/profile")({
-  staticData: { crumbs: ["My details"] },
+  staticData: { crumbs: ["My details"], width: "narrow" },
   loader: ({ context: { queryClient } }) =>
     Promise.all([
       queryClient.ensureQueryData(registrationOptionsQuery),
@@ -35,7 +35,7 @@ export const Route = createFileRoute("/_app/_student/profile")({
 function ProfilePending() {
   return (
     <PendingPage>
-      <div className="auth-form app-page__narrow">
+      <div className="auth-form">
         <h1 className="auth-h">My details</h1>
         <p className="auth-sub">
           <SkelText>
@@ -102,7 +102,7 @@ function Profile() {
   }
 
   return (
-    <form onSubmit={onSave} className="auth-form app-page__narrow" noValidate>
+    <form onSubmit={onSave} className="auth-form" noValidate>
       <h1 className="auth-h">My details</h1>
       {mine.locked ? (
         <Notice tone="info" icon="lock">

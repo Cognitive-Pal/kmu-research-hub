@@ -32,7 +32,8 @@ export type AppShellProps = {
 }
 
 /** Signed-in layout: sidebar navigation (the current route is highlighted), breadcrumbs, content.
- * Without a `crumbs` prop the breadcrumbs come from the deepest route's `staticData.crumbs`. */
+ * Without a `crumbs` prop the breadcrumbs come from the deepest route's `staticData.crumbs`,
+ * and `staticData.width: "narrow"` centres a single reading column. */
 export function AppShell({
   nav,
   user,
@@ -45,6 +46,9 @@ export function AppShell({
     select: (ms) => ms.findLast((m) => m.staticData.crumbs)?.staticData.crumbs,
   })
   const crumbs = crumbsProp ?? routeCrumbs
+  const narrow = useMatches({
+    select: (ms) => ms.findLast((m) => m.staticData.width)?.staticData.width,
+  })
   const sections = useRef<HTMLDivElement>(null)
   const path = useRouterState({ select: (st) => st.location.pathname })
   // On a phone the links scroll sideways; keep the current page's link in view.
@@ -140,7 +144,9 @@ export function AppShell({
         ) : null}
         {/* On wide screens only this box scrolls: sidebar and top bar stay put. */}
         <div className="rh-scroll" data-scroll-restoration-id="app-main">
-          <main className="rh-content">{children}</main>
+          <main className={cx("rh-content", narrow && "rh-content--narrow")}>
+            {children}
+          </main>
         </div>
       </div>
     </div>

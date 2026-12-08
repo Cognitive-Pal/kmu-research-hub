@@ -19,7 +19,7 @@ import { isAppError } from "@/lib/app-error"
 import type { Setup } from "@/features/institutes/setup.queries"
 
 export const Route = createFileRoute("/_app/admin/profile")({
-  staticData: { crumbs: ["Settings", "Institute profile"] },
+  staticData: { crumbs: ["Settings", "Institute profile"], width: "narrow" },
   loader: ({ context }) =>
     context.queryClient.ensureQueryData(setupQuery(context.instituteId)),
   head: () => ({ meta: [{ title: "Institute profile · Research Hub" }] }),

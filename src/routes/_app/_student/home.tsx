@@ -31,7 +31,7 @@ import { myInvitationsQuery } from "@/features/team/team.queries"
 import type { ResearchView } from "@/features/research/research.queries"
 
 export const Route = createFileRoute("/_app/_student/home")({
-  staticData: { crumbs: ["Home"] },
+  staticData: { crumbs: ["Home"], width: "narrow" },
   loader: ({ context: { queryClient } }) =>
     Promise.all([
       queryClient.ensureQueryData(studentHomeQuery),

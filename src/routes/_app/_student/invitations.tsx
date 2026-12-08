@@ -6,7 +6,7 @@ import { InvitationCard } from "@/features/team/invitation-card"
 import { myInvitationsQuery } from "@/features/team/team.queries"
 
 export const Route = createFileRoute("/_app/_student/invitations")({
-  staticData: { crumbs: ["Invitations"] },
+  staticData: { crumbs: ["Invitations"], width: "narrow" },
   loader: ({ context }) =>
     context.queryClient.ensureQueryData(myInvitationsQuery),
   head: () => ({ meta: [{ title: "Invitations · Research Hub" }] }),

@@ -43,5 +43,7 @@ declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
     /** Breadcrumbs in the signed-in top bar; the last one is the current page. */
     crumbs?: Array<string>
+    /** "narrow" centres a single reading column (forms, home, invitations); default fits tables. */
+    width?: "narrow"
   }
 }
