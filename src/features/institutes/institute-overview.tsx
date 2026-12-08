@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { Button, Notice, Panel } from "@/components/rh"
+import { Button, Notice, Panel, SkelText } from "@/components/rh"
 import { overviewQuery } from "./setup.queries"
 import type { Setup } from "./setup.queries"
 
@@ -59,6 +59,36 @@ export function InstituteOverview({ setup }: { setup: Setup }) {
             None. Every student has had an answer within {o.reminderDays} days.
           </p>
         )}
+      </Panel>
+    </>
+  )
+}
+
+/** The overview while it loads: the same numbers and panel, with sample values. */
+export function InstituteOverviewSkeleton() {
+  return (
+    <>
+      <div className="kpis">
+        {[
+          "Waiting for a supervisor",
+          "Title in review",
+          "Titles approved this year",
+          "Supervisors",
+        ].map((label) => (
+          <div className="kpi" key={label}>
+            <b>
+              <SkelText>00</SkelText>
+            </b>
+            <span>{label}</span>
+          </div>
+        ))}
+      </div>
+      <Panel title="Requests waiting more than 7 days">
+        <p className="ov-none">
+          <SkelText>
+            None. Every student has had an answer within 7 days.
+          </SkelText>
+        </p>
       </Panel>
     </>
   )

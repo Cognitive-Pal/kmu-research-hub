@@ -3,6 +3,7 @@ import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { Button, Checkbox, Notice } from "@/components/rh"
 import { AuthLayout } from "@/components/app/auth-layout"
+import { PendingPage } from "@/components/app/route-states"
 import { ReviewList } from "@/components/app/review-list"
 import { hasRole } from "@/domain/authz"
 import { AcademicForm } from "@/features/registration/academic-form"
@@ -33,7 +34,50 @@ export const Route = createFileRoute("/register/academic")({
     context.queryClient.ensureQueryData(registrationOptionsQuery),
   head: () => ({ meta: [{ title: "Your academic details · Research Hub" }] }),
   component: RegisterAcademic,
+  pendingComponent: RegisterAcademicPending,
 })
+
+function FormIntro() {
+  return (
+    <>
+      <h1 className="auth-h">Where do you study?</h1>
+      <p className="auth-sub">
+        Choose from the lists so your record matches KMU's. Grey fields fill in
+        by themselves.
+      </p>
+    </>
+  )
+}
+
+/** The form starts empty, so while the lists load it is shown as it will be. */
+function RegisterAcademicPending() {
+  return (
+    <AuthLayout
+      pitch={REGISTER_PITCH}
+      side={<RegistrationTrack current={1} />}
+      wide
+    >
+      <PendingPage>
+        <RegistrationSteps current={1} />
+        <div className="auth-form">
+          <FormIntro />
+          <AcademicForm
+            value={emptyDraft}
+            onChange={() => {}}
+            errors={{}}
+            options={{ institutes: [], programs: [] }}
+          />
+          <div className="auth-actions">
+            <span />
+            <Button variant="primary" iconRight="arrow-right">
+              Continue
+            </Button>
+          </div>
+        </div>
+      </PendingPage>
+    </AuthLayout>
+  )
+}
 
 function RegisterAcademic() {
   const { session } = Route.useRouteContext()
@@ -91,11 +135,7 @@ function RegisterAcademic() {
       <RegistrationSteps current={current} />
       {step === "form" ? (
         <form onSubmit={onContinue} className="auth-form" noValidate>
-          <h1 className="auth-h">Where do you study?</h1>
-          <p className="auth-sub">
-            Choose from the lists so your record matches KMU's. Grey fields fill
-            in by themselves.
-          </p>
+          <FormIntro />
           <AcademicForm
             value={draft}
             onChange={(next) => {

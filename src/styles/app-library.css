@@ -163,6 +163,8 @@
 .rec {
   width: 100%;
   max-width: 1200px;
+  /* Centred, so wide screens share the spare space on both sides. */
+  margin-inline: auto;
   padding: 28px 40px 56px;
   display: flex;
   flex-direction: column;
@@ -573,59 +575,4 @@
   padding: 10px 10px;
   font-size: 13.5px;
   color: var(--ink-muted);
-}
-
-/* Library skeleton */
-.lib-skel-group {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px 0;
-  border-top: 1px solid var(--line);
-}
-.lib-skel-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 20px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-/* On wide screens the header, search and filters stay in place and only the results scroll. */
-@media (min-width: 901px) {
-  .pub--library {
-    position: relative;
-    height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
-  }
-  .pub--library > main {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  .pub--library .lib-skel {
-    display: contents;
-  }
-  .pub--library .lib-body {
-    flex: 1;
-    min-height: 0;
-    padding-bottom: 0;
-  }
-  .pub--library .lib-side,
-  .pub--library .lib-results {
-    position: relative;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-bottom: 56px;
-    scrollbar-gutter: stable;
-  }
-  .pub--library .lib-bar {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background: var(--canvas);
-  }
 }

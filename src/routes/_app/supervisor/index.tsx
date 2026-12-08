@@ -2,15 +2,26 @@ import { Link, createFileRoute } from "@tanstack/react-router"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { Suspense } from "react"
 import { z } from "zod"
-import { EmptyState, RequestCard, SkeletonLines, Tabs } from "@/components/rh"
+import {
+  EmptyState,
+  RequestCard,
+  RequestCardSkeleton,
+  SkelText,
+  Tabs,
+} from "@/components/rh"
+import { PendingPage } from "@/components/app/route-states"
 import { ageLabel, daysBetween } from "@/domain/dates"
-import { RequestPanel } from "@/features/supervision/request-panel"
+import {
+  RequestPanel,
+  RequestPanelSkeleton,
+} from "@/features/supervision/request-panel"
 import {
   inboxQuery,
   placesQuery,
 } from "@/features/supervision/supervision.queries"
 
 export const Route = createFileRoute("/_app/supervisor/")({
+  staticData: { crumbs: ["Supervision", "Requests"] },
   validateSearch: z.object({
     request: z.string().max(64).optional().catch(undefined),
     tab: z.enum(["pending", "decided"]).optional().catch(undefined),
@@ -22,7 +33,60 @@ export const Route = createFileRoute("/_app/supervisor/")({
     ]),
   head: () => ({ meta: [{ title: "Supervision requests · Research Hub" }] }),
   component: Requests,
+  pendingComponent: RequestsPending,
 })
+
+function Head({ used, places }: { used?: number; places?: number }) {
+  return (
+    <div className="rh-pagehead">
+      <div className="rh-pagehead__txt">
+        <h1>Supervision requests</h1>
+        <p>
+          Students who chose you. You have{" "}
+          {used === undefined ? (
+            <SkelText>1 of 8</SkelText>
+          ) : (
+            `${used} of ${places}`
+          )}{" "}
+          places filled this year.
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/** The list and the open request while they load. */
+function RequestsSkeleton() {
+  return (
+    <div className="sv-grid">
+      <div className="sv-list">
+        {[0, 1, 2].map((i) => (
+          <RequestCardSkeleton key={i} />
+        ))}
+      </div>
+      <div className="sv-side">
+        <RequestPanelSkeleton />
+      </div>
+    </div>
+  )
+}
+
+function RequestsPending() {
+  const tab = Route.useSearch().tab ?? "pending"
+  return (
+    <PendingPage>
+      <Head />
+      <Tabs
+        items={[
+          { id: "pending", label: "Waiting" },
+          { id: "decided", label: "Decided" },
+        ]}
+        active={tab}
+      />
+      <RequestsSkeleton />
+    </PendingPage>
+  )
+}
 
 function Requests() {
   const search = Route.useSearch()
@@ -40,15 +104,7 @@ function Requests() {
 
   return (
     <>
-      <div className="rh-pagehead">
-        <div className="rh-pagehead__txt">
-          <h1>Supervision requests</h1>
-          <p>
-            Students who chose you. You have {places.used} of {places.places}{" "}
-            places filled this year.
-          </p>
-        </div>
-      </div>
+      <Head used={places.used} places={places.places} />
       <Tabs
         items={[
           {
@@ -64,7 +120,7 @@ function Requests() {
         }
       />
       {tab === "decided" && !decided ? (
-        <SkeletonLines lines={4} label="Loading decided requests" />
+        <RequestsSkeleton />
       ) : list.length ? (
         <div
           className="sv-grid"
@@ -105,7 +161,7 @@ function Requests() {
               <Link to="/supervisor" search={{ tab }} className="sv-back">
                 Back to the list
               </Link>
-              <Suspense fallback={<div className="sv-loading" />}>
+              <Suspense fallback={<RequestPanelSkeleton />}>
                 <RequestPanel requestId={selected} rules={places.bands} />
               </Suspense>
             </div>

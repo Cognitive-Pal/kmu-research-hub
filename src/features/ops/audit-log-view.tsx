@@ -1,6 +1,12 @@
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { Button, DataTable, EmptyState, Select } from "@/components/rh"
+import {
+  Button,
+  DataTable,
+  EmptyState,
+  Select,
+  SkelText,
+} from "@/components/rh"
 import { AUDIT_ACTIONS, auditActionLabel } from "@/domain/audit"
 import { formatDateTime } from "@/domain/dates"
 import { auditLogQuery } from "./ops.queries"
@@ -15,6 +21,58 @@ const ACTION_OPTIONS = [
  * The audit log, newest first, 50 rows at a time. KMU admins pass `institutes` to get the
  * institute column and filter; an institute admin's list is limited to their institute on the server.
  */
+const auditColumns = (withInstitute: boolean) => [
+  { key: "when", label: "When", width: 170 },
+  { key: "what", label: "What" },
+  { key: "who", label: "Who", width: 200 },
+  ...(withInstitute ? [{ key: "inst", label: "Institute", width: 110 }] : []),
+  { key: "subject", label: "Record", width: 200 },
+]
+
+/** The log while it loads: the same filters and columns, with rows of sample size. */
+export function AuditLogSkeleton({ withInstitute = false }) {
+  return (
+    <>
+      <div className="acc-tools">
+        <div className="audit-filters">
+          <Select aria-label="Action" options={ACTION_OPTIONS} value="" />
+          {withInstitute ? (
+            <Select
+              aria-label="Institute"
+              options={[{ value: "", label: "All institutes" }]}
+              value=""
+            />
+          ) : null}
+        </div>
+      </div>
+      <DataTable
+        className="audit-t"
+        columns={auditColumns(withInstitute)}
+        rows={["a", "b", "c", "d", "e", "f"].map((key) => ({
+          key,
+          when: (
+            <span className="audit-when">
+              <SkelText>5 Dec 2026, 14:32</SkelText>
+            </span>
+          ),
+          what: <SkelText>Supervisor added</SkelText>,
+          who: (
+            <Button variant="link">
+              <SkelText>Dr. Farah Naz</SkelText>
+            </Button>
+          ),
+          inst: <SkelText>IPMR</SkelText>,
+          subject: (
+            <code className="audit-subject">
+              <SkelText>3b5fb3ff-259a-40b5-bb2e-1b4d5e37e953</SkelText>
+            </code>
+          ),
+        }))}
+      />
+    </>
+  )
+}
+
 export function AuditLogView({
   institutes,
 }: {
@@ -26,13 +84,7 @@ export function AuditLogView({
   const rows = q.data?.pages.flatMap((p) => p.rows) ?? []
   const set = (patch: AuditFilters) => setFilters({ ...filters, ...patch })
 
-  const columns = [
-    { key: "when", label: "When", width: 170 },
-    { key: "what", label: "What" },
-    { key: "who", label: "Who", width: 200 },
-    ...(institutes ? [{ key: "inst", label: "Institute", width: 110 }] : []),
-    { key: "subject", label: "Record", width: 200 },
-  ]
+  const columns = auditColumns(!!institutes)
 
   const who = (r: AuditRow) =>
     r.actorId ? (

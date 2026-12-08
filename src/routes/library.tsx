@@ -47,7 +47,7 @@ function Library() {
     placeholderData: keepPreviousData,
   })
   return (
-    <div className="pub pub--library">
+    <div className="pub">
       <LibraryHeader />
       <main>
         {data ? (
@@ -62,7 +62,7 @@ function Library() {
         ) : isError ? (
           <LibraryError onRetry={() => void refetch()} />
         ) : (
-          <LibrarySkeleton />
+          <LibrarySkeleton q={search.q} />
         )}
       </main>
     </div>

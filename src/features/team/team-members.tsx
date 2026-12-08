@@ -1,5 +1,16 @@
 import { useState } from "react"
-import { Button, Notice, Panel, SearchBar, Team } from "@/components/rh"
+import {
+  Button,
+  Notice,
+  Panel,
+  PersonSkeleton,
+  SAMPLE,
+  SearchBar,
+  SkelFill,
+  SkelText,
+  StatusBadge,
+  Team,
+} from "@/components/rh"
 import { isAppError } from "@/lib/app-error"
 import { useRemoveMember } from "./team.mutations"
 import type { TeamView } from "./team.queries"
@@ -125,6 +136,40 @@ export function TeamMembers({ team }: { team: TeamView }) {
         </div>
       ) : null}
       {error ? <Notice tone="blocked">{error}</Notice> : null}
+    </Panel>
+  )
+}
+
+/** The list while it loads: the lead and one co-author. */
+export function TeamMembersSkeleton() {
+  return (
+    <Panel title="Students">
+      <div className="team-head">
+        <div className="chips">
+          {["All", "Joined"].map((label) => (
+            <span key={label} className="chip">
+              {label}{" "}
+              <b>
+                <SkelText>2</SkelText>
+              </b>
+            </span>
+          ))}
+        </div>
+      </div>
+      <ul className="rh-team">
+        {["Lead author", "Co-author"].map((role) => (
+          <li className="rh-team__row" key={role}>
+            <PersonSkeleton name={SAMPLE.student} sub="DPT · Semester 9" />
+            <span className="rh-team__role">{role}</span>
+            <span className="rh-team__status">
+              <SkelFill>
+                <StatusBadge status="accepted">Joined</StatusBadge>
+              </SkelFill>
+            </span>
+            <span />
+          </li>
+        ))}
+      </ul>
     </Panel>
   )
 }

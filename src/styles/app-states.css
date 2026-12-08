@@ -92,7 +92,15 @@
   ::view-transition-new(*) {
     animation: none !important;
   }
-  .rh-skel {
+  .rh-skel,
+  .rh-skel-text,
+  .rh-skel-fill,
+  .rh-skel-controls * {
     animation: none;
   }
+}
+
+/* A page skeleton lays out as the page itself would. */
+.route-pending {
+  display: contents;
 }

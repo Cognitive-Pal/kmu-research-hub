@@ -180,16 +180,7 @@ export function ImportWizard({ instituteId }: { instituteId: string }) {
 
   return (
     <>
-      <div className="rh-pagehead">
-        <div className="rh-pagehead__txt">
-          <h1>Import past theses</h1>
-          <p>
-            Bring old records into the library so new titles are checked against
-            them.
-          </p>
-        </div>
-        <Steps items={STEPS} current={step} />
-      </div>
+      <Head step={step} />
       <div className="im-grid">
         <div className="im-main">
           {error ? (
@@ -198,19 +189,7 @@ export function ImportWizard({ instituteId }: { instituteId: string }) {
             </Notice>
           ) : null}
           {step === 0 ? (
-            <div className="im-drop">
-              <Icon name="upload" />
-              <b>Choose a spreadsheet of past theses</b>
-              <span>
-                Excel (.xlsx) or CSV, with one thesis per row and headings in
-                the first row. Up to {n(MAX_ARCHIVE_ROWS)} rows.
-              </span>
-              <FilePicker
-                label="Choose file"
-                busy={reading}
-                onFiles={([f]) => void choose(f)}
-              />
-            </div>
+            <Drop busy={reading} onFile={(f) => void choose(f)} />
           ) : null}
           {fileCard}
           {step === 1 && sheet ? (
@@ -376,10 +355,72 @@ export function ImportWizard({ instituteId }: { instituteId: string }) {
               </div>
             </Panel>
           ) : null}
-          <Notice tone="info" title="Nothing is saved yet">
-            Records are added only when you press Import on the last step. You
-            can undo an import for 24 hours.
-          </Notice>
+          <SavedNotice />
+        </aside>
+      </div>
+    </>
+  )
+}
+
+function Head({ step }: { step: number }) {
+  return (
+    <div className="rh-pagehead">
+      <div className="rh-pagehead__txt">
+        <h1>Import past theses</h1>
+        <p>
+          Bring old records into the library so new titles are checked against
+          them.
+        </p>
+      </div>
+      <Steps items={STEPS} current={step} />
+    </div>
+  )
+}
+
+function Drop({
+  busy,
+  onFile,
+}: {
+  busy?: boolean
+  onFile?: (file: File | undefined) => void
+}) {
+  return (
+    <div className="im-drop">
+      <Icon name="upload" />
+      <b>Choose a spreadsheet of past theses</b>
+      <span>
+        Excel (.xlsx) or CSV, with one thesis per row and headings in the first
+        row. Up to {n(MAX_ARCHIVE_ROWS)} rows.
+      </span>
+      <FilePicker
+        label="Choose file"
+        busy={busy}
+        onFiles={([f]) => onFile?.(f)}
+      />
+    </div>
+  )
+}
+
+function SavedNotice() {
+  return (
+    <Notice tone="info" title="Nothing is saved yet">
+      Records are added only when you press Import on the last step. You can
+      undo an import for 24 hours.
+    </Notice>
+  )
+}
+
+/** The first step needs no data, so its loading state is the step itself. */
+export function ImportWizardSkeleton() {
+  return (
+    <>
+      <Head step={0} />
+      <div className="im-grid">
+        <div className="im-main">
+          <Drop />
+        </div>
+        <aside className="im-side">
+          <SavedNotice />
         </aside>
       </div>
     </>

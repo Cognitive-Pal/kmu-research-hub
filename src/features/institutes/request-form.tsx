@@ -53,7 +53,7 @@ export function RequestForm({
 }: {
   initial?: RequestFormValues
   letterName?: string | null
-  siteKey: string
+  siteKey: string | undefined
   submitLabel: string
   onSubmit: (input: InstituteRequestInput) => Promise<void>
 }) {

@@ -1,4 +1,13 @@
-import { Button, DataTable, Icon, Person, StatusBadge } from "@/components/rh"
+import {
+  Button,
+  DataTable,
+  Icon,
+  Person,
+  PersonSkeleton,
+  SkelFill,
+  SkelText,
+  StatusBadge,
+} from "@/components/rh"
 import { RowMenu } from "@/components/app/row-menu"
 import { dayLabel } from "@/domain/dates"
 import type { RowMenuItem } from "@/components/app/row-menu"
@@ -78,10 +87,12 @@ function actions(
   })
   if (r.account === "deactivated")
     return (
-      <RowMenu
-        label={`More for ${r.name}`}
-        items={[item("Reactivate", "reactivate")]}
-      />
+      <div className="act">
+        <RowMenu
+          label={`More for ${r.name}`}
+          items={[item("Reactivate", "reactivate")]}
+        />
+      </div>
     )
   const invited =
     r.account === "invitation_sent" || r.account === "invitation_expired"
@@ -147,6 +158,50 @@ export function SupervisorsTable({
           act: actions(r, onAction),
         }
       })}
+    />
+  )
+}
+
+/** The table while it loads: the same columns, with rows of typical size. */
+export function SupervisorsTableSkeleton() {
+  return (
+    <DataTable
+      className="acc-t"
+      columns={COLUMNS}
+      rows={["a", "b", "c", "d"].map((key) => ({
+        key,
+        who: <PersonSkeleton name="Dr. Farah Naz" sub="Assistant Professor" />,
+        how: (
+          <SkelFill>
+            <span className="how">
+              <Icon name="printer" />
+              Sign-in slip
+            </span>
+          </SkelFill>
+        ),
+        account: (
+          <div>
+            <SkelFill>
+              <StatusBadge status="accepted">Active</StatusBadge>
+            </SkelFill>
+            <span className="sub">
+              <SkelText>Last signed in 5 Dec</SkelText>
+            </span>
+          </div>
+        ),
+        wait: (
+          <span className="wait">
+            <SkelText>None</SkelText>
+          </span>
+        ),
+        act: (
+          <div className="act">
+            <Button size="sm" variant="quiet" icon="more" iconOnly>
+              More
+            </Button>
+          </div>
+        ),
+      }))}
     />
   )
 }

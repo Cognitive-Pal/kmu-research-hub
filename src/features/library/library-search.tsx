@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState } from "react"
+import { Fragment, useState } from "react"
 import {
   Button,
   Dialog,
   EmptyState,
   FacetGroup,
+  FacetGroupSkeleton,
   Icon,
   Notice,
   Pagination,
+  ResearchCardSkeleton,
   Select,
-  Skeleton,
+  SkelText,
 } from "@/components/rh"
 import { PAGE_SIZE, pageList } from "@/domain/library"
 import { LibrarySearchBox } from "./library-search-box"
@@ -42,6 +44,8 @@ const FACETS: Array<{ key: ListKey; title: string }> = [
   { key: "supervisor", title: "Supervisor" },
   { key: "institute", title: "Institute" },
 ]
+const INTRO =
+  "Every approved title and completed thesis at KMU institutes. Check what has already been studied before you choose a topic."
 const count = (n: number) => n.toLocaleString("en-US")
 
 /** Hero with search, facets and the result list. Every change goes through `onChange`, into the URL. */
@@ -63,12 +67,6 @@ export function LibrarySearch({
   onChange: (next: LibrarySearchState) => void
 }) {
   const [filtersOpen, setFiltersOpen] = useState(false)
-  // On wide screens only the result list scrolls: bring it back to the top for each new search.
-  const resultsRef = useRef<HTMLElement>(null)
-  const searchKey = JSON.stringify(search)
-  useEffect(() => {
-    resultsRef.current?.scrollTo({ top: 0 })
-  }, [searchKey])
   const set = (patch: Partial<LibrarySearchState>) =>
     onChange({ ...search, page: undefined, ...patch })
 
@@ -151,10 +149,7 @@ export function LibrarySearch({
           Search {count(result.libraryTotal)}{" "}
           {result.libraryTotal === 1 ? "thesis" : "theses"} from KMU institutes
         </h1>
-        <p>
-          Every approved title and completed thesis at KMU institutes. Check
-          what has already been studied before you choose a topic.
-        </p>
+        <p>{INTRO}</p>
         <LibrarySearchBox
           key={search.q ?? ""}
           value={search.q}
@@ -164,8 +159,8 @@ export function LibrarySearch({
           <div className="lib-hero__hint">
             Popular:
             {result.popular.map((k, i) => (
-              <span key={k}>
-                {i ? "· " : ""}
+              <Fragment key={k}>
+                {i ? <span aria-hidden="true">·</span> : null}
                 <button
                   type="button"
                   className="lib-link"
@@ -173,7 +168,7 @@ export function LibrarySearch({
                 >
                   {k}
                 </button>
-              </span>
+              </Fragment>
             ))}
           </div>
         ) : null}
@@ -191,7 +186,6 @@ export function LibrarySearch({
           {facets}
         </aside>
         <section
-          ref={resultsRef}
           className="lib-results rh-busy"
           aria-busy={busy}
           aria-label="Results"
@@ -323,38 +317,64 @@ export function LibrarySearch({
 }
 
 /** The library's outline while its first results load. */
-export function LibrarySkeleton() {
+/** The first results while they load: the real hero and filters, with sample results. */
+export function LibrarySkeleton({ q }: { q?: string }) {
   return (
-    <div className="lib-skel" aria-busy="true">
+    <div className="route-pending" inert aria-busy="true">
       <span className="rh-sr" role="status">
         Loading the library
       </span>
       <section className="lib-hero">
-        <Skeleton width={120} height={12} />
-        <Skeleton width="min(520px, 90%)" height={30} />
-        <Skeleton width="min(640px, 95%)" />
-        <Skeleton width="min(760px, 100%)" height={48} />
+        <span className="rh-overline">Research library</span>
+        <h1>
+          Search <SkelText>1,284</SkelText> theses from KMU institutes
+        </h1>
+        <p>{INTRO}</p>
+        <LibrarySearchBox value={q} onSearch={() => {}} />
+        <div className="lib-hero__hint">
+          Popular:
+          <SkelText>field hockey · grip strength · sleep quality</SkelText>
+        </div>
       </section>
       <div className="lib-body">
         <aside className="lib-side">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="lib-skel-group">
-              <Skeleton width={90} height={12} />
-              <Skeleton width="80%" />
-              <Skeleton width="65%" />
-              <Skeleton width="72%" />
-            </div>
-          ))}
+          <div className="lib-side__title">
+            <span className="rh-overline">Filter results</span>
+          </div>
+          <FacetGroupSkeleton
+            title="Program"
+            options={["Doctor of Physical Therapy", "MS Physical Therapy"]}
+          />
+          <FacetGroupSkeleton
+            title="Year"
+            options={["2026", "2025", "2024", "2023", "2022"]}
+          />
+          <FacetGroupSkeleton
+            title="Supervisor"
+            options={["Dr. Farah Naz", "Dr. Imran Ullah", "Dr. Saima Gul"]}
+          />
         </aside>
         <section className="lib-results">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="lib-skel-card">
-              <Skeleton width="85%" height={20} />
-              <Skeleton width="50%" />
-              <Skeleton width="100%" />
-              <Skeleton width="70%" />
+          <div className="lib-bar">
+            <p className="lib-bar__count">
+              <SkelText>1,284 results</SkelText>
+            </p>
+            <div className="lib-bar__tools">
+              <label className="lib-sort">
+                <span>Sort by</span>
+                <Select
+                  aria-label="Sort by"
+                  options={SORTS}
+                  value={q ? "relevance" : "newest"}
+                />
+              </label>
             </div>
-          ))}
+          </div>
+          <div className="lib-list">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <ResearchCardSkeleton key={i} />
+            ))}
+          </div>
         </section>
       </div>
     </div>

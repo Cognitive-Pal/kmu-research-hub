@@ -1,6 +1,7 @@
 import { Outlet, createFileRoute } from "@tanstack/react-router"
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { AppShell } from "@/components/rh"
+import { AppShell, SkelText } from "@/components/rh"
+import { PendingOutlet } from "@/components/app/route-states"
 import { instituteIdsFor } from "@/domain/authz"
 import { useSignOut } from "@/features/auth/auth.mutations"
 import { adminInstituteQuery } from "@/features/supervisors/supervisors.queries"
@@ -58,7 +59,21 @@ export const Route = createFileRoute("/_app/admin")({
       adminInstituteQuery(context.instituteId)
     ),
   component: AdminLayout,
+  pendingComponent: AdminLayoutPending,
 })
+
+/** First visit to the admin area: the shell at once, the page being opened as a skeleton. */
+function AdminLayoutPending() {
+  const { session } = Route.useRouteContext()
+  return (
+    <AppShell
+      nav={NAV}
+      user={{ name: session.name, role: <SkelText>Admin · IPMR</SkelText> }}
+    >
+      <PendingOutlet />
+    </AppShell>
+  )
+}
 
 function AdminLayout() {
   const { instituteId, session } = Route.useRouteContext()

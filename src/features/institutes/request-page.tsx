@@ -6,12 +6,17 @@ export function PublicPage({ children }: { children: ReactNode }) {
   return (
     <div className="pub">
       <PublicHeader
-        links={[]}
+        links={[{ label: "Library", link: { to: "/library" } }]}
         home={{ to: "/" }}
         actions={
-          <Button size="sm" link={{ to: "/sign-in" }}>
-            Sign in
-          </Button>
+          <>
+            <Button variant="quiet" link={{ to: "/register" }}>
+              Register
+            </Button>
+            <Button variant="primary" link={{ to: "/sign-in" }}>
+              Sign in
+            </Button>
+          </>
         }
       />
       {children}

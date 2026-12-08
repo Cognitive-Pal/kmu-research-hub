@@ -1,5 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
+import {
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query"
 import { useState } from "react"
 import {
   AvatarStack,
@@ -8,30 +12,134 @@ import {
   Panel,
   Person,
   ResearchId,
-  SkeletonLines,
+  SAMPLE,
+  SkelFill,
+  SkelText,
 } from "@/components/rh"
-import { SimilarityReport } from "@/components/app/similarity-report"
+import { PendingPage } from "@/components/app/route-states"
+import {
+  SimilarityReport,
+  SimilarityReportSkeleton,
+} from "@/components/app/similarity-report"
 import { formatListDate } from "@/domain/dates"
 import { listNames } from "@/domain/team"
-import { TimelinePanel } from "@/features/comments/timeline-panel"
-import { ResearchEditor } from "@/features/research/research-editor"
-import { ResearchJourney } from "@/features/research/research-journey"
+import {
+  TimelinePanel,
+  TimelinePanelSkeleton,
+} from "@/features/comments/timeline-panel"
+import {
+  ResearchEditor,
+  ResearchEditorSkeleton,
+} from "@/features/research/research-editor"
+import {
+  ResearchJourney,
+  ResearchJourneySkeleton,
+} from "@/features/research/research-journey"
 import { useWithdrawRequest } from "@/features/research/research.mutations"
 import {
+  myResearchQuery,
   newResearchOptionsQuery,
   researchViewQuery,
 } from "@/features/research/research.queries"
-import { SupervisorPeople } from "@/features/research/supervisor-people"
+import {
+  SupervisorPeople,
+  SupervisorPeopleSkeleton,
+} from "@/features/research/supervisor-people"
 import { StageBadge } from "@/features/research/stage-badge"
 import { isAppError } from "@/lib/app-error"
 import type { ResearchView } from "@/features/research/research.queries"
+import type { ReactNode } from "react"
 
 export const Route = createFileRoute("/_app/_student/my-research/$id")({
+  staticData: { crumbs: ["My research"] },
   loader: ({ context, params }) =>
     context.queryClient.ensureQueryData(researchViewQuery(params.id)),
   head: () => ({ meta: [{ title: "My research · Research Hub" }] }),
   component: ResearchPage,
+  pendingComponent: ResearchPagePending,
 })
+
+const NOTIFY = "Your team and supervisors are notified."
+
+function Head({
+  editable,
+  started,
+  badge,
+}: {
+  editable: boolean
+  started?: string
+  badge: ReactNode
+}) {
+  return (
+    <div className="rh-pagehead">
+      <div className="rh-pagehead__txt">
+        <h1>{editable ? "Your research idea" : "My research"}</h1>
+        <p>Started {started ?? <SkelText>{SAMPLE.date}</SkelText>}.</p>
+      </div>
+      {badge}
+    </div>
+  )
+}
+
+/** The home page may already know whether this research is still a draft. */
+function ResearchPagePending() {
+  const { id } = Route.useParams()
+  const mine = useQueryClient().getQueryData(myResearchQuery.queryKey)
+  const known = mine?.research.id === id ? mine.research : undefined
+  const editable =
+    !!mine?.canEdit && (known?.stage === "draft" || known?.stage === "revision")
+  return (
+    <PendingPage>
+      <Head
+        editable={editable}
+        badge={
+          <SkelFill>
+            <StageBadge stage={known?.stage ?? "title_approved"} />
+          </SkelFill>
+        }
+      />
+      {editable ? (
+        <ResearchEditorSkeleton mode="draft" />
+      ) : (
+        <div className="rs-grid">
+          <Panel>
+            <div className="rs-main">
+              <p className="rs-title">
+                <SkelText>{known?.title ?? SAMPLE.title}</SkelText>
+              </p>
+              {!known || known.researchCode ? (
+                <SkelFill>
+                  <ResearchId value={SAMPLE.researchId} size="lg" copyable />
+                </SkelFill>
+              ) : null}
+              <SkelFill block>
+                <Notice tone="success" title="Your title is approved">
+                  Your Research ID is permanent. Use it on your synopsis and
+                  thesis.
+                </Notice>
+              </SkelFill>
+              <ResearchJourneySkeleton />
+              <SupervisorPeopleSkeleton />
+              <div>
+                <h2 className="rs-h">Abstract</h2>
+                <p className="rs-abs">
+                  <SkelText>{SAMPLE.abstract}</SkelText>
+                </p>
+                <p className="rs-kw">
+                  <SkelText>low back pain · nurses · core stability</SkelText>
+                </p>
+              </div>
+            </div>
+          </Panel>
+          <Panel className="sub-check" flush title="Similarity check">
+            <SimilarityReportSkeleton matches={1} />
+          </Panel>
+        </div>
+      )}
+      <TimelinePanelSkeleton canComment notifyNote={NOTIFY} />
+    </PendingPage>
+  )
+}
 
 function ResearchPage() {
   const { id } = Route.useParams()
@@ -46,13 +154,11 @@ function ResearchPage() {
 
   return (
     <>
-      <div className="rh-pagehead">
-        <div className="rh-pagehead__txt">
-          <h1>{editable ? "Your research idea" : "My research"}</h1>
-          <p>Started {formatListDate(r.createdAt)}.</p>
-        </div>
-        <StageBadge stage={r.stage} />
-      </div>
+      <Head
+        editable={editable}
+        started={formatListDate(r.createdAt)}
+        badge={<StageBadge stage={r.stage} />}
+      />
       <TeamSummary view={view} />
       {editable ? (
         options ? (
@@ -64,16 +170,12 @@ function ResearchPage() {
             rules={view.rules}
           />
         ) : (
-          <SkeletonLines lines={5} label="Loading the editor" />
+          <ResearchEditorSkeleton mode="draft" />
         )
       ) : (
         <Status view={view} />
       )}
-      <TimelinePanel
-        researchId={r.id}
-        canComment
-        notifyNote="Your team and supervisors are notified."
-      />
+      <TimelinePanel researchId={r.id} canComment notifyNote={NOTIFY} />
     </>
   )
 }

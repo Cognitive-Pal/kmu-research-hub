@@ -1,5 +1,13 @@
 import { useState } from "react"
-import { Button, Field, Icon, Notice, Panel, TextArea } from "@/components/rh"
+import {
+  Button,
+  Field,
+  Icon,
+  Notice,
+  Panel,
+  SkelText,
+  TextArea,
+} from "@/components/rh"
 import { splitNumbers } from "@/domain/team"
 import { isAppError } from "@/lib/app-error"
 import { useCheckCoAuthors, useInviteCoAuthors } from "./team.mutations"
@@ -136,6 +144,30 @@ export function AddCoAuthors({ team }: { team: TeamView }) {
               : `Invite ${ready.length} students`}
           </Button>
         ) : null}
+      </div>
+    </Panel>
+  )
+}
+
+/** The form while it loads; it starts empty, so only the places left are unknown. */
+export function AddCoAuthorsSkeleton() {
+  return (
+    <Panel title="Add co-authors">
+      <div className="invite-form">
+        <Field
+          label="Enrollment numbers"
+          hint={
+            <>
+              One per line, or copy a column from Excel.{" "}
+              <SkelText>19 places left.</SkelText>
+            </>
+          }
+        >
+          <TextArea className="paste" />
+        </Field>
+        <Button icon="search" disabled>
+          Check numbers
+        </Button>
       </div>
     </Panel>
   )

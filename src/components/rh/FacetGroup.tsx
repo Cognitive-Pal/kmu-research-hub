@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Checkbox } from "./Checkbox"
 import { Icon } from "./Icon"
+import { SkelFill, SkelText } from "./Skeleton"
 
 export type FacetGroupProps = {
   title: string
@@ -56,6 +57,36 @@ export function FacetGroup({
           ) : null}
         </div>
       ) : null}
+    </div>
+  )
+}
+
+/** A facet while loading: its title and sample options of usual length. */
+export function FacetGroupSkeleton({
+  title,
+  options,
+}: {
+  title: string
+  options: Array<string>
+}) {
+  return (
+    <div className="rh-facet" data-open="true">
+      <span className="rh-facet__head">
+        {title}
+        <Icon name="chevron-down" />
+      </span>
+      <div className="rh-facet__list">
+        {options.map((label) => (
+          <div className="rh-facet__opt" key={label}>
+            <SkelFill>
+              <Checkbox label={label} checked={false} />
+            </SkelFill>
+            <span className="rh-facet__count">
+              <SkelText>12</SkelText>
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

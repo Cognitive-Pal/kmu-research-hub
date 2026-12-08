@@ -1,10 +1,11 @@
 import { Icon } from "./Icon"
 import { cx } from "./cx"
+import type { ReactNode } from "react"
 
 export type JourneyTrackProps = {
   steps: Array<{
     label: string
-    meta?: string
+    meta?: ReactNode
     state?: "done" | "current" | "upcoming" | "later"
   }>
   direction?: "column" | "row"

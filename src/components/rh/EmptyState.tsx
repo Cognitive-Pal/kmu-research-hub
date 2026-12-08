@@ -4,8 +4,8 @@ import type { ReactNode } from "react"
 import type { IconName } from "./icon-paths"
 
 export type EmptyStateProps = {
-  title: string
-  body?: string
+  title: ReactNode
+  body?: ReactNode
   icon?: IconName
   action?: ReactNode
   className?: string

@@ -1,7 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { z } from "zod"
-import { turnstileSiteKeyQuery } from "@/features/auth/auth.queries"
+import {
+  loadTurnstileKey,
+  turnstileSiteKeyQuery,
+} from "@/features/auth/auth.queries"
 import { EmptyState, Notice } from "@/components/rh"
 import { RequestForm } from "@/features/institutes/request-form"
 import { RequestPage } from "@/features/institutes/request-page"
@@ -10,8 +13,7 @@ import { requestForChangesQuery } from "@/features/institutes/institutes.queries
 
 export const Route = createFileRoute("/institutes/request/$ref")({
   validateSearch: z.object({ token: z.string().max(200).catch("") }),
-  loader: ({ context }) =>
-    context.queryClient.ensureQueryData(turnstileSiteKeyQuery),
+  loader: ({ context }) => loadTurnstileKey(context.queryClient),
   head: () => ({ meta: [{ title: "Update your request · Research Hub" }] }),
   component: RequestChanges,
 })
@@ -19,7 +21,7 @@ export const Route = createFileRoute("/institutes/request/$ref")({
 function RequestChanges() {
   const { ref } = Route.useParams()
   const { token } = Route.useSearch()
-  const { data: siteKey } = useSuspenseQuery(turnstileSiteKeyQuery)
+  const { data: siteKey } = useQuery(turnstileSiteKeyQuery)
   const request = useQuery({
     ...requestForChangesQuery(ref, token),
     enabled: !!token,

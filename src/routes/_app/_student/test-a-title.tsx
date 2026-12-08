@@ -8,6 +8,7 @@ import { useDebouncedCheck } from "@/hooks/use-debounced-check"
 
 /** The check on its own: nothing is saved except the check itself. */
 export const Route = createFileRoute("/_app/_student/test-a-title")({
+  staticData: { crumbs: ["Test a title"] },
   // A record page's "Check a similar idea" link prefills the title.
   validateSearch: z.object({
     title: z.string().max(400).optional().catch(undefined),

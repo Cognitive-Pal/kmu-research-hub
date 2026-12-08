@@ -1,3 +1,4 @@
+import { SAMPLE, SkelFill, SkelText } from "@/components/rh"
 import type { SupervisorOption } from "./research.queries"
 
 /** Supervisors of the student's institute as radio rows; full ones cannot be chosen. */
@@ -47,6 +48,33 @@ export function SupervisorPicker({
         </label>
       ))}
       {error ? <p className="rh-field__error">{error}</p> : null}
+    </fieldset>
+  )
+}
+
+/** The picker while it loads: rows of usual size. */
+export function SupervisorPickerSkeleton() {
+  return (
+    <fieldset className="pick">
+      <legend className="rh-field__label">Supervisor</legend>
+      {[0, 1, 2].map((i) => (
+        <span className="pick__row" key={i}>
+          <SkelFill>
+            <input type="radio" />
+          </SkelFill>
+          <span className="pick__txt">
+            <span className="pick__name">
+              <SkelText>{SAMPLE.supervisor}</SkelText>
+            </span>
+            <span className="pick__sub">
+              <SkelText>Assistant Professor · low back pain, sports</SkelText>
+            </span>
+          </span>
+          <span className="pick__places">
+            <SkelText>3 places left</SkelText>
+          </span>
+        </span>
+      ))}
     </fieldset>
   )
 }

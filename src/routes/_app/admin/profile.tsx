@@ -1,7 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { Button, Field, Notice, Select, TextInput } from "@/components/rh"
+import {
+  Button,
+  Field,
+  Notice,
+  Select,
+  SkelFill,
+  SkelText,
+  TextInput,
+} from "@/components/rh"
+import { PendingPage } from "@/components/app/route-states"
 import { profileInput } from "@/domain/institutes"
 import { useUpdateProfile } from "@/features/institutes/setup.mutations"
 import { setupQuery } from "@/features/institutes/setup.queries"
@@ -10,23 +19,64 @@ import { isAppError } from "@/lib/app-error"
 import type { Setup } from "@/features/institutes/setup.queries"
 
 export const Route = createFileRoute("/_app/admin/profile")({
+  staticData: { crumbs: ["Settings", "Institute profile"] },
   loader: ({ context }) =>
     context.queryClient.ensureQueryData(setupQuery(context.instituteId)),
   head: () => ({ meta: [{ title: "Institute profile · Research Hub" }] }),
   component: Profile,
+  pendingComponent: ProfilePending,
 })
+
+function Head() {
+  return (
+    <div className="rh-pagehead">
+      <div className="rh-pagehead__txt">
+        <h1>Institute profile</h1>
+        <p>How the institute appears to students and in the library.</p>
+      </div>
+    </div>
+  )
+}
+
+function ProfilePending() {
+  const input = (
+    <SkelFill block>
+      <TextInput />
+    </SkelFill>
+  )
+  return (
+    <PendingPage>
+      <Head />
+      <div className="dialog-form form-narrow">
+        <Field label="Institute name">{input}</Field>
+        <div className="g2">
+          <Field
+            label="Short code"
+            hint={
+              <SkelText>Used in Research IDs, so it cannot change.</SkelText>
+            }
+          >
+            {input}
+          </Field>
+          <Field label="City">{input}</Field>
+        </div>
+        <Field label="Status">{input}</Field>
+        <div>
+          <SkelFill>
+            <Button variant="primary">Save</Button>
+          </SkelFill>
+        </div>
+      </div>
+    </PendingPage>
+  )
+}
 
 function Profile() {
   const { instituteId } = Route.useRouteContext()
   const { data } = useSuspenseQuery(setupQuery(instituteId))
   return (
     <>
-      <div className="rh-pagehead">
-        <div className="rh-pagehead__txt">
-          <h1>Institute profile</h1>
-          <p>How the institute appears to students and in the library.</p>
-        </div>
-      </div>
+      <Head />
       <ProfileForm key={instituteId} setup={data} />
     </>
   )

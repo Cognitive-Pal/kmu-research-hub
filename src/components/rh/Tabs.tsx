@@ -1,8 +1,9 @@
 import { Tabs as BaseTabs } from "@base-ui/react/tabs"
 import { cx } from "./cx"
+import type { ReactNode } from "react"
 
 export type TabsProps = {
-  items: Array<{ id: string; label: string; count?: number }>
+  items: Array<{ id: string; label: string; count?: ReactNode }>
   /** With `onChange` the parent owns the selection; without it this is the starting tab. */
   active?: string
   onChange?: (id: string) => void

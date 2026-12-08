@@ -1,4 +1,12 @@
-import { Icon, LayerScores, MatchItem, SimilarityMeter } from "@/components/rh"
+import {
+  Icon,
+  LayerScores,
+  MatchItem,
+  SAMPLE,
+  SimilarityMeter,
+  SkelFill,
+  SkelText,
+} from "@/components/rh"
 import type { BandRules } from "@/components/rh"
 import type { MatchView } from "@/domain/scoring"
 
@@ -75,6 +83,59 @@ export function SimilarityReport({
           ))}
         </div>
       ) : null}
+      <p className="report__note">
+        <Icon name="info" />
+        The score is the highest of three checks: exact title, wording and
+        meaning.
+      </p>
+    </div>
+  )
+}
+
+/** The report while it loads: the same blocks at their usual size. */
+export function SimilarityReportSkeleton({
+  matches = 2,
+  explanation,
+  showSupervisor,
+}: {
+  matches?: number
+  explanation?: string
+  showSupervisor?: boolean
+}) {
+  return (
+    <div className="report">
+      <SkelFill block>
+        <SimilarityMeter score={0} explanation={explanation} />
+      </SkelFill>
+      <SkelFill block>
+        <LayerScores
+          className="report__layers"
+          exact={false}
+          wording={0}
+          meaning={0}
+        />
+      </SkelFill>
+      <div className="report__head">
+        <h3>Closest past research</h3>
+        <span>
+          <SkelText>{matches} shown</SkelText>
+        </span>
+      </div>
+      <div className="report__matches">
+        {Array.from({ length: matches }, (_, i) => (
+          <SkelFill block key={i}>
+            <MatchItem
+              title={SAMPLE.title}
+              id={SAMPLE.researchId}
+              year={2021}
+              program="DPT · IPMR"
+              supervisor={showSupervisor ? SAMPLE.supervisor : undefined}
+              wording={0}
+              meaning={0}
+            />
+          </SkelFill>
+        ))}
+      </div>
       <p className="report__note">
         <Icon name="info" />
         The score is the highest of three checks: exact title, wording and

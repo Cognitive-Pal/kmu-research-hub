@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router"
 import { Icon } from "./Icon"
 import { ResearchId } from "./ResearchId"
+import { SkelFill, SkelText } from "./Skeleton"
+import { SAMPLE } from "./skeleton-samples"
 import { cx } from "./cx"
 import type { ReactNode } from "react"
 import type { LinkOptions } from "@tanstack/react-router"
@@ -62,6 +64,38 @@ export function ResearchCard(p: ResearchCardProps) {
             Thesis PDF
           </span>
         ) : null}
+      </div>
+    </article>
+  )
+}
+
+/** A result while loading: sample text of usual length in the same places. */
+export function ResearchCardSkeleton({ className }: { className?: string }) {
+  return (
+    <article className={cx("rh-rcard", className)}>
+      <span className="rh-rcard__title">
+        <SkelText>{SAMPLE.title}</SkelText>
+      </span>
+      <p className="rh-rcard__people">
+        <SkelText>
+          {SAMPLE.student} · Supervised by {SAMPLE.supervisor}
+        </SkelText>
+      </p>
+      <div className="rh-rcard__meta">
+        <SkelFill>
+          <ResearchId value={SAMPLE.researchId} />
+        </SkelFill>
+        <span>
+          <SkelText>DPT</SkelText>
+        </span>
+        <i className="sep" />
+        <span>
+          <SkelText>IPMR</SkelText>
+        </span>
+        <i className="sep" />
+        <span className="tnum">
+          <SkelText>2025</SkelText>
+        </span>
       </div>
     </article>
   )

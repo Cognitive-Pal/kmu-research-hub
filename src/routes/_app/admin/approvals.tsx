@@ -2,7 +2,15 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { z } from "zod"
-import { Button, EmptyState, Notice, Panel, Tabs } from "@/components/rh"
+import {
+  Button,
+  EmptyState,
+  Notice,
+  Panel,
+  SkelText,
+  Tabs,
+} from "@/components/rh"
+import { PendingPage } from "@/components/app/route-states"
 import { TextDialog } from "@/components/app/text-dialog"
 import { formatListDate } from "@/domain/dates"
 import { useDecideOutsideCoSupervisor } from "@/features/cosupervisor/cosupervisor.mutations"
@@ -16,6 +24,7 @@ import type { CrossInstituteItem } from "@/features/team/team.queries"
 type Tab = "students" | "outside"
 
 export const Route = createFileRoute("/_app/admin/approvals")({
+  staticData: { crumbs: ["Approvals"] },
   validateSearch: z.object({
     tab: z.enum(["students", "outside"]).optional().catch(undefined),
   }),
@@ -30,7 +39,48 @@ export const Route = createFileRoute("/_app/admin/approvals")({
     ]),
   head: () => ({ meta: [{ title: "Approvals · Research Hub" }] }),
   component: Approvals,
+  pendingComponent: ApprovalsPending,
 })
+
+function Head() {
+  return (
+    <div className="rh-pagehead">
+      <div className="rh-pagehead__txt">
+        <h1>Approvals</h1>
+        <p>
+          Exceptions that need your agreement: students joining a research at
+          another institute, and co-supervisors from outside KMU.
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/** Shaped like an empty list, the usual case. */
+function ApprovalsPending() {
+  return (
+    <PendingPage>
+      <Head />
+      <Tabs
+        items={[
+          { id: "students", label: "Students from other institutes" },
+          { id: "outside", label: "Outside co-supervisors" },
+        ]}
+        active={Route.useSearch().tab ?? "students"}
+      />
+      <EmptyState
+        icon="users"
+        title={<SkelText>No students waiting</SkelText>}
+        body={
+          <SkelText>
+            When a lead student invites a classmate from another institute, both
+            institute admins agree here before the invitation goes out.
+          </SkelText>
+        }
+      />
+    </PendingPage>
+  )
+}
 
 function Approvals() {
   const { instituteId } = Route.useRouteContext()
@@ -44,15 +94,7 @@ function Approvals() {
     search.tab ?? (students.length || !outside.length ? "students" : "outside")
   return (
     <>
-      <div className="rh-pagehead">
-        <div className="rh-pagehead__txt">
-          <h1>Approvals</h1>
-          <p>
-            Exceptions that need your agreement: students joining a research at
-            another institute, and co-supervisors from outside KMU.
-          </p>
-        </div>
-      </div>
+      <Head />
       <Tabs
         items={[
           {

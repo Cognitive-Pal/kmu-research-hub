@@ -33,3 +33,10 @@
 .rh-tablewrap {
   position: relative;
 }
+
+/* Phones put the navigation on top or at the bottom; the breadcrumb bar is for wide screens. */
+@media (max-width: 900px) {
+  .rh-topbar {
+    display: none;
+  }
+}

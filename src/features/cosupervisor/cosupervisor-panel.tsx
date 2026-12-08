@@ -5,7 +5,8 @@ import {
   Notice,
   Panel,
   Person,
-  SkeletonLines,
+  SkelFill,
+  SkelText,
   StatusBadge,
 } from "@/components/rh"
 import { formatListDate } from "@/domain/dates"
@@ -15,6 +16,27 @@ import { useRemoveCoSupervisor } from "./cosupervisor.mutations"
 import { coSupervisorPanelQuery } from "./cosupervisor.queries"
 
 /** The main supervisor's view of the co-supervisor: add one, see the pending request, or remove. */
+/** Shaped like a research without a co-supervisor, the usual case. */
+export function CoSupervisorPanelSkeleton() {
+  return (
+    <Panel title="Co-supervisor">
+      <div className="cosup-empty">
+        <p className="muted-s">
+          <SkelText>
+            Add one co-supervisor who brings expertise you do not have. They
+            read the research and comment; decisions stay with you.
+          </SkelText>
+        </p>
+        <SkelFill>
+          <Button size="sm" icon="plus">
+            Add a co-supervisor
+          </Button>
+        </SkelFill>
+      </div>
+    </Panel>
+  )
+}
+
 export function CoSupervisorPanel({
   researchId,
   studentName,
@@ -26,12 +48,7 @@ export function CoSupervisorPanel({
   const remove = useRemoveCoSupervisor()
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  if (!p)
-    return (
-      <Panel title="Co-supervisor">
-        <SkeletonLines lines={2} />
-      </Panel>
-    )
+  if (!p) return <CoSupervisorPanelSkeleton />
 
   async function onRemove() {
     setError(null)

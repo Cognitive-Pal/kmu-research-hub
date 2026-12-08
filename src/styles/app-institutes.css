@@ -75,6 +75,10 @@
   gap: 16px;
   min-width: 0;
 }
+/* A section whose fields sit side by side keeps its grid. */
+.fsec > .g2 {
+  display: grid;
+}
 .file {
   display: flex;
   align-items: center;

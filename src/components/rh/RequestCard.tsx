@@ -1,7 +1,9 @@
 import { AvatarStack } from "./AvatarStack"
 import { Button } from "./Button"
 import { Icon } from "./Icon"
-import { Person } from "./Person"
+import { Person, PersonSkeleton } from "./Person"
+import { SkelFill, SkelText } from "./Skeleton"
+import { SAMPLE } from "./skeleton-samples"
 import { SimilarityBadge } from "./SimilarityBadge"
 import { cx } from "./cx"
 import type { LinkOptions } from "@tanstack/react-router"
@@ -107,6 +109,31 @@ export function RequestCard(p: RequestCardProps) {
           </div>
         </div>
       )}
+    </article>
+  )
+}
+
+/** A request card while loading, without the footer (as in the supervisor's list). */
+export function RequestCardSkeleton({ className }: { className?: string }) {
+  return (
+    <article className={cx("rh-req", className)}>
+      <div className="rh-req__head">
+        <PersonSkeleton name={SAMPLE.student} sub="DPT · Semester 9" />
+        <span className="rh-req__time">
+          <SkelText>2 days ago</SkelText>
+        </span>
+      </div>
+      <p className="rh-req__title">
+        <SkelText>{SAMPLE.title}</SkelText>
+      </p>
+      <div className="rh-req__row">
+        <SkelFill>
+          <SimilarityBadge score={0} />
+        </SkelFill>
+        <span className="rh-mono muted" style={{ fontSize: 12.5 }}>
+          <SkelText>{SAMPLE.enrollment}</SkelText>
+        </span>
+      </div>
     </article>
   )
 }

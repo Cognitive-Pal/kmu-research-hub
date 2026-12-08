@@ -1,20 +1,129 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { useSuspenseQuery } from "@tanstack/react-query"
-import { Button, Icon, Panel } from "@/components/rh"
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
+import { Button, Icon, Panel, SkelFill, SkelText } from "@/components/rh"
+import { PendingPage } from "@/components/app/route-states"
 import { formatListDate } from "@/domain/dates"
 import { PROGRAM_LEVEL_LABELS, formatMobile } from "@/domain/students"
 import { ReviewDecision } from "@/features/institutes/review-decision"
 import { StageChip } from "@/features/institutes/stage-chip"
 import { SuspendActions } from "@/features/institutes/suspend-actions"
-import { requestDetailsQuery } from "@/features/institutes/institutes.queries"
-import type { RequestDetails } from "@/features/institutes/institutes.queries"
+import {
+  institutesKeys,
+  requestDetailsQuery,
+} from "@/features/institutes/institutes.queries"
+import type {
+  InstitutesList,
+  RequestDetails,
+} from "@/features/institutes/institutes.queries"
 
 export const Route = createFileRoute("/_app/kmu/institutes/$id")({
+  staticData: { crumbs: ["Institutes", "Institute"] },
   loader: ({ context, params }) =>
     context.queryClient.ensureQueryData(requestDetailsQuery(params.id)),
   head: () => ({ meta: [{ title: "Institute · Research Hub" }] }),
   component: InstituteReview,
+  pendingComponent: InstituteReviewPending,
 })
+
+/** What the institutes list already knows about this institute, if it was loaded. */
+function useListedInstitute(id: string) {
+  return useQueryClient()
+    .getQueriesData<InstitutesList>({ queryKey: institutesKeys.all })
+    .flatMap(([, list]) => list?.institutes ?? [])
+    .find((r) => r.id === id)
+}
+
+function InstituteReviewPending() {
+  const row = useListedInstitute(Route.useParams().id)
+  const stage = row?.stage ?? "live"
+  const text = (value: string | undefined, sample: string) =>
+    value ?? <SkelText>{sample}</SkelText>
+  return (
+    <PendingPage>
+      <div className="rh-pagehead">
+        <div className="rh-pagehead__txt">
+          <h1>{text(row?.name, "Institute of Physical Medicine")}</h1>
+          <p>
+            <SkelText>Request INST-2026-014 · sent 24 Nov 2026</SkelText>
+          </p>
+        </div>
+        {row ? (
+          <StageChip stage={stage} />
+        ) : (
+          <SkelFill>
+            <StageChip stage={stage} />
+          </SkelFill>
+        )}
+      </div>
+      <div className="two-col">
+        <div className="stack">
+          <Panel title="Institute">
+            <dl className="dl2">
+              <dt>Short code</dt>
+              <dd>
+                <span className="code">{text(row?.code, "IPMR")}</span>
+              </dd>
+              <dt>Status</dt>
+              <dd>
+                {row ? (
+                  row.status === "constituent" ? (
+                    "Constituent"
+                  ) : (
+                    "Affiliated"
+                  )
+                ) : (
+                  <SkelText>Constituent</SkelText>
+                )}
+              </dd>
+              <dt>City</dt>
+              <dd>{text(row?.city, "Peshawar")}</dd>
+              <dt>Focal person</dt>
+              <dd>
+                <SkelText>
+                  Asma Naz · research@ipmr.edu.pk · 0300 1234567
+                </SkelText>
+              </dd>
+            </dl>
+          </Panel>
+        </div>
+        <div className="stack">
+          {stage === "requested" ? (
+            <>
+              <Panel title="Checks">
+                <ul className="checks">
+                  {Object.values(CHECK_TITLE).map((title) => (
+                    <li key={title}>
+                      <Icon name="check-circle" className="ok" />
+                      <div>
+                        {title}
+                        <small>
+                          <SkelText>No other institute uses it.</SkelText>
+                        </small>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+              <ReviewDecision
+                id={row?.id ?? ""}
+                focalName="the focal person"
+                awaitingChanges={false}
+              />
+            </>
+          ) : (
+            <div className="decide">
+              <SuspendActions
+                id={row?.id ?? ""}
+                code={row?.code ?? ""}
+                stage={stage}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+    </PendingPage>
+  )
+}
 
 function InstituteReview() {
   const { id } = Route.useParams()

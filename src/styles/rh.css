@@ -503,6 +503,28 @@ body {
   animation: rh-shimmer 1.4s ease-in-out infinite;
 }
 @keyframes rh-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-.rh-skel-lines { display: flex; flex-direction: column; gap: 10px; padding: 4px 0; }
 .rh-busy { transition: opacity var(--duration-base) var(--ease-standard); }
 .rh-busy[aria-busy="true"] { opacity: 0.55; pointer-events: none; }
+.rh-skel-text, .rh-skel-fill {
+  border-radius: var(--radius-xs);
+  background: linear-gradient(90deg, var(--surface-sunken) 0%, var(--line) 50%, var(--surface-sunken) 100%) 0 0 / 200% 100%;
+  animation: rh-shimmer 1.4s ease-in-out infinite;
+  user-select: none;
+}
+.rh-skel-text { color: transparent; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.rh-skel-text * { visibility: hidden; }
+.rh-skel-fill { display: inline-flex; max-width: 100%; }
+.rh-skel-fill--block { display: grid; border-radius: var(--radius-md); }
+/* The large Research ID keeps to its own width in a column, as it does when loaded. */
+.rh-skel-fill:has(> .rh-rid--lg) { align-self: flex-start; }
+.rh-skel-fill > * { visibility: hidden; }
+.rh-skel-fill:has(> .rh-avatar) { border-radius: var(--radius-pill); }
+.rh-skel-fill:has(> .rh-btn, > .rh-input, > .rh-select, > .rh-textarea) { border-radius: var(--radius-sm); }
+/* Inside a loading form, every control is drawn as a placeholder of its own size. */
+.rh-skel-controls :is(.rh-input, .rh-textarea, .rh-select, .rh-kw) {
+  border-color: transparent; color: transparent; box-shadow: none;
+  background: linear-gradient(90deg, var(--surface-sunken) 0%, var(--line) 50%, var(--surface-sunken) 100%) 0 0 / 200% 100%;
+  animation: rh-shimmer 1.4s ease-in-out infinite;
+}
+.rh-skel-controls :is(.rh-input, .rh-textarea)::placeholder { color: transparent; }
+.rh-skel-controls :is(.rh-select, .rh-kw) > * { visibility: hidden; }

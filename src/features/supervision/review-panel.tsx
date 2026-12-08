@@ -12,7 +12,7 @@ import {
 } from "@/components/rh"
 import { isAppError } from "@/lib/app-error"
 import { TextDialog } from "@/components/app/text-dialog"
-import { CaseSummary } from "./case-summary"
+import { CaseSummary, CaseSummarySkeleton } from "./case-summary"
 import {
   useApproveTitle,
   useAskRevision,
@@ -22,6 +22,27 @@ import { reviewDetailQuery } from "./supervision.queries"
 import type { BandRules } from "@/components/rh"
 
 /** Approve the title (with explicit permission when it is blocked), ask for a revision, or reject. */
+/** A title waiting for approval while it loads, the usual case. */
+export function ReviewPanelSkeleton() {
+  return (
+    <Panel className="sv-detail" flush>
+      <div className="rh-panel__body">
+        <CaseSummarySkeleton sub="DPT" />
+      </div>
+      <div className="sv-foot">
+        <p>Approving issues the permanent Research ID.</p>
+        <div>
+          <Button variant="quiet">Reject</Button>
+          <Button>Ask for revision</Button>
+          <Button variant="primary" icon="check">
+            Approve title
+          </Button>
+        </div>
+      </div>
+    </Panel>
+  )
+}
+
 export function ReviewPanel({
   researchId,
   rules,

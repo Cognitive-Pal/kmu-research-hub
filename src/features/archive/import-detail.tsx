@@ -4,7 +4,16 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query"
 import { useState } from "react"
-import { Button, DataTable, Dialog, Icon, Notice, Panel } from "@/components/rh"
+import {
+  Button,
+  DataTable,
+  Dialog,
+  Icon,
+  Notice,
+  Panel,
+  SkelFill,
+  SkelText,
+} from "@/components/rh"
 import { readSpreadsheet } from "@/components/app/spreadsheet-reader"
 import { duplicateTitles, guessArchiveColumns } from "@/domain/archive"
 import { formatListDate } from "@/domain/dates"
@@ -32,6 +41,44 @@ const timeOf = (d: Date) =>
   d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
 
 /** One import: carry on an interrupted one, add its PDFs, or undo it. */
+/** A finished import while it loads, the usual case. */
+export function ImportDetailSkeleton() {
+  return (
+    <>
+      <div className="rh-pagehead">
+        <div className="rh-pagehead__txt">
+          <h1>
+            <SkelText>ipmr-theses-2015-2025.xlsx</SkelText>
+          </h1>
+          <p>
+            <SkelText>Started 5 Dec 2026 · 1,284 added</SkelText>
+          </p>
+        </div>
+        <SkelFill>
+          <Button variant="danger" icon="x">
+            Undo import
+          </Button>
+        </SkelFill>
+      </div>
+      <div className="im-main">
+        <SkelFill block>
+          <Notice tone="success" title="1,284 theses are in the library">
+            New titles are now checked against them. You can undo this import
+            until 6 Dec 2026, 14:32.
+          </Notice>
+        </SkelFill>
+        <Panel title="Add thesis PDFs">
+          <div className="im-panel">
+            <p className="muted-s">
+              <SkelText>Every PDF this import names is uploaded.</SkelText>
+            </p>
+          </div>
+        </Panel>
+      </div>
+    </>
+  )
+}
+
 export function ImportDetail({ importId }: { importId: string }) {
   const { data: imp } = useSuspenseQuery(archiveImportQuery(importId))
   return (

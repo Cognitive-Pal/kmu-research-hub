@@ -1,11 +1,37 @@
-import { useRouter } from "@tanstack/react-router"
+import { useMatches, useRouter } from "@tanstack/react-router"
 import { Button } from "@/components/rh/Button"
 import { EmptyState } from "@/components/rh/EmptyState"
 import { Skeleton } from "@/components/rh/Skeleton"
 import { isAppError } from "@/lib/app-error"
 import type { ErrorComponentProps } from "@tanstack/react-router"
+import type { ReactNode } from "react"
 
-/** Shown while a page's data loads: the outline of a heading and a few cards. */
+/**
+ * Wraps a page's loading skeleton. It takes no room of its own, so the skeleton lays out exactly like
+ * the page; it cannot be clicked or focused, and screen readers hear "Loading" once.
+ */
+export function PendingPage({ children }: { children: ReactNode }) {
+  return (
+    <div className="route-pending" inert aria-busy="true">
+      <span className="rh-sr" role="status">
+        Loading
+      </span>
+      {children}
+    </div>
+  )
+}
+
+/** For a layout's own loading state: the skeleton of the page being opened inside it. */
+export function PendingOutlet() {
+  const router = useRouter()
+  const leafId = useMatches({ select: (ms) => ms.at(-1)?.routeId })
+  const Leaf = leafId
+    ? router.routesById[leafId].options.pendingComponent
+    : undefined
+  return Leaf ? <Leaf /> : <RoutePending />
+}
+
+/** Fallback while a page's data loads: the outline of a heading and a few cards. */
 export function RoutePending() {
   return (
     <div className="route-state route-state--pending" aria-busy="true">

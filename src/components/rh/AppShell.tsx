@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef } from "react"
-import { Link, useRouterState } from "@tanstack/react-router"
+import { Link, useMatches, useRouterState } from "@tanstack/react-router"
 import { Button } from "./Button"
 import { Icon } from "./Icon"
 import { Person } from "./Person"
@@ -18,22 +18,27 @@ export type NavItem = {
 
 export type AppShellProps = {
   nav: Array<{ label?: string; items: Array<NavItem> }>
-  user: { name: string; role: string }
+  user: { name: string; role: ReactNode }
   onSignOut?: () => void
   crumbs?: Array<string>
   topRight?: ReactNode
   children?: ReactNode
 }
 
-/** Signed-in layout: sidebar navigation (the current route is highlighted), breadcrumbs, content. */
+/** Signed-in layout: sidebar navigation (the current route is highlighted), breadcrumbs, content.
+ * Without a `crumbs` prop the breadcrumbs come from the deepest route's `staticData.crumbs`. */
 export function AppShell({
   nav,
   user,
   onSignOut,
-  crumbs,
+  crumbs: crumbsProp,
   topRight,
   children,
 }: AppShellProps) {
+  const routeCrumbs = useMatches({
+    select: (ms) => ms.findLast((m) => m.staticData.crumbs)?.staticData.crumbs,
+  })
+  const crumbs = crumbsProp ?? routeCrumbs
   const sections = useRef<HTMLDivElement>(null)
   const path = useRouterState({ select: (st) => st.location.pathname })
   // On a phone the links scroll sideways; keep the current page's link in view.
@@ -100,7 +105,7 @@ export function AppShell({
       <div className="rh-main">
         {crumbs ? (
           <div className="rh-topbar">
-            <div className="rh-crumbs">
+            <nav className="rh-crumbs" aria-label="Breadcrumb">
               {crumbs.map((c, i) =>
                 i === crumbs.length - 1 ? (
                   <b key={i}>{c}</b>
@@ -111,7 +116,7 @@ export function AppShell({
                   </Fragment>
                 )
               )}
-            </div>
+            </nav>
             {topRight}
           </div>
         ) : null}

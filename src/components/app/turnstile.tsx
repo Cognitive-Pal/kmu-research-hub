@@ -50,7 +50,8 @@ export function Turnstile({
   onToken,
   ref,
 }: {
-  siteKey: string
+  /** Until the key arrives the box stays empty. */
+  siteKey: string | undefined
   onToken: (token: string | null) => void
   ref?: Ref<TurnstileHandle>
 }) {
@@ -67,6 +68,7 @@ export function Turnstile({
   }))
 
   useEffect(() => {
+    if (!siteKey) return
     let cancelled = false
     loadTurnstile()
       .then((api) => {

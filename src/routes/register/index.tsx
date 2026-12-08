@@ -1,5 +1,5 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router"
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { Button, Field, Notice, TextInput } from "@/components/rh"
 import { AuthLayout } from "@/components/app/auth-layout"
@@ -7,7 +7,10 @@ import { PasswordInput } from "@/components/app/password-input"
 import { PasswordRules } from "@/components/app/password-rules"
 import { Turnstile } from "@/components/app/turnstile"
 import { accountInput } from "@/domain/students"
-import { turnstileSiteKeyQuery } from "@/features/auth/auth.queries"
+import {
+  loadTurnstileKey,
+  turnstileSiteKeyQuery,
+} from "@/features/auth/auth.queries"
 import { registerFn } from "@/features/registration/registration.functions"
 import {
   REGISTER_PITCH,
@@ -18,8 +21,7 @@ import { isAppError } from "@/lib/app-error"
 import type { TurnstileHandle } from "@/components/app/turnstile"
 
 export const Route = createFileRoute("/register/")({
-  loader: ({ context }) =>
-    context.queryClient.ensureQueryData(turnstileSiteKeyQuery),
+  loader: ({ context }) => loadTurnstileKey(context.queryClient),
   head: () => ({ meta: [{ title: "Create your account · Research Hub" }] }),
   component: RegisterAccount,
 })
@@ -31,7 +33,7 @@ function RegisterAccount() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const { data: siteKey } = useSuspenseQuery(turnstileSiteKeyQuery)
+  const { data: siteKey } = useQuery(turnstileSiteKeyQuery)
   const [token, setToken] = useState<string | null>(null)
   const turnstile = useRef<TurnstileHandle>(null)
   const pw = form.password.toLowerCase()

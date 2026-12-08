@@ -1,13 +1,15 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { useSuspenseQuery } from "@tanstack/react-query"
-import { turnstileSiteKeyQuery } from "@/features/auth/auth.queries"
+import { useQuery } from "@tanstack/react-query"
+import {
+  loadTurnstileKey,
+  turnstileSiteKeyQuery,
+} from "@/features/auth/auth.queries"
 import { RequestForm } from "@/features/institutes/request-form"
 import { RequestPage } from "@/features/institutes/request-page"
 import { useSubmitInstituteRequest } from "@/features/institutes/institutes.mutations"
 
 export const Route = createFileRoute("/institutes/request/")({
-  loader: ({ context }) =>
-    context.queryClient.ensureQueryData(turnstileSiteKeyQuery),
+  loader: ({ context }) => loadTurnstileKey(context.queryClient),
   head: () => ({
     meta: [{ title: "Bring your institute to Research Hub · Research Hub" }],
   }),
@@ -15,7 +17,7 @@ export const Route = createFileRoute("/institutes/request/")({
 })
 
 function InstituteRequest() {
-  const { data: siteKey } = useSuspenseQuery(turnstileSiteKeyQuery)
+  const { data: siteKey } = useQuery(turnstileSiteKeyQuery)
   const submit = useSubmitInstituteRequest()
   const navigate = useNavigate()
   return (

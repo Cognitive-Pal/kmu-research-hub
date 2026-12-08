@@ -6,12 +6,14 @@ import {
   Notice,
   Panel,
   Person,
+  SkelFill,
+  SkelText,
   StatusBadge,
 } from "@/components/rh"
 import { TextDialog } from "@/components/app/text-dialog"
 import { formatListDate } from "@/domain/dates"
 import { isAppError } from "@/lib/app-error"
-import { CaseSummary } from "./case-summary"
+import { CaseSummary, CaseSummarySkeleton } from "./case-summary"
 import { ConfirmStudentDialog } from "./confirm-student-dialog"
 import { useAcceptRequest, useDeclineRequest } from "./supervision.mutations"
 import { placesQuery, requestDetailQuery } from "./supervision.queries"
@@ -21,6 +23,49 @@ import type { RequestDetail } from "./supervision.queries"
 type Member = RequestDetail["members"][number]
 
 /** The whole case on the right, the decision at the bottom. */
+/** A waiting request from one student while it loads, the usual case. */
+export function RequestPanelSkeleton() {
+  return (
+    <Panel className="sv-detail" flush>
+      <div className="rh-panel__body">
+        <CaseSummarySkeleton
+          badge={
+            <SkelFill>
+              <StatusBadge status="pending">Not confirmed yet</StatusBadge>
+            </SkelFill>
+          }
+        />
+        <div className="sv-confirm">
+          <SkelFill block>
+            <Notice
+              tone="review"
+              title="Is Ayesha Khan your student?"
+              action={
+                <Button size="sm" icon="shield">
+                  Confirm student
+                </Button>
+              }
+            >
+              Check their details and student card before you accept.
+            </Notice>
+          </SkelFill>
+        </div>
+      </div>
+      <div className="sv-foot">
+        <p>
+          <SkelText>Confirm the student first, then accept.</SkelText>
+        </p>
+        <div>
+          <Button>Decline</Button>
+          <Button variant="primary" icon="check" disabled>
+            Accept student
+          </Button>
+        </div>
+      </div>
+    </Panel>
+  )
+}
+
 export function RequestPanel({
   requestId,
   rules,

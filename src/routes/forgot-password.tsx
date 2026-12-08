@@ -1,17 +1,19 @@
 import { Link, createFileRoute } from "@tanstack/react-router"
-import { useSuspenseQuery } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { Button, Field, Icon, Notice, TextInput } from "@/components/rh"
 import { AuthLayout } from "@/components/app/auth-layout"
 import { Turnstile } from "@/components/app/turnstile"
 import { forgotPasswordFn } from "@/features/auth/auth.functions"
-import { turnstileSiteKeyQuery } from "@/features/auth/auth.queries"
+import {
+  loadTurnstileKey,
+  turnstileSiteKeyQuery,
+} from "@/features/auth/auth.queries"
 import { isAppError } from "@/lib/app-error"
 import type { TurnstileHandle } from "@/components/app/turnstile"
 
 export const Route = createFileRoute("/forgot-password")({
-  loader: ({ context }) =>
-    context.queryClient.ensureQueryData(turnstileSiteKeyQuery),
+  loader: ({ context }) => loadTurnstileKey(context.queryClient),
   head: () => ({ meta: [{ title: "Reset password · Research Hub" }] }),
   component: ForgotPassword,
 })
@@ -21,7 +23,7 @@ function ForgotPassword() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const { data: siteKey } = useSuspenseQuery(turnstileSiteKeyQuery)
+  const { data: siteKey } = useQuery(turnstileSiteKeyQuery)
   const [token, setToken] = useState<string | null>(null)
   const turnstile = useRef<TurnstileHandle>(null)
 

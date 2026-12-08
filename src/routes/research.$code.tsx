@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { RecordMissing, RecordPage } from "@/features/library/record-page"
+import {
+  RecordMissing,
+  RecordPage,
+  RecordPageSkeleton,
+} from "@/features/library/record-page"
 import { recordDescription } from "@/features/library/record-description"
 import { orNotFound } from "@/lib/or-not-found"
 import { researchRecordQuery } from "@/features/library/library.queries"
@@ -21,6 +25,7 @@ export const Route = createFileRoute("/research/$code")({
   notFoundComponent: RecordMissing,
   errorComponent: RecordMissing,
   component: Record,
+  pendingComponent: () => <RecordPageSkeleton code={Route.useParams().code} />,
 })
 
 function Record() {

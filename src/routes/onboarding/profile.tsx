@@ -7,9 +7,14 @@ import {
   KeywordInput,
   Notice,
   Person,
+  PersonSkeleton,
+  SAMPLE,
   Select,
+  SkelFill,
+  SkelText,
   TextArea,
 } from "@/components/rh"
+import { PendingPage } from "@/components/app/route-states"
 import { AuthLayout } from "@/components/app/auth-layout"
 import { DESIGNATIONS, supervisorProfileInput } from "@/domain/staff"
 import { saveSupervisorProfileFn } from "@/features/onboarding/onboarding.functions"
@@ -31,9 +36,80 @@ export const Route = createFileRoute("/onboarding/profile")({
     context.queryClient.ensureQueryData(supervisorProfileQuery),
   head: () => ({ meta: [{ title: "Your profile · Research Hub" }] }),
   component: SupervisorProfile,
+  pendingComponent: SupervisorProfilePending,
 })
 
 const PLACES = ["4", "6", "8", "10", "12"]
+
+const INTRO =
+  "Students read this when they choose a supervisor. You can change it later."
+
+/** The real form, empty, with its fields and the preview drawn as placeholders. */
+function SupervisorProfilePending() {
+  return (
+    <AuthLayout
+      pitch={SUPERVISOR_PITCH}
+      side={<SupervisorTrack via="invitation" current="profile" />}
+      wide
+    >
+      <PendingPage>
+        <h1 className="auth-h">Tell students about your work</h1>
+        <p className="auth-sub">{INTRO}</p>
+        <div className="prof">
+          <div className="prof-form rh-skel-controls">
+            <Field
+              label="Designation"
+              hint={
+                <SkelText>Institute: IPMR, from the faculty list.</SkelText>
+              }
+            >
+              <Select options={[]} value="" />
+            </Field>
+            <Field
+              label="Areas of expertise"
+              count={<SkelText>0 of 6</SkelText>}
+              hint="Students search supervisors by these. Press Enter after each."
+            >
+              <KeywordInput keywords={[]} onChange={() => {}} />
+            </Field>
+            <Field
+              label="Students per session"
+              hint="When full, you are greyed out in the list."
+            >
+              <Select options={[]} value="" />
+            </Field>
+            <Field label="A line about your research" optional>
+              <TextArea rows={2} />
+            </Field>
+            <div className="auth-actions">
+              <SkelFill>
+                <Button variant="quiet">Skip for now</Button>
+              </SkelFill>
+              <SkelFill>
+                <Button variant="primary">Save and open requests</Button>
+              </SkelFill>
+            </div>
+          </div>
+          <div className="seen">
+            <span className="rh-overline">How students see you</span>
+            <div className="seen-card">
+              <PersonSkeleton
+                name={SAMPLE.supervisor}
+                sub="Assistant Professor · IPMR"
+              />
+              <div className="places">
+                <span>Places this session</span>
+                <b className="tnum">
+                  <SkelText>8 of 8 open</SkelText>
+                </b>
+              </div>
+            </div>
+          </div>
+        </div>
+      </PendingPage>
+    </AuthLayout>
+  )
+}
 
 function SupervisorProfile() {
   const { data: saved } = useSuspenseQuery(supervisorProfileQuery)
@@ -87,10 +163,7 @@ function SupervisorProfile() {
       wide
     >
       <h1 className="auth-h">Tell students about your work</h1>
-      <p className="auth-sub">
-        Students read this when they choose a supervisor. You can change it
-        later.
-      </p>
+      <p className="auth-sub">{INTRO}</p>
       {errors._ && <Notice tone="blocked">{errors._}</Notice>}
       <div className="prof">
         <form onSubmit={onSubmit} className="prof-form" noValidate>

@@ -12,15 +12,13 @@ export function LibraryHeader() {
       links={[{ label: "Library", link: { to: "/library" } }]}
       actions={
         session ? (
-          <Button size="sm" href={homePathFor(session)}>
-            My Research Hub
-          </Button>
+          <Button href={homePathFor(session)}>My Research Hub</Button>
         ) : (
           <>
-            <Button size="sm" variant="quiet" link={{ to: "/register" }}>
+            <Button variant="quiet" link={{ to: "/register" }}>
               Register
             </Button>
-            <Button size="sm" variant="primary" link={{ to: "/sign-in" }}>
+            <Button variant="primary" link={{ to: "/sign-in" }}>
               Sign in
             </Button>
           </>

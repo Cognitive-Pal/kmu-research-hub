@@ -7,18 +7,23 @@ import {
   EmptyState,
   Icon,
   Notice,
+  SkelFill,
+  SkelText,
   StatusBadge,
 } from "@/components/rh"
+import { PendingPage } from "@/components/app/route-states"
 import { PROGRAM_LEVEL_LABELS } from "@/domain/students"
 import { ProgramDialog } from "@/features/institutes/program-dialog"
 import { programsQuery } from "@/features/institutes/setup.queries"
 import type { ProgramRow } from "@/features/institutes/setup.queries"
 
 export const Route = createFileRoute("/_app/admin/programs")({
+  staticData: { crumbs: ["Settings", "Programs"] },
   loader: ({ context }) =>
     context.queryClient.ensureQueryData(programsQuery(context.instituteId)),
   head: () => ({ meta: [{ title: "Programs · Research Hub" }] }),
   component: Programs,
+  pendingComponent: ProgramsPending,
 })
 
 const COLUMNS = [
@@ -29,6 +34,65 @@ const COLUMNS = [
   { key: "e", label: "", width: 90 },
 ]
 
+function Head({ onAdd }: { onAdd?: () => void }) {
+  return (
+    <div className="rh-pagehead">
+      <div className="rh-pagehead__txt">
+        <h1>Programs</h1>
+        <p>Programs whose students write a thesis here.</p>
+      </div>
+      <Button variant="primary" icon="plus" onClick={onAdd}>
+        Add a program
+      </Button>
+    </div>
+  )
+}
+
+function LockNotice() {
+  return (
+    <Notice
+      tone="info"
+      icon="lock"
+      title="Codes lock once a Research ID uses them."
+    >
+      You can rename a program at any time. Its code stays the same once a
+      Research ID has used it, so old IDs stay valid.
+    </Notice>
+  )
+}
+
+function ProgramsPending() {
+  return (
+    <PendingPage>
+      <Head />
+      <DataTable
+        columns={COLUMNS}
+        rows={["a", "b", "c"].map((key) => ({
+          key,
+          n: <SkelText>Doctor of Physical Therapy</SkelText>,
+          c: (
+            <span className="code">
+              <SkelText>DPT</SkelText>
+            </span>
+          ),
+          l: <SkelText>Undergraduate</SkelText>,
+          a: (
+            <SkelFill>
+              <StatusBadge status="accepted">Active</StatusBadge>
+            </SkelFill>
+          ),
+          e: (
+            <Button size="sm" variant="quiet">
+              Edit
+            </Button>
+          ),
+        }))}
+      />
+      <LockNotice />
+    </PendingPage>
+  )
+}
+
 function Programs() {
   const { instituteId } = Route.useRouteContext()
   const { data: rows } = useSuspenseQuery(programsQuery(instituteId))
@@ -37,15 +101,7 @@ function Programs() {
 
   return (
     <>
-      <div className="rh-pagehead">
-        <div className="rh-pagehead__txt">
-          <h1>Programs</h1>
-          <p>Programs whose students write a thesis here.</p>
-        </div>
-        <Button variant="primary" icon="plus" onClick={add}>
-          Add a program
-        </Button>
-      </div>
+      <Head onAdd={add} />
       {rows.length ? (
         <DataTable
           columns={COLUMNS}
@@ -85,14 +141,7 @@ function Programs() {
           }
         />
       )}
-      <Notice
-        tone="info"
-        icon="lock"
-        title="Codes lock once a Research ID uses them."
-      >
-        You can rename a program at any time. Its code stays the same once a
-        Research ID has used it, so old IDs stay valid.
-      </Notice>
+      <LockNotice />
       {editing && (
         <ProgramDialog
           instituteId={instituteId}

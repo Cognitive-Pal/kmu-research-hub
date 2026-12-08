@@ -5,12 +5,20 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query"
 import { useState } from "react"
-import { Button, EmptyState, Notice, SearchBar } from "@/components/rh"
+import {
+  Button,
+  EmptyState,
+  Notice,
+  SearchBar,
+  SkelText,
+} from "@/components/rh"
+import { PendingPage } from "@/components/app/route-states"
 import { AddSupervisorDialog } from "@/features/supervisors/add-supervisor-dialog"
 import { ImportFacultyDialog } from "@/features/supervisors/import-faculty-dialog"
 import { RowActionDialog } from "@/features/supervisors/row-action-dialog"
 import {
   SupervisorsTable,
+  SupervisorsTableSkeleton,
   isLate,
 } from "@/features/supervisors/supervisors-table"
 import {
@@ -21,11 +29,64 @@ import type { RowAction } from "@/features/supervisors/supervisors-table"
 import type { SupervisorRow } from "@/features/supervisors/supervisors.queries"
 
 export const Route = createFileRoute("/_app/admin/supervisors")({
+  staticData: { crumbs: ["Supervisors"] },
   loader: ({ context }) =>
     context.queryClient.ensureQueryData(supervisorsQuery(context.instituteId)),
   head: () => ({ meta: [{ title: "Supervisors · Research Hub" }] }),
   component: Supervisors,
+  pendingComponent: SupervisorsPending,
 })
+
+function Head({
+  code,
+  onImport,
+  onAdd,
+}: {
+  code?: string
+  onImport?: () => void
+  onAdd?: () => void
+}) {
+  return (
+    <div className="rh-pagehead">
+      <div className="rh-pagehead__txt">
+        <h1>Supervisors</h1>
+        <p>
+          Everyone students can choose as a supervisor at{" "}
+          {code ?? <SkelText>IPMR</SkelText>}.
+        </p>
+      </div>
+      <div className="acc-head-actions">
+        <Button icon="upload" onClick={onImport}>
+          Import faculty list
+        </Button>
+        <Button variant="primary" icon="plus" onClick={onAdd}>
+          Add supervisor
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function SupervisorsPending() {
+  const { instituteId } = Route.useRouteContext()
+  const { data: inst } = useQuery(adminInstituteQuery(instituteId))
+  return (
+    <PendingPage>
+      <Head code={inst?.code} />
+      <div className="acc-tools">
+        <span className="acc-count">
+          <SkelText>5 supervisors</SkelText>
+        </span>
+        <SearchBar
+          size="md"
+          label="Search supervisors"
+          placeholder="Search supervisors"
+        />
+      </div>
+      <SupervisorsTableSkeleton />
+    </PendingPage>
+  )
+}
 
 function Supervisors() {
   const { instituteId } = Route.useRouteContext()
@@ -45,20 +106,7 @@ function Supervisors() {
 
   return (
     <>
-      <div className="rh-pagehead">
-        <div className="rh-pagehead__txt">
-          <h1>Supervisors</h1>
-          <p>Everyone students can choose as a supervisor at {inst.code}.</p>
-        </div>
-        <div className="acc-head-actions">
-          <Button icon="upload" onClick={openImport}>
-            Import faculty list
-          </Button>
-          <Button variant="primary" icon="plus" onClick={openAdd}>
-            Add supervisor
-          </Button>
-        </div>
-      </div>
+      <Head code={inst.code} onImport={openImport} onAdd={openAdd} />
       {rows.filter(isLate).map((r) => (
         <Notice
           key={r.userId}

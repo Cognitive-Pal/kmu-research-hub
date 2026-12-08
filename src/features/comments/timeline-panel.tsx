@@ -5,7 +5,8 @@ import {
   Button,
   Notice,
   Panel,
-  SkeletonLines,
+  SkelFill,
+  SkelText,
   TextArea,
 } from "@/components/rh"
 import { formatListDate } from "@/domain/dates"
@@ -35,7 +36,7 @@ export function TimelinePanel({
   return (
     <Panel title="Activity">
       {!items ? (
-        <SkeletonLines />
+        <ThreadSkeleton />
       ) : items.length ? (
         <ul className="thread">
           {[...items].reverse().map((e, i) => (
@@ -48,6 +49,45 @@ export function TimelinePanel({
       {canComment ? (
         <CommentBox researchId={researchId} notifyNote={notifyNote} />
       ) : null}
+    </Panel>
+  )
+}
+
+/** The activity while it loads: entries of usual size. */
+function ThreadSkeleton() {
+  return (
+    <ul className="thread">
+      {["Sent to the supervisor", "Idea saved as a draft"].map((text) => (
+        <li key={text}>
+          <SkelFill>
+            <Avatar name="Research Hub" />
+          </SkelFill>
+          <div>
+            <p className="who">
+              <SkelText>{text}</SkelText>
+              <time>
+                <SkelText>5 Dec 2026</SkelText>
+              </time>
+            </p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** The whole panel while the page loads. */
+export function TimelinePanelSkeleton({
+  canComment,
+  notifyNote,
+}: {
+  canComment: boolean
+  notifyNote?: string
+}) {
+  return (
+    <Panel title="Activity">
+      <ThreadSkeleton />
+      {canComment ? <CommentBox researchId="" notifyNote={notifyNote} /> : null}
     </Panel>
   )
 }

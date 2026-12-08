@@ -395,9 +395,6 @@
 .sv-back {
   display: none;
 }
-.sv-loading {
-  min-height: 320px;
-}
 .sv-detail .rh-panel__body {
   display: flex;
   flex-direction: column;

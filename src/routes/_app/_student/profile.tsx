@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { Button, Notice } from "@/components/rh"
+import { Button, Notice, SkelText } from "@/components/rh"
+import { PendingPage } from "@/components/app/route-states"
 import { AcademicForm } from "@/features/registration/academic-form"
 import {
   checkDraft,
@@ -19,6 +20,7 @@ import { isAppError } from "@/lib/app-error"
 import type { AcademicDraft } from "@/features/registration/academic-draft"
 
 export const Route = createFileRoute("/_app/_student/profile")({
+  staticData: { crumbs: ["My details"] },
   loader: ({ context: { queryClient } }) =>
     Promise.all([
       queryClient.ensureQueryData(registrationOptionsQuery),
@@ -26,7 +28,36 @@ export const Route = createFileRoute("/_app/_student/profile")({
     ]),
   head: () => ({ meta: [{ title: "My details · Research Hub" }] }),
   component: Profile,
+  pendingComponent: ProfilePending,
 })
+
+/** The real form, empty, with its fields drawn as placeholders. */
+function ProfilePending() {
+  return (
+    <PendingPage>
+      <div className="auth-form app-page__narrow">
+        <h1 className="auth-h">My details</h1>
+        <p className="auth-sub">
+          <SkelText>
+            Your supervisor checks these against your student card.
+          </SkelText>
+        </p>
+        <fieldset className="app-fieldset rh-skel-controls">
+          <AcademicForm
+            value={emptyDraft}
+            onChange={() => {}}
+            errors={{}}
+            options={{ institutes: [], programs: [] }}
+          />
+        </fieldset>
+        <div className="auth-actions">
+          <span />
+          <Button variant="primary">Save details</Button>
+        </div>
+      </div>
+    </PendingPage>
+  )
+}
 
 function Profile() {
   const { data: options } = useSuspenseQuery(registrationOptionsQuery)

@@ -8,12 +8,22 @@ import {
   Panel,
   Person,
   ResearchId,
+  SAMPLE,
+  SkelFill,
+  SkelText,
 } from "@/components/rh"
+import { PendingPage } from "@/components/app/route-states"
 import { dayLabel } from "@/domain/dates"
 import { eventLine } from "@/domain/research-events"
-import { ResearchJourney } from "@/features/research/research-journey"
+import {
+  ResearchJourney,
+  ResearchJourneySkeleton,
+} from "@/features/research/research-journey"
 import { myResearchQuery } from "@/features/research/research.queries"
-import { SupervisorPeople } from "@/features/research/supervisor-people"
+import {
+  SupervisorPeople,
+  SupervisorPeopleSkeleton,
+} from "@/features/research/supervisor-people"
 import { StageBadge } from "@/features/research/stage-badge"
 import { studentHomeQuery } from "@/features/registration/registration.queries"
 import { InvitationCard } from "@/features/team/invitation-card"
@@ -21,6 +31,7 @@ import { myInvitationsQuery } from "@/features/team/team.queries"
 import type { ResearchView } from "@/features/research/research.queries"
 
 export const Route = createFileRoute("/_app/_student/home")({
+  staticData: { crumbs: ["Home"] },
   loader: ({ context: { queryClient } }) =>
     Promise.all([
       queryClient.ensureQueryData(studentHomeQuery),
@@ -29,7 +40,61 @@ export const Route = createFileRoute("/_app/_student/home")({
     ]),
   head: () => ({ meta: [{ title: "Home · Research Hub" }] }),
   component: Home,
+  pendingComponent: HomePending,
 })
+
+/** Shaped like a student with research under way, the usual case. */
+function HomePending() {
+  const { session } = Route.useRouteContext()
+  return (
+    <PendingPage>
+      <div className="home">
+        <div className="home__greet">
+          <h1>Assalam-o-Alaikum, {session.name.split(" ")[0]}</h1>
+          <span>
+            <SkelText>Doctor of Physical Therapy · Semester 9</SkelText>
+          </span>
+        </div>
+        <section className="home-card">
+          <div className="home-card__top">
+            <span className="rh-overline">My research</span>
+            <SkelFill>
+              <StageBadge stage="title_approved" />
+            </SkelFill>
+          </div>
+          <p className="home-card__title">
+            <SkelText>{SAMPLE.title}</SkelText>
+          </p>
+          <SkelFill>
+            <ResearchId value={SAMPLE.researchId} size="lg" copyable />
+          </SkelFill>
+          <ResearchJourneySkeleton />
+          <SupervisorPeopleSkeleton />
+          <Button size="sm" iconRight="arrow-right">
+            Open
+          </Button>
+        </section>
+        <section className="home-card home-card--feed">
+          <ul className="feed">
+            {["Sent to the supervisor", "Idea saved as a draft"].map((text) => (
+              <li key={text}>
+                <SkelFill>
+                  <FeedIcon kind="sent" />
+                </SkelFill>
+                <div>
+                  <SkelText>{text}</SkelText>
+                  <time>
+                    <SkelText>5 Dec</SkelText>
+                  </time>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </PendingPage>
+  )
+}
 
 function Home() {
   const { session } = Route.useRouteContext()

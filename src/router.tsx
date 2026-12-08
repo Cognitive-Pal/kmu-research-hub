@@ -37,4 +37,8 @@ declare module "@tanstack/react-router" {
   interface Register {
     router: ReturnType<typeof getRouter>
   }
+  interface StaticDataRouteOption {
+    /** Breadcrumbs in the signed-in top bar; the last one is the current page. */
+    crumbs?: Array<string>
+  }
 }

@@ -1,5 +1,8 @@
-import { Person } from "@/components/rh"
-import { SimilarityReport } from "@/components/app/similarity-report"
+import { Person, PersonSkeleton, SAMPLE, SkelText } from "@/components/rh"
+import {
+  SimilarityReport,
+  SimilarityReportSkeleton,
+} from "@/components/app/similarity-report"
 import type { ReactNode } from "react"
 import type { BandRules } from "@/components/rh"
 import type { CaseFile } from "./supervision.queries"
@@ -61,6 +64,50 @@ export function CaseSummary({
           showSupervisor
         />
       ) : null}
+    </>
+  )
+}
+
+/** The case while it loads: the same parts, with sample text of usual length. */
+export function CaseSummarySkeleton({
+  sub = `Requested ${SAMPLE.date}`,
+  badge,
+}: {
+  sub?: string
+  badge?: ReactNode
+}) {
+  const facts = [
+    ["Program", SAMPLE.program],
+    ["Semester", "9"],
+    ["Enrollment", SAMPLE.enrollment],
+    ["Keywords", "low back pain, nurses"],
+  ]
+  return (
+    <>
+      <div className="sv-who">
+        <PersonSkeleton name={SAMPLE.student} size="lg" sub={sub} />
+        {badge}
+      </div>
+      <dl className="sv-facts">
+        {facts.map(([label, sample]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd className={label === "Enrollment" ? "rh-mono" : undefined}>
+              <SkelText>{sample}</SkelText>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="sv-title">
+        <SkelText>{SAMPLE.title}</SkelText>
+      </p>
+      <p className="sv-abs">
+        <SkelText>{SAMPLE.abstract}</SkelText>
+      </p>
+      <SimilarityReportSkeleton
+        explanation={FOR_SUPERVISOR.review}
+        showSupervisor
+      />
     </>
   )
 }
