@@ -142,7 +142,7 @@ All of these live in `university_rules` and are changed only by the KMU admin. E
 
 ### 6.6 Group research
 
-- The lead student creates the research and adds co-authors by enrollment number, one at a time or by pasting a list. Each number is checked: ready to invite, already in another active research, from another institute (needs both institute admins), team full (R3).
+- The lead student creates the research and adds co-authors by enrollment number, one at a time or by pasting a list. Each number is checked: ready to invite, already in another active research, from another institute (needs both institute admins), team full (R3). The lead can paste and check the numbers on the submit form itself, before the research is saved; saving the research then invites them and opens the research page, and it is sent to a supervisor once every invitation is answered. Later changes happen on the team page.
 - Each co-author sees the research and joins or declines. Invitations expire after 7 days (R6). A declined or expired invitation frees its place.
 - Different programs and batches of the same institute may mix; the supervisor's request shows a note listing them.
 - The lead edits title and abstract. Everyone comments. Every change records who made it.

@@ -12,6 +12,10 @@ export const inviteNumbersInput = z.object({
     .min(1, "Paste at least one enrollment number.")
     .max(60, "Paste at most 60 numbers at a time."),
 })
+/** Checking numbers also works on a research not saved yet, so researchId is optional. */
+export const checkNumbersInput = inviteNumbersInput.extend({
+  researchId: id.optional(),
+})
 export const respondInput = z.object({
   memberId: id,
   answer: z.enum(["join", "decline"]),

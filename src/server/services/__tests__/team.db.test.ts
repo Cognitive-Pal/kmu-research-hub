@@ -116,6 +116,20 @@ async function respond(
 }
 
 describe("inviting co-authors", () => {
+  it("checks numbers before the research is saved, from the lead's institute", async () => {
+    const t = testDeps()
+    const checked = await checkCoAuthors(t.deps, ayesha, {
+      numbers: [no("usr_usman"), no("usr_zara"), no("usr_ayesha")],
+    })
+    // The lead holds one place of a new research.
+    expect(checked.placesLeft).toBe(19)
+    expect(checked.checks.map((c) => c.result)).toEqual([
+      "ready",
+      "cross_institute",
+      "is_you",
+    ])
+  })
+
   it("invites, and a decline frees the place again", async () => {
     const t = testDeps()
     const id = await draft(t)

@@ -1,6 +1,7 @@
 import { hasRole, requireRole } from "@/domain/authz"
 import {
   checkInvites,
+  checkNumbersInput,
   crossInstituteInput,
   inviteNumbersInput,
   memberInput,
@@ -61,15 +62,18 @@ const approvalsLink = () => `${appEnv().APP_ORIGIN}/admin/approvals`
 const inviteExpiry = (at: Date, rules: UniversityRules) =>
   new Date(at.getTime() + rules.coAuthorInviteDays * DAY_MS)
 
-/** Places left in the team and what each pasted number would become. */
+/**
+ * Places left in the team and what each pasted number would become.
+ * A research not saved yet (no id) has only the lead in it.
+ */
 async function explainNumbers(
   ex: Executor,
-  r: ResearchRow,
+  r: { id: string | null; instituteId: string },
   viewer: Viewer,
   numbers: Array<string>,
   rules: UniversityRules
 ) {
-  const used = await countMembers(ex, r.id, LIVE_STATUSES)
+  const used = r.id ? await countMembers(ex, r.id, LIVE_STATUSES) : 1
   const placesLeft = Math.max(0, rules.maxStudents - used)
   const found = await inviteCandidates(
     ex,
@@ -87,18 +91,17 @@ async function explainNumbers(
   return { placesLeft, found, checks }
 }
 
-/** The lead's look at pasted numbers before inviting. Changes nothing. */
+/** The lead's look at pasted numbers before inviting, on a draft or a research not saved yet. Changes nothing. */
 export async function checkCoAuthors(
   deps: Deps,
   viewer: Viewer,
-  input: z.input<typeof inviteNumbersInput>
+  input: z.input<typeof checkNumbersInput>
 ) {
   requireRole(viewer, "student")
-  const { researchId, numbers } = parseInput(inviteNumbersInput, input)
-  if (!(await researchAccess(deps.db, researchId, viewer)).canEdit)
-    throw new AppError("FORBIDDEN", "Only the lead student invites co-authors.")
-  const r = await getResearch(deps.db, researchId)
-  if (r?.stage !== "draft") throw new AppError("CONFLICT", DRAFT_ONLY)
+  const { researchId, numbers } = parseInput(checkNumbersInput, input)
+  const r = researchId
+    ? await draftToInviteTo(deps, viewer, researchId)
+    : await newResearchOf(deps, viewer)
   const { rules } = await readRules(deps)
   const { checks, placesLeft } = await explainNumbers(
     deps.db,
@@ -108,6 +111,25 @@ export async function checkCoAuthors(
     rules
   )
   return { checks, placesLeft }
+}
+
+async function draftToInviteTo(deps: Deps, viewer: Viewer, researchId: string) {
+  if (!(await researchAccess(deps.db, researchId, viewer)).canEdit)
+    throw new AppError("FORBIDDEN", "Only the lead student invites co-authors.")
+  const r = await getResearch(deps.db, researchId)
+  if (r?.stage !== "draft") throw new AppError("CONFLICT", DRAFT_ONLY)
+  return r
+}
+
+/** The research the student is about to create: theirs, at their institute. */
+async function newResearchOf(deps: Deps, viewer: Viewer) {
+  const s = await getStudent(deps.db, viewer.userId)
+  if (!s?.instituteId)
+    throw new AppError(
+      "CONFLICT",
+      "Add your academic details before inviting co-authors."
+    )
+  return { id: null, instituteId: s.instituteId }
 }
 
 /**

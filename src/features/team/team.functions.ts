@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start"
 import { z } from "zod"
 import { researchRef } from "@/domain/research"
 import {
+  checkNumbersInput,
   crossInstituteInput,
   inviteNumbersInput,
   memberInput,
@@ -23,7 +24,7 @@ export const teamViewFn = createServerFn({ method: "GET" })
 
 export const checkCoAuthorsFn = createServerFn({ method: "POST" })
   .middleware([authedMiddleware])
-  .validator(validate(inviteNumbersInput))
+  .validator(validate(checkNumbersInput))
   .handler(async ({ data, context }) => {
     const { currentDeps } = await import("@/server/deps.server")
     const { checkCoAuthors } = await import("@/server/services/team.server")

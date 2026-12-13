@@ -11,6 +11,8 @@ import {
   TextArea,
 } from "@/components/rh"
 import { CheckPanel } from "@/components/app/check-panel"
+import { CoAuthorsField } from "@/features/team/co-authors-field"
+import { useInviteCoAuthors } from "@/features/team/team.mutations"
 import { SimilarityReportSkeleton } from "@/components/app/similarity-report"
 import { useTitleCheck } from "@/hooks/use-title-check"
 import { researchInput } from "@/domain/research"
@@ -129,11 +131,16 @@ export function ResearchEditor({
     dirty: false,
   })
   const [supervisorId, setSupervisorId] = useState<string | null>(null)
+  // Checked enrollment numbers to invite once the new research is saved.
+  const [coAuthors, setCoAuthors] = useState<Array<string> | null>([])
+  const toInvite = coAuthors?.length ?? 0
+  const inviting = toInvite > 0
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const save = useSaveDraft()
   const send = useSendToSupervisor()
   const resend = useResendAfterRevision()
+  const invite = useInviteCoAuthors()
 
   const check = useTitleCheck<Check>(
     form,
@@ -190,7 +197,19 @@ export function ResearchEditor({
 
   const onSave = () =>
     run(async () => {
+      if (coAuthors === null)
+        return setErrors({
+          coauthors: "Press Check numbers, or clear the box.",
+        })
       await persist()
+    })
+
+  /** A group sends once every co-author has answered, so saving invites them and opens the research. */
+  const onInvite = () =>
+    run(async () => {
+      const researchId = await persist()
+      await invite.mutateAsync({ researchId, numbers: coAuthors ?? [] })
+      await navigate({ to: "/my-research/$id", params: { id: researchId } })
     })
 
   const onSend = () =>
@@ -202,6 +221,8 @@ export function ResearchEditor({
         : toAppError(parsed.error).issues
       if (mode !== "revision" && !supervisorId)
         missing.supervisorId = "Choose a supervisor."
+      if (coAuthors === null)
+        missing.coauthors = "Press Check numbers, or clear the box."
       if (Object.keys(missing).length) {
         setErrors(missing)
         return
@@ -299,7 +320,24 @@ export function ResearchEditor({
               onChange={(e) => change({ abstract: e.target.value })}
             />
           </Field>
-          {mode === "revision" ? null : (
+          {mode === "new" ? (
+            <CoAuthorsField
+              placesLeft={rules.maxStudents - 1}
+              error={errors.coauthors}
+              onReady={(numbers) => {
+                setCoAuthors(numbers)
+                setErrors(({ coauthors: _, ...rest }) => rest)
+              }}
+            />
+          ) : null}
+          {inviting ? (
+            <Notice tone="info" title="Send after your co-authors answer">
+              Saving invites{" "}
+              {toInvite === 1 ? "your co-author" : `${toInvite} co-authors`} by
+              email. Once each has joined or declined, choose your supervisor
+              and send.
+            </Notice>
+          ) : mode === "revision" ? null : (
             <SupervisorPicker
               options={supervisors}
               value={supervisorId}
@@ -333,20 +371,35 @@ export function ResearchEditor({
                   ? "Draft saved"
                   : "Not saved yet"}
             </p>
-            <div>
-              <Button onClick={onSave} loading={busy && save.isPending}>
-                Save draft
-              </Button>
-              <Button
-                variant="primary"
-                iconRight="arrow-right"
-                onClick={onSend}
-                loading={busy && !save.isPending}
-                disabled={busy}
-              >
-                {sendLabel}
-              </Button>
-            </div>
+            {inviting ? (
+              <div>
+                <Button
+                  variant="primary"
+                  iconRight="arrow-right"
+                  onClick={onInvite}
+                  loading={busy}
+                >
+                  {toInvite === 1
+                    ? "Save and invite your co-author"
+                    : `Save and invite ${toInvite} co-authors`}
+                </Button>
+              </div>
+            ) : (
+              <div>
+                <Button onClick={onSave} loading={busy && save.isPending}>
+                  Save draft
+                </Button>
+                <Button
+                  variant="primary"
+                  iconRight="arrow-right"
+                  onClick={onSend}
+                  loading={busy && !save.isPending}
+                  disabled={busy}
+                >
+                  {sendLabel}
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       </Panel>

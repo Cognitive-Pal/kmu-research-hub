@@ -146,7 +146,7 @@ export function joinedMembers(ex: Executor, researchIds: Array<string>) {
  */
 export function inviteCandidates(
   ex: Executor,
-  researchId: string,
+  researchId: string | null,
   numbers: Array<string>
 ) {
   return ex

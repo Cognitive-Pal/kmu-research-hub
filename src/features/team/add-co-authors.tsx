@@ -2,7 +2,6 @@ import { useState } from "react"
 import {
   Button,
   Field,
-  Icon,
   Notice,
   Panel,
   SkelText,
@@ -11,26 +10,11 @@ import {
 import { splitNumbers } from "@/domain/team"
 import { isAppError } from "@/lib/app-error"
 import { submitOnCtrlEnter } from "@/lib/on-enter"
+import { NumberChecks, invitable } from "./number-checks"
 import { useCheckCoAuthors, useInviteCoAuthors } from "./team.mutations"
 import type { FormEvent } from "react"
 import type { InviteCheck } from "@/domain/team"
 import type { TeamView } from "./team.queries"
-
-const ICON: Record<
-  InviteCheck["result"],
-  ["check-circle" | "alert" | "block", string]
-> = {
-  ready: ["check-circle", "ok"],
-  cross_institute: ["alert", "warn"],
-  team_full: ["alert", "warn"],
-  not_found: ["block", "bad"],
-  in_other_research: ["block", "bad"],
-  already_in_team: ["block", "bad"],
-  is_you: ["block", "bad"],
-}
-
-const invitable = (c: InviteCheck) =>
-  c.result === "ready" || c.result === "cross_institute"
 
 /** Paste enrollment numbers, see what each one is, then invite the ones that can join. */
 export function AddCoAuthors({ team }: { team: TeamView }) {
@@ -126,22 +110,7 @@ export function AddCoAuthors({ team }: { team: TeamView }) {
         >
           Check numbers
         </Button>
-        {checks ? (
-          <ul className="result" aria-live="polite">
-            {checks.map((c) => (
-              <li key={c.enrollmentNo}>
-                <Icon name={ICON[c.result][0]} className={ICON[c.result][1]} />
-                <span>
-                  <b>{c.name ?? c.enrollmentNo}</b>
-                  {c.name ? (
-                    <span className="rh-mono"> · {c.enrollmentNo}</span>
-                  ) : null}{" "}
-                  · {c.note}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        {checks ? <NumberChecks checks={checks} /> : null}
         {error ? <Notice tone="blocked">{error}</Notice> : null}
         {done ? <Notice tone="success">{done}</Notice> : null}
         {checks ? (
