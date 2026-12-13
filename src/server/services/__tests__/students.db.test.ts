@@ -69,6 +69,7 @@ const academic = {
   enrollmentNo: "21-ipmr-0147",
   registrationNo: "KMU/2021/04781",
   mobile: "0312-4567890",
+  cnic: "17301-1234567-1",
   batch: "2021 to 2026",
 }
 const otherInstitute = {
@@ -160,6 +161,7 @@ describe("student registration", () => {
     expect(s).toMatchObject({
       enrollmentNo: "21-IPMR-0147",
       programId: "prg_IPMR",
+      cnic: "1730112345671",
     })
     expect(s?.detailsCompletedAt).toBeTruthy()
     const [m] = await testDb()
@@ -215,6 +217,24 @@ describe("student registration", () => {
       ...academic,
       instituteId: "ins_pic",
       programId: "prg_PIC",
+      cnic: "17301-7654321-9",
+    })
+  })
+
+  it("refuses a CNIC another account holds, at any institute", async () => {
+    const first = await newStudent("first@example.com")
+    await saveAcademicDetails(first.deps, first.viewer, academic)
+    const t = await newStudent()
+    await expect(
+      saveAcademicDetails(t.deps, t.viewer, {
+        ...academic,
+        instituteId: "ins_pic",
+        programId: "prg_PIC",
+        cnic: "1730112345671",
+      })
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      issues: { cnic: expect.stringContaining("already registered") },
     })
   })
 
@@ -299,6 +319,7 @@ describe("registration lists and home", () => {
         instituteId: "ins_ipmr",
         programId: "prg_IPMR",
         mobile: "0312-4567890",
+        cnic: "17301-1234567-1",
         enrollmentNo: "21-IPMR-0147",
       },
     })

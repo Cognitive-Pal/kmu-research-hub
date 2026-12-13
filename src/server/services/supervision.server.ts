@@ -183,6 +183,7 @@ async function studentCard(deps: Deps, userId: string) {
     batch: s?.batch ?? null,
     enrollmentNo: s?.enrollmentNo ?? null,
     registrationNo: s?.registrationNo ?? null,
+    cnic: s?.cnic ?? null,
     cardPhotoUrl: card
       ? await deps.ports.storage.presignGet(card.objectKey, {
           expiresIn: CARD_URL_SECONDS,

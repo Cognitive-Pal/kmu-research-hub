@@ -1,5 +1,5 @@
 import { MetaList } from "@/components/rh"
-import { formatMobile } from "@/domain/students"
+import { formatCnic, formatMobile } from "@/domain/students"
 import type { CaseFile } from "./supervision.queries"
 
 /** The academic details a supervisor checks against the student card. */
@@ -26,6 +26,10 @@ export function StudentDetails({
           {
             label: "Mobile",
             value: s.mobile ? formatMobile(s.mobile) : "Not given",
+          },
+          {
+            label: "CNIC or B-Form",
+            value: s.cnic ? formatCnic(s.cnic) : "Not given",
           },
           { label: "Email", value: s.email },
         ]}

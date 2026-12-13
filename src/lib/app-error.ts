@@ -45,6 +45,23 @@ export const pgCode = (e: unknown): string | undefined =>
     ? codeOf(e.cause)
     : undefined)
 
+/** The constraint a Postgres error names, such as a unique index, unwrapped like pgCode. */
+export const pgConstraint = (e: unknown): string | undefined => {
+  const of = (x: unknown) =>
+    typeof x === "object" &&
+    x !== null &&
+    "constraint" in x &&
+    typeof x.constraint === "string"
+      ? x.constraint
+      : undefined
+  return (
+    of(e) ??
+    (typeof e === "object" && e !== null && "cause" in e
+      ? of(e.cause)
+      : undefined)
+  )
+}
+
 export function toAppError(e: unknown): AppError {
   if (isAppError(e)) return e
   if (e instanceof ZodError) {

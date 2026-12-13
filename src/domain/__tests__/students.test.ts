@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest"
 import {
   academicInput,
   accountInput,
+  formatCnic,
   formatMobile,
+  normaliseCnic,
   normaliseMobile,
 } from "@/domain/students"
 
@@ -13,6 +15,7 @@ const base = {
   enrollmentNo: "21-IPMR-0147",
   registrationNo: "KMU/2021/04718",
   mobile: "0312-4567890",
+  cnic: "17301-1234567-1",
   batch: "2021 to 2026",
 }
 const otherInstitute = {
@@ -70,5 +73,18 @@ describe("student inputs", () => {
     expect(normaliseMobile("+923124567890")).toBe("03124567890")
     expect(normaliseMobile("0412-4567890")).toBeNull()
     expect(formatMobile("03124567890")).toBe("0312-4567890")
+  })
+  it("normalises and formats CNIC or B-Form numbers", () => {
+    expect(normaliseCnic("17301-1234567-1")).toBe("1730112345671")
+    expect(normaliseCnic("1730112345671")).toBe("1730112345671")
+    expect(normaliseCnic("17301-123456-1")).toBeNull()
+    expect(formatCnic("1730112345671")).toBe("17301-1234567-1")
+  })
+  it("needs a valid CNIC or B-Form number", () => {
+    const r = academicInput.safeParse({ ...base, cnic: "12345" })
+    expect(r.error?.issues[0]?.message).toBe(
+      "Enter your CNIC or B-Form number like 17301-1234567-1."
+    )
+    expect(academicInput.safeParse({ ...base, cnic: "" }).success).toBe(false)
   })
 })

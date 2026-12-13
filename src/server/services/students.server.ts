@@ -1,7 +1,12 @@
 import { requireRole } from "@/domain/authz"
-import { formatMobile, normaliseMobile } from "@/domain/students"
+import {
+  formatCnic,
+  formatMobile,
+  normaliseCnic,
+  normaliseMobile,
+} from "@/domain/students"
 import { normaliseEnrollment } from "@/domain/text"
-import { AppError, pgCode } from "@/lib/app-error"
+import { AppError, pgCode, pgConstraint } from "@/lib/app-error"
 import {
   activePrograms,
   getInstitute,
@@ -18,6 +23,7 @@ import {
 } from "../repos/people.server"
 import { writeAudit } from "../repos/audit.server"
 import {
+  cnicTaken,
   enrollmentTaken,
   getStudent,
   insertStudentShell,
@@ -30,6 +36,8 @@ import type { AcademicInput, RegisterInput } from "@/domain/students"
 
 const TAKEN =
   "This enrollment number is already registered. Ask your institute admin."
+const CNIC_TAKEN =
+  "This CNIC is already registered. Sign in to that account, or ask your institute admin."
 const LOCKED =
   "A supervisor has confirmed your details. Ask your institute admin to change them."
 
@@ -79,6 +87,7 @@ export async function saveAcademicDetails(
   const otherProgram = input.programId === "other"
   const instituteId = other ? null : input.instituteId
   const enrollmentNo = normaliseEnrollment(input.enrollmentNo)
+  const cnic = normaliseCnic(input.cnic)!
   try {
     return await deps.db.transaction(async (tx) => {
       const s = await getStudent(tx, viewer.userId)
@@ -110,6 +119,8 @@ export async function saveAcademicDetails(
         if (await enrollmentTaken(tx, instituteId, enrollmentNo, viewer.userId))
           throw new AppError("CONFLICT", TAKEN, { enrollmentNo: TAKEN })
       }
+      if (await cnicTaken(tx, cnic, viewer.userId))
+        throw new AppError("CONFLICT", CNIC_TAKEN, { cnic: CNIC_TAKEN })
       if (
         input.cardPhotoFileId &&
         !(await getOwnFile(
@@ -136,6 +147,7 @@ export async function saveAcademicDetails(
         semester: input.semester,
         enrollmentNo,
         registrationNo: input.registrationNo.replace(/\s+/g, "").toUpperCase(),
+        cnic,
         batch: input.batch,
         cardPhotoFileId: input.cardPhotoFileId ?? s.cardPhotoFileId,
         detailsCompletedAt: s.detailsCompletedAt ?? new Date(),
@@ -155,7 +167,9 @@ export async function saveAcademicDetails(
   } catch (error) {
     // Two people saving the same number at once: the unique index decides.
     if (pgCode(error) === "23505")
-      throw new AppError("CONFLICT", TAKEN, { enrollmentNo: TAKEN })
+      throw pgConstraint(error) === "students_cnic_uq"
+        ? new AppError("CONFLICT", CNIC_TAKEN, { cnic: CNIC_TAKEN })
+        : new AppError("CONFLICT", TAKEN, { enrollmentNo: TAKEN })
     throw error
   }
 }
@@ -189,6 +203,7 @@ export async function myAcademicDetails(deps: Deps, viewer: Viewer) {
     enrollmentNo: s.enrollmentNo ?? "",
     registrationNo: s.registrationNo ?? "",
     mobile: p?.mobile ? formatMobile(p.mobile) : "",
+    cnic: s.cnic ? formatCnic(s.cnic) : "",
     batch: s.batch ?? "",
     cardPhotoFileId: s.cardPhotoFileId ?? undefined,
   }

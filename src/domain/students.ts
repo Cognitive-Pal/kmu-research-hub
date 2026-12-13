@@ -18,6 +18,15 @@ export function normaliseMobile(v: string): string | null {
 
 export const formatMobile = (d: string) => `${d.slice(0, 4)}-${d.slice(4)}`
 
+/** CNIC or B-Form numbers (same 13-digit format), stored as digits only. */
+export function normaliseCnic(v: string): string | null {
+  const d = v.replace(/[\s-]/g, "")
+  return /^\d{13}$/.test(d) ? d : null
+}
+
+export const formatCnic = (d: string) =>
+  `${d.slice(0, 5)}-${d.slice(5, 12)}-${d.slice(12)}`
+
 export const accountInput = z
   .object({
     fullName: z
@@ -75,6 +84,12 @@ export const academicInput = z
       .refine(
         (v) => normaliseMobile(v) !== null,
         "Enter a mobile number like 0312-4567890."
+      ),
+    cnic: z
+      .string()
+      .refine(
+        (v) => normaliseCnic(v) !== null,
+        "Enter your CNIC or B-Form number like 17301-1234567-1."
       ),
     batch: z.string().trim().min(4, "Choose your batch.").max(40),
     cardPhotoFileId: z.string().max(64).optional(),

@@ -1,6 +1,8 @@
 import {
   PROGRAM_LEVEL_LABELS,
+  formatCnic,
   formatMobile,
+  normaliseCnic,
   normaliseMobile,
 } from "@/domain/students"
 import type { AcademicDraft } from "./academic-draft"
@@ -39,6 +41,7 @@ export function academicRows(
     ],
     ["Registration number", v.registrationNo, true],
     ["Mobile", formatMobile(normaliseMobile(v.mobile) ?? v.mobile), true],
+    ["CNIC or B-Form", formatCnic(normaliseCnic(v.cnic) ?? v.cnic), true],
     ["Batch", v.batch],
     ["Student card photo", v.cardPhotoFileId ? "Added" : "Not added"],
   ]

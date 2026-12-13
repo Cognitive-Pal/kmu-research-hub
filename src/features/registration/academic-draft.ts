@@ -13,6 +13,7 @@ export type AcademicDraft = {
   enrollmentNo: string
   registrationNo: string
   mobile: string
+  cnic: string
   batch: string
   cardPhotoFileId: string
 }
@@ -28,6 +29,7 @@ export const emptyDraft: AcademicDraft = {
   enrollmentNo: "",
   registrationNo: "",
   mobile: "",
+  cnic: "",
   batch: "",
   cardPhotoFileId: "",
 }
@@ -44,6 +46,7 @@ export function draftFrom(d: AcademicInput): AcademicDraft {
     enrollmentNo: d.enrollmentNo,
     registrationNo: d.registrationNo,
     mobile: d.mobile,
+    cnic: d.cnic,
     batch: d.batch,
     cardPhotoFileId: d.cardPhotoFileId ?? "",
   }

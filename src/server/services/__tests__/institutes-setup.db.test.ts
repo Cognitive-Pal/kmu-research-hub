@@ -140,6 +140,7 @@ describe("institute setup", () => {
       enrollmentNo: "INS-2022-031",
       registrationNo: "KMU-22-1187",
       mobile: "0312-4567890",
+      cnic: "17301-1234567-1",
       batch: "2022-2026",
     }
     await saveAcademicDetails(t.deps, student, {

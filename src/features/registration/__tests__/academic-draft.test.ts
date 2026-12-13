@@ -15,6 +15,7 @@ const filled = {
   enrollmentNo: "21-IPMR-0147",
   registrationNo: "KMU/2021/04718",
   mobile: "0312-4567890",
+  cnic: "17301-1234567-1",
   batch: "2021 to 2026",
 }
 

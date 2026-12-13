@@ -268,6 +268,8 @@ export const students = pgTable(
     semester: integer("semester"),
     enrollmentNo: text("enrollment_no"),
     registrationNo: text("registration_no"),
+    /** CNIC or B-Form, 13 digits. One account per person, across all institutes. */
+    cnic: text("cnic"),
     batch: text("batch"),
     cardPhotoFileId: text("card_photo_file_id"),
     detailsCompletedAt: ts("details_completed_at"),
@@ -283,6 +285,7 @@ export const students = pgTable(
       t.instituteId,
       t.enrollmentNo
     ),
+    uniqueIndex("students_cnic_uq").on(t.cnic),
     index("students_other_inst_idx")
       .on(sql`lower(${t.otherInstituteName})`)
       .where(sql`${t.instituteId} is null`),

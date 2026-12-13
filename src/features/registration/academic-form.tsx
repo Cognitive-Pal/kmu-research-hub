@@ -217,7 +217,7 @@ export function AcademicForm({
 
       <div className="sect">
         <div className="sect-h">
-          <h3>Contact</h3>
+          <h3>Contact and identity</h3>
           <span>Required</span>
         </div>
         <div className="g2">
@@ -225,6 +225,10 @@ export function AcademicForm({
             hint: "For example 0312-4567890.",
             mono: true,
             type: "tel",
+          })}
+          {text("cnic", "CNIC or B-Form number", {
+            hint: "13 digits, for example 17301-1234567-1.",
+            mono: true,
           })}
           <Field label="Batch" htmlFor="batch" error={errors.batch}>
             <Select
