@@ -15,7 +15,7 @@ import { profileInput } from "@/domain/institutes"
 import { useUpdateProfile } from "@/features/institutes/setup.mutations"
 import { setupQuery } from "@/features/institutes/setup.queries"
 import { issuesByPath } from "@/lib/zod-issues"
-import { isAppError } from "@/lib/app-error"
+import { formError } from "@/lib/form-error"
 import type { Setup } from "@/features/institutes/setup.queries"
 
 export const Route = createFileRoute("/_app/admin/profile")({
@@ -111,10 +111,9 @@ function ProfileForm({ setup }: { setup: Setup }) {
       await update.mutateAsync(r.data)
       setSaved(true)
     } catch (err) {
-      if (isAppError(err)) setErrors(err.issues)
-      setNotice(
-        isAppError(err) ? err.message : "Something went wrong. Try again."
-      )
+      const { issues, notice } = formError(err)
+      setErrors(issues)
+      setNotice(notice)
     }
   }
 

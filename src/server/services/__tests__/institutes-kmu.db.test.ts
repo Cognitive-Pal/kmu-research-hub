@@ -16,6 +16,7 @@ import {
   reactivateInstitute,
   suspendInstitute,
 } from "@/server/services/institutes.server"
+import { requestDetails } from "@/server/services/institutes-requests.server"
 import { testDeps } from "@/server/__tests__/helpers"
 import type { Viewer } from "@/domain/authz"
 
@@ -100,6 +101,22 @@ describe("addInstitute", () => {
     await expect(
       addInstitute(t.deps, someAdmin, { ...iphss, code: "NEW" })
     ).rejects.toMatchObject({ code: "FORBIDDEN" })
+  })
+})
+
+describe("requestDetails", () => {
+  it("names the invited admin of an institute KMU added, until they sign in", async () => {
+    const { instituteId } = await addInstitute(t.deps, kmu, iphss)
+    const d = await requestDetails(t.deps, kmu, instituteId)
+    expect(d.admins).toEqual([
+      { name: "Bilal Hussain", email: "bilal@example.com", joined: false },
+    ])
+    await testDb()
+      .update(profiles)
+      .set({ firstSignInAt: new Date() })
+      .where(eq(profiles.email, "bilal@example.com"))
+    const after = await requestDetails(t.deps, kmu, instituteId)
+    expect(after.admins[0]?.joined).toBe(true)
   })
 })
 

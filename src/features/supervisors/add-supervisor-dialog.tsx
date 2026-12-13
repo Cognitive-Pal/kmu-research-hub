@@ -11,7 +11,7 @@ import {
 import { AccessChoice } from "@/components/app/access-choice"
 import { SignInSlip } from "@/components/app/sign-in-slip"
 import { DESIGNATIONS, supervisorInput } from "@/domain/staff"
-import { isAppError } from "@/lib/app-error"
+import { formError } from "@/lib/form-error"
 import { SlipActions } from "./slip-actions"
 import { useAddSupervisor } from "./supervisors.mutations"
 import type { Access } from "@/domain/staff"
@@ -70,10 +70,9 @@ export function AddSupervisorDialog({
       const res = await add.mutateAsync(r.data)
       setDone({ name: r.data.fullName, slip: res.slip, email: r.data.email })
     } catch (err) {
-      if (isAppError(err)) setErrors(err.issues)
-      setNotice(
-        isAppError(err) ? err.message : "Something went wrong. Try again."
-      )
+      const { issues, notice } = formError(err)
+      setErrors(issues)
+      setNotice(notice)
     }
   }
 

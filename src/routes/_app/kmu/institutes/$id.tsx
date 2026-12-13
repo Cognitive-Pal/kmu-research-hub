@@ -4,6 +4,10 @@ import { Button, Icon, Panel, SkelFill, SkelText } from "@/components/rh"
 import { PendingPage } from "@/components/app/route-states"
 import { formatListDate } from "@/domain/dates"
 import { PROGRAM_LEVEL_LABELS, formatMobile } from "@/domain/students"
+import {
+  InstituteAdmins,
+  InstituteAdminsPending,
+} from "@/features/institutes/institute-admins"
 import { ReviewDecision } from "@/features/institutes/review-decision"
 import { StageChip } from "@/features/institutes/stage-chip"
 import { SuspendActions } from "@/features/institutes/suspend-actions"
@@ -111,13 +115,14 @@ function InstituteReviewPending() {
               />
             </>
           ) : (
-            <div className="decide">
+            <>
+              <InstituteAdminsPending />
               <SuspendActions
                 id={row?.id ?? ""}
                 code={row?.code ?? ""}
                 stage={stage}
               />
-            </div>
+            </>
           )}
         </div>
       </div>
@@ -243,13 +248,14 @@ function InstituteReview() {
               />
             </>
           ) : (
-            <div className="decide">
+            <>
+              <InstituteAdmins admins={data.admins} />
               <SuspendActions
                 id={inst.id}
                 code={inst.code}
                 stage={inst.stage}
               />
-            </div>
+            </>
           )}
         </div>
       </div>

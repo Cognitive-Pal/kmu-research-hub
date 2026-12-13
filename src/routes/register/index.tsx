@@ -17,7 +17,7 @@ import {
   RegistrationSteps,
   RegistrationTrack,
 } from "@/features/registration/registration-steps"
-import { isAppError } from "@/lib/app-error"
+import { formError } from "@/lib/form-error"
 import type { TurnstileHandle } from "@/components/app/turnstile"
 
 export const Route = createFileRoute("/register/")({
@@ -56,10 +56,12 @@ function RegisterAccount() {
       await qc.refetchQueries({ queryKey: ["session"] })
       await navigate({ to: "/register/academic" })
     } catch (err) {
-      if (isAppError(err)) {
-        setErrors(err.issues)
-        setNotice(err.message)
-      } else setNotice("We could not create the account. Try again.")
+      const { issues, notice } = formError(
+        err,
+        "We could not create the account. Try again."
+      )
+      setErrors(issues)
+      setNotice(notice)
       turnstile.current?.reset()
     } finally {
       setBusy(false)

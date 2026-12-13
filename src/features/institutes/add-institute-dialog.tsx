@@ -9,7 +9,7 @@ import {
   TextInput,
 } from "@/components/rh"
 import { addInstituteInput } from "@/domain/institutes"
-import { isAppError } from "@/lib/app-error"
+import { formError } from "@/lib/form-error"
 import { issuesByPath } from "@/lib/zod-issues"
 import { useAddInstitute } from "./institutes.mutations"
 import type { AddInstituteInput } from "@/domain/institutes"
@@ -54,10 +54,9 @@ export function AddInstituteDialog({
       await add.mutateAsync(r.data)
       setDone(r.data)
     } catch (err) {
-      if (isAppError(err)) setErrors(err.issues)
-      setNotice(
-        isAppError(err) ? err.message : "Something went wrong. Try again."
-      )
+      const { issues, notice } = formError(err)
+      setErrors(issues)
+      setNotice(notice)
     }
   }
 

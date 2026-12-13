@@ -9,7 +9,7 @@ import {
 } from "@/components/rh"
 import { instituteRequestInput } from "@/domain/institutes"
 import { PROGRAM_LEVELS, PROGRAM_LEVEL_LABELS } from "@/domain/students"
-import { isAppError } from "@/lib/app-error"
+import { formError } from "@/lib/form-error"
 import { Turnstile } from "@/components/app/turnstile"
 import { issuesByPath } from "@/lib/zod-issues"
 import { LetterField } from "./letter-field"
@@ -119,10 +119,10 @@ export function RequestForm({
     try {
       await onSubmit(r.data)
     } catch (err) {
-      if (isAppError(err)) setErrors(err.issues)
-      showNotice(
-        isAppError(err) ? err.message : "Something went wrong. Try again."
-      )
+      const { issues, notice } = formError(err)
+      setErrors(issues)
+      // A long form: the summary up top leads to the field further down.
+      showNotice(notice ?? "Check the highlighted fields.")
       turnstile.current?.reset()
     } finally {
       setBusy(false)

@@ -250,6 +250,26 @@ export async function activeRoleEmails(
   return rows.map((r) => r.email)
 }
 
+/** The active admins of one institute; `joined` once they have signed in. */
+export function instituteAdmins(ex: Executor, instituteId: string) {
+  return ex
+    .select({
+      name: profiles.fullName,
+      email: profiles.email,
+      joined: sql<boolean>`${profiles.firstSignInAt} is not null`,
+    })
+    .from(memberships)
+    .innerJoin(profiles, eq(profiles.id, memberships.userId))
+    .where(
+      and(
+        eq(memberships.role, "institute_admin"),
+        eq(memberships.instituteId, instituteId),
+        eq(memberships.status, "active")
+      )
+    )
+    .orderBy(profiles.fullName)
+}
+
 /** Emails of the active admins of one institute. */
 export async function instituteAdminEmails(
   ex: Executor,

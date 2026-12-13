@@ -10,7 +10,7 @@ import {
 } from "@/components/rh"
 import { programsInput } from "@/domain/institutes"
 import { PROGRAM_LEVELS, PROGRAM_LEVEL_LABELS } from "@/domain/students"
-import { isAppError } from "@/lib/app-error"
+import { formError } from "@/lib/form-error"
 import { issuesByPath } from "@/lib/zod-issues"
 import { useSavePrograms } from "./setup.mutations"
 import type { ProgramLevel } from "@/domain/students"
@@ -58,10 +58,9 @@ export function ProgramDialog({
       await save.mutateAsync(r.data)
       onClose()
     } catch (err) {
-      if (isAppError(err)) setErrors(err.issues)
-      setNotice(
-        isAppError(err) ? err.message : "Something went wrong. Try again."
-      )
+      const { issues, notice } = formError(err)
+      setErrors(issues)
+      setNotice(notice)
     }
   }
 

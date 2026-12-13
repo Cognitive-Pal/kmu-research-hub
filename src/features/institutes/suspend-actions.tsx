@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Button, Dialog, Field, Notice, TextArea } from "@/components/rh"
+import { Button, Dialog, Field, Notice, Panel, TextArea } from "@/components/rh"
 import { isAppError } from "@/lib/app-error"
 import { submitOnCtrlEnter } from "@/lib/on-enter"
 import {
@@ -9,7 +9,7 @@ import {
 import type { FormEvent } from "react"
 import type { Stage } from "@/domain/institutes"
 
-/** Suspend an institute in setup or live, or bring a suspended one back. */
+/** The access panel: suspend an institute in setup or live, or bring a suspended one back. */
 export function SuspendActions({
   id,
   code,
@@ -27,12 +27,18 @@ export function SuspendActions({
 
   if (stage === "suspended")
     return (
-      <Button
-        loading={reactivate.isPending}
-        onClick={() => reactivate.mutate({ id })}
-      >
-        Reactivate {code}
-      </Button>
+      <Panel title="Access" className="access">
+        <p className="muted-s">
+          Students cannot pick {code} or send research. Its records stay in the
+          library.
+        </p>
+        <Button
+          loading={reactivate.isPending}
+          onClick={() => reactivate.mutate({ id })}
+        >
+          Reactivate {code}
+        </Button>
+      </Panel>
     )
   if (stage !== "live" && stage !== "setting_up") return null
 
@@ -53,9 +59,12 @@ export function SuspendActions({
     }
   }
   return (
-    <>
-      <Button variant="danger" onClick={() => setOpen(true)}>
-        Suspend
+    <Panel title="Access" className="access">
+      <p className="muted-s">
+        Suspending stops students from picking {code} or sending research.
+      </p>
+      <Button icon="lock" onClick={() => setOpen(true)}>
+        Suspend {code}
       </Button>
       <Dialog
         open={open}
@@ -102,6 +111,6 @@ export function SuspendActions({
           {error.form ? <Notice tone="blocked">{error.form}</Notice> : null}
         </form>
       </Dialog>
-    </>
+    </Panel>
   )
 }

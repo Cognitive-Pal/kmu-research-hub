@@ -16,7 +16,7 @@ import {
   registrationKeys,
   registrationOptionsQuery,
 } from "@/features/registration/registration.queries"
-import { isAppError } from "@/lib/app-error"
+import { formError } from "@/lib/form-error"
 import type { AcademicDraft } from "@/features/registration/academic-draft"
 
 export const Route = createFileRoute("/_app/_student/profile")({
@@ -89,13 +89,9 @@ function Profile() {
       ])
       setNotice({ tone: "success", text: "Your details are saved." })
     } catch (err) {
-      if (isAppError(err)) setErrors(err.issues)
-      setNotice({
-        tone: "blocked",
-        text: isAppError(err)
-          ? err.message
-          : "Something went wrong. Try again.",
-      })
+      const { issues, notice } = formError(err)
+      setErrors(issues)
+      setNotice(notice ? { tone: "blocked", text: notice } : null)
     } finally {
       setBusy(false)
     }

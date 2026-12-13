@@ -23,7 +23,7 @@ import {
   nameTaken,
   updateInstitute,
 } from "../repos/institutes.server"
-import { profileIdByEmail } from "../repos/people.server"
+import { instituteAdmins, profileIdByEmail } from "../repos/people.server"
 import { verifyHuman } from "../turnstile.server"
 import {
   FOCAL_HAS_ACCOUNT,
@@ -285,6 +285,7 @@ export async function requestChecks(
 export async function requestDetails(deps: Deps, viewer: Viewer, id: string) {
   const checks = await requestChecks(deps, viewer, id)
   const inst = await instituteOrThrow(deps, id)
+  const admins = await instituteAdmins(deps.db, id)
   const { changeTokenHash: _hidden, ...d } = inst.request ?? {}
   const letter = d.letterFileId
     ? await getFile(deps.db, d.letterFileId)
@@ -307,6 +308,7 @@ export async function requestDetails(deps: Deps, viewer: Viewer, id: string) {
       createdAt: inst.createdAt,
     },
     request: d,
+    admins,
     awaitingChanges: Boolean(_hidden),
     checks,
     letter: letter ? { name: letter.fileName, url: letterUrl } : null,
