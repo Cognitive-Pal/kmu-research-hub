@@ -41,7 +41,7 @@ export function useSupervisorNav(): NavSections {
         {
           label: "My profile",
           icon: "user",
-          link: { to: "/onboarding/profile" },
+          link: { to: "/supervisor/profile" },
         },
       ],
     },

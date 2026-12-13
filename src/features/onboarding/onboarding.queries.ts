@@ -16,3 +16,5 @@ export const supervisorProfileQuery = queryOptions({
   queryKey: onboardingKeys.supervisorProfile,
   queryFn: () => supervisorProfileFn(),
 })
+
+export type SupervisorProfile = Awaited<ReturnType<typeof supervisorProfileFn>>

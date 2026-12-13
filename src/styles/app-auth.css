@@ -397,6 +397,13 @@
   gap: 32px;
   align-items: start;
 }
+/* The same profile inside the supervisor area. */
+.prof-page {
+  max-width: 880px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
 .prof-form {
   display: flex;
   flex-direction: column;

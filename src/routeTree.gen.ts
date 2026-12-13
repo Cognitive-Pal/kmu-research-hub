@@ -46,6 +46,7 @@ import { Route as AppKmuAuditRouteImport } from './routes/_app/kmu/audit'
 import { Route as AppKmuOpsRouteImport } from './routes/_app/kmu/ops'
 import { Route as AppKmuRulesRouteImport } from './routes/_app/kmu/rules'
 import { Route as AppSupervisorIndexRouteImport } from './routes/_app/supervisor/index'
+import { Route as AppSupervisorProfileRouteImport } from './routes/_app/supervisor/profile'
 import { Route as AppSupervisorReviewRouteImport } from './routes/_app/supervisor/review'
 import { Route as AppSupervisorStudentsRouteImport } from './routes/_app/supervisor/students'
 import { Route as ApiFilesKindRouteImport } from './routes/api/files.$kind'
@@ -245,6 +246,11 @@ const AppSupervisorIndexRoute = AppSupervisorIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppSupervisorRoute,
 } as any)
+const AppSupervisorProfileRoute = AppSupervisorProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AppSupervisorRoute,
+} as any)
 const AppSupervisorReviewRoute = AppSupervisorReviewRouteImport.update({
   id: '/review',
   path: '/review',
@@ -354,6 +360,7 @@ export interface FileRoutesByFullPath {
   '/kmu/audit': typeof AppKmuAuditRoute
   '/kmu/ops': typeof AppKmuOpsRoute
   '/kmu/rules': typeof AppKmuRulesRoute
+  '/supervisor/profile': typeof AppSupervisorProfileRoute
   '/supervisor/review': typeof AppSupervisorReviewRoute
   '/supervisor/students': typeof AppSupervisorStudentsRoute
   '/api/files/$kind': typeof ApiFilesKindRoute
@@ -402,6 +409,7 @@ export interface FileRoutesByTo {
   '/kmu/audit': typeof AppKmuAuditRoute
   '/kmu/ops': typeof AppKmuOpsRoute
   '/kmu/rules': typeof AppKmuRulesRoute
+  '/supervisor/profile': typeof AppSupervisorProfileRoute
   '/supervisor/review': typeof AppSupervisorReviewRoute
   '/supervisor/students': typeof AppSupervisorStudentsRoute
   '/api/files/$kind': typeof ApiFilesKindRoute
@@ -457,6 +465,7 @@ export interface FileRoutesById {
   '/_app/kmu/audit': typeof AppKmuAuditRoute
   '/_app/kmu/ops': typeof AppKmuOpsRoute
   '/_app/kmu/rules': typeof AppKmuRulesRoute
+  '/_app/supervisor/profile': typeof AppSupervisorProfileRoute
   '/_app/supervisor/review': typeof AppSupervisorReviewRoute
   '/_app/supervisor/students': typeof AppSupervisorStudentsRoute
   '/api/files/$kind': typeof ApiFilesKindRoute
@@ -511,6 +520,7 @@ export interface FileRouteTypes {
     | '/kmu/audit'
     | '/kmu/ops'
     | '/kmu/rules'
+    | '/supervisor/profile'
     | '/supervisor/review'
     | '/supervisor/students'
     | '/api/files/$kind'
@@ -559,6 +569,7 @@ export interface FileRouteTypes {
     | '/kmu/audit'
     | '/kmu/ops'
     | '/kmu/rules'
+    | '/supervisor/profile'
     | '/supervisor/review'
     | '/supervisor/students'
     | '/api/files/$kind'
@@ -613,6 +624,7 @@ export interface FileRouteTypes {
     | '/_app/kmu/audit'
     | '/_app/kmu/ops'
     | '/_app/kmu/rules'
+    | '/_app/supervisor/profile'
     | '/_app/supervisor/review'
     | '/_app/supervisor/students'
     | '/api/files/$kind'
@@ -917,6 +929,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSupervisorIndexRouteImport
       parentRoute: typeof AppSupervisorRoute
     }
+    '/_app/supervisor/profile': {
+      id: '/_app/supervisor/profile'
+      path: '/profile'
+      fullPath: '/supervisor/profile'
+      preLoaderRoute: typeof AppSupervisorProfileRouteImport
+      parentRoute: typeof AppSupervisorRoute
+    }
     '/_app/supervisor/review': {
       id: '/_app/supervisor/review'
       path: '/review'
@@ -1113,6 +1132,7 @@ const AppKmuRouteWithChildren =
   AppKmuRoute._addFileChildren(AppKmuRouteChildren)
 
 interface AppSupervisorRouteChildren {
+  AppSupervisorProfileRoute: typeof AppSupervisorProfileRoute
   AppSupervisorReviewRoute: typeof AppSupervisorReviewRoute
   AppSupervisorStudentsRoute: typeof AppSupervisorStudentsRoute
   AppSupervisorIndexRoute: typeof AppSupervisorIndexRoute
@@ -1120,6 +1140,7 @@ interface AppSupervisorRouteChildren {
 }
 
 const AppSupervisorRouteChildren: AppSupervisorRouteChildren = {
+  AppSupervisorProfileRoute: AppSupervisorProfileRoute,
   AppSupervisorReviewRoute: AppSupervisorReviewRoute,
   AppSupervisorStudentsRoute: AppSupervisorStudentsRoute,
   AppSupervisorIndexRoute: AppSupervisorIndexRoute,
