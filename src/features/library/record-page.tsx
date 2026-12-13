@@ -45,9 +45,9 @@ export function PublicFrame({ children }: { children: ReactNode }) {
   )
 }
 
-/** One public thesis record: approved research by Research ID, or an archive record. */
+/** One public record: submitted research (verified once approved) or an archive record. */
 export function RecordPage({ record: r }: { record: LibraryRecord }) {
-  const archived = !r.researchCode
+  const archived = r.source === "archive"
   const people = r.authors.join(", ")
   const supervisors = [r.supervisor, r.coSupervisor].flatMap((p) =>
     p ? [p.name] : []
@@ -71,15 +71,22 @@ export function RecordPage({ record: r }: { record: LibraryRecord }) {
         <div className="rec-grid">
           <article className="rec-main">
             <div className="rec-kicker">
+              {r.verified ? (
+                <StatusBadge status="verified" />
+              ) : (
+                <StatusBadge status="pending">Unverified</StatusBadge>
+              )}
               {archived ? (
                 <span className="rh-tag rh-tag--static">
                   <Icon name="library" />
                   From the archive
                 </span>
-              ) : (
+              ) : r.verified ? (
                 <StatusBadge
                   status={r.stage === "completed" ? "completed" : "approved"}
                 />
+              ) : (
+                <span>Waiting for a supervisor to approve the title</span>
               )}
               {r.approvedAt ? (
                 <span>Approved {formatRecordDate(r.approvedAt)}</span>

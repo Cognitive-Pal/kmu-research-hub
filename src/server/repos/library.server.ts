@@ -1,5 +1,16 @@
-import { and, desc, eq, inArray, isNotNull, ne, or, sql } from "drizzle-orm"
+import {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
+import { COMPARED_STAGES } from "@/domain/research"
 import {
   files,
   institutes,
@@ -13,12 +24,9 @@ import type { PgSelect } from "drizzle-orm/pg-core"
 import type { Executor } from "../db/client.server"
 import type { LibrarySort } from "@/domain/library"
 
-/** What the library shows: approved or completed research and archive records, unless hidden. */
+/** What the library shows: research sent to a supervisor (verified once approved) and archive records, unless hidden. */
 export const inLibrary = and(
-  or(
-    inArray(research.stage, ["title_approved", "completed"]),
-    eq(research.source, "archive")
-  ),
+  or(inArray(research.stage, COMPARED_STAGES), eq(research.source, "archive")),
   eq(research.hidden, false)
 )!
 
@@ -129,6 +137,8 @@ export function libraryPage(
       .select({
         id: research.id,
         researchCode: research.researchCode,
+        source: research.source,
+        stage: research.stage,
         title: research.title,
         abstract: research.abstract,
         students,
@@ -235,7 +245,7 @@ const coSupervisorStaff = alias(supervisors, "co_supervisor_staff")
 /** One library record by Research ID or archive id, with its people, institute and PDF size. */
 export async function libraryRecord(
   ex: Executor,
-  by: { researchCode: string } | { archiveId: string }
+  by: { code: string } | { archiveId: string }
 ) {
   const [r] = await ex
     .select({
@@ -268,8 +278,16 @@ export async function libraryRecord(
     .where(
       and(
         inLibrary,
-        "researchCode" in by
-          ? eq(research.researchCode, by.researchCode)
+        "code" in by
+          ? or(
+              eq(research.researchCode, by.code),
+              // Research without a Research ID yet opens by its own id.
+              and(
+                eq(research.id, by.code),
+                eq(research.source, "submitted"),
+                isNull(research.researchCode)
+              )
+            )
           : and(eq(research.id, by.archiveId), eq(research.source, "archive"))
       )
     )
@@ -283,6 +301,7 @@ export function relatedRecords(ex: Executor, id: string) {
     .select({
       id: research.id,
       researchCode: research.researchCode,
+      source: research.source,
       title: research.title,
       year: research.year,
     })
@@ -354,6 +373,7 @@ export function librarySuggestions(
     .select({
       id: research.id,
       researchCode: research.researchCode,
+      source: research.source,
       title: research.title,
       year: research.year,
     })

@@ -1,4 +1,4 @@
-import { ResearchCard } from "@/components/rh"
+import { ResearchCard, StatusBadge } from "@/components/rh"
 import { recordLink } from "./record-link"
 import type { LibraryResult } from "./library.queries"
 
@@ -17,6 +17,13 @@ export function ResultCard({
       supervisor={r.supervisor ?? "not recorded"}
       abstract={r.abstractSnippet || undefined}
       id={r.researchCode ?? undefined}
+      status={
+        r.verified ? (
+          <StatusBadge status="verified" />
+        ) : (
+          <StatusBadge status="pending">Unverified</StatusBadge>
+        )
+      }
       program={r.program ?? "Program not recorded"}
       institute={r.institute}
       year={r.year ?? ""}

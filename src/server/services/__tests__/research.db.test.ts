@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { karachiYear } from "@/domain/dates"
 import { closeTestDb, resetTestDb, testDb } from "@/server/db/test-db.server"
 import { testDeps } from "@/server/__tests__/helpers"
 import {
@@ -73,6 +74,8 @@ describe("drafts and sending", () => {
       .where(eq(research.id, researchId))
     expect(r?.stage).toBe("awaiting_supervisor")
     expect(r?.latestCheckId).toBeTruthy()
+    // Listed in the library as unverified, under this year.
+    expect(r?.year).toBe(karachiYear(new Date()))
     await drainPendingJobs(testDb(), t.deps.ports, {
       olderThanMs: 0,
       limit: 10,

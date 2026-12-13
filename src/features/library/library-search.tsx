@@ -46,7 +46,7 @@ const FACETS: Array<{ key: ListKey; title: string }> = [
   { key: "institute", title: "Institute" },
 ]
 const INTRO =
-  "Every approved title and completed thesis at KMU institutes. Check what has already been studied before you choose a topic."
+  "Research at KMU institutes, verified once a supervisor approves the title. Check what has already been studied before you choose a topic."
 const count = (n: number) => n.toLocaleString("en-US")
 
 /** Hero with search, facets and the result list. Every change goes through `onChange`, into the URL. */

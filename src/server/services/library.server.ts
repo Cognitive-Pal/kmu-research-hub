@@ -9,6 +9,7 @@ import {
   yearBuckets,
   yearRanges,
 } from "@/domain/library"
+import { isVerified } from "@/domain/research"
 import { normaliseTitle } from "@/domain/text"
 import { AppError } from "@/lib/app-error"
 import { parseInput } from "@/lib/validate"
@@ -91,6 +92,8 @@ export async function searchLibrary(deps: Deps, input: LibraryQuery) {
     results: rows.map((r) => ({
       id: r.id,
       researchCode: r.researchCode,
+      source: r.source,
+      verified: isVerified(r),
       title: r.title,
       abstractSnippet: snippet(r.abstract),
       students: r.students,
@@ -148,6 +151,8 @@ async function toRecord(
   return {
     id: r.id,
     researchCode: r.researchCode,
+    source: r.source,
+    verified: isVerified(r),
     title: r.title,
     abstract: r.abstract,
     keywords: r.keywords,
@@ -186,13 +191,13 @@ export type LibraryRecord = Awaited<ReturnType<typeof toRecord>>
 const notFound = () =>
   new AppError("NOT_FOUND", "We could not find this thesis in the library.")
 
-/** Approved or completed research by its Research ID; members as authors, lead first. */
+/** Submitted research by its Research ID, or by its id until it has one; members as authors, lead first. */
 export async function researchRecord(
   deps: Deps,
   viewer: Viewer | null,
-  researchCode: string
+  code: string
 ): Promise<LibraryRecord> {
-  const row = await libraryRecord(deps.db, { researchCode })
+  const row = await libraryRecord(deps.db, { code })
   if (!row) throw notFound()
   const members = await joinedMembers(deps.db, [row.research.id])
   return toRecord(

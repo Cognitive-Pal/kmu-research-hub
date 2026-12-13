@@ -18,6 +18,8 @@ export type ResearchCardProps = {
   year: number | string
   abstract?: string
   pdf?: boolean
+  /** A status shown first in the meta line, such as Verified. */
+  status?: ReactNode
   /** Search term to mark in the title and abstract. */
   highlight?: string
   link: LinkOptions
@@ -52,12 +54,17 @@ export function ResearchCard(p: ResearchCardProps) {
         <p className="rh-rcard__abs">{mark(p.abstract, p.highlight)}</p>
       ) : null}
       <div className="rh-rcard__meta">
+        {p.status}
         {p.id ? <ResearchId value={p.id} /> : null}
         <span>{p.program}</span>
         <i className="sep" />
         <span>{p.institute}</span>
-        <i className="sep" />
-        <span className="tnum">{p.year}</span>
+        {p.year ? (
+          <>
+            <i className="sep" />
+            <span className="tnum">{p.year}</span>
+          </>
+        ) : null}
         {p.pdf ? (
           <span className="rh-rcard__pdf">
             <Icon name="file" />

@@ -22,7 +22,10 @@ export const ACTIVE_STAGES: Array<Stage> = [
   "title_approved",
 ]
 
-/** Submitted research the check compares against (archive rows are compared whatever their stage). */
+/**
+ * Submitted research the check compares against (archive rows are compared whatever their stage).
+ * The public library shows the same research, from the moment it is sent to a supervisor.
+ */
 export const COMPARED_STAGES: Array<Stage> = [
   "awaiting_supervisor",
   "accepted",
@@ -30,6 +33,14 @@ export const COMPARED_STAGES: Array<Stage> = [
   "title_approved",
   "completed",
 ]
+
+/** Research a supervisor has approved. Archive records count as verified too. */
+export const VERIFIED_STAGES: Array<Stage> = ["title_approved", "completed"]
+
+export const isVerified = (r: {
+  stage: Stage
+  source: "submitted" | "archive"
+}) => r.source === "archive" || VERIFIED_STAGES.includes(r.stage)
 
 const NEXT: Record<Stage, Array<Stage>> = {
   draft: ["awaiting_supervisor", "withdrawn"],

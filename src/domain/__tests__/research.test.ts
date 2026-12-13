@@ -2,11 +2,19 @@ import { describe, expect, it } from "vitest"
 import {
   canTransition,
   formatResearchId,
+  isVerified,
   researchInput,
 } from "@/domain/research"
 import { DEFAULT_RULES } from "@/domain/rules"
 
 describe("research domain", () => {
+  it("counts approved and archived research as verified", () => {
+    expect(isVerified({ stage: "accepted", source: "submitted" })).toBe(false)
+    expect(isVerified({ stage: "title_approved", source: "submitted" })).toBe(
+      true
+    )
+    expect(isVerified({ stage: "completed", source: "archive" })).toBe(true)
+  })
   it("formats Research IDs with at least three digits", () => {
     expect(formatResearchId("IPMR", "DPT", 2026, 45)).toBe("IPMR-DPT-2026-045")
     expect(formatResearchId("IPMR", "DPT", 2026, 1045)).toBe(

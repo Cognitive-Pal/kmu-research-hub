@@ -405,7 +405,7 @@ export const research = pgTable(
     index("research_library_idx")
       .on(t.year.desc(), t.id)
       .where(
-        sql`(${t.stage} in ('title_approved', 'completed') or ${t.source} = 'archive') and not ${t.hidden}`
+        sql`(${t.stage} in ('awaiting_supervisor', 'accepted', 'revision', 'title_approved', 'completed') or ${t.source} = 'archive') and not ${t.hidden}`
       ),
   ]
 )

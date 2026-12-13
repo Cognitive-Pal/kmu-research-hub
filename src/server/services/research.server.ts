@@ -1,3 +1,4 @@
+import { karachiYear } from "@/domain/dates"
 import { requireRole } from "@/domain/authz"
 import { ACTIVE_STAGES, canTransition, researchInput } from "@/domain/research"
 import { pickClientRules } from "@/domain/rules"
@@ -305,7 +306,10 @@ export async function sendToSupervisor(
       researchId: r.id,
       supervisorId: sup.userId,
     })
-    await moveStage(tx, locked, "awaiting_supervisor")
+    // The library lists it from now on, so it needs a year; approval sets it again.
+    await moveStage(tx, locked, "awaiting_supervisor", {
+      year: karachiYear(new Date()),
+    })
     await insertEvent(tx, {
       researchId: r.id,
       actorId: viewer.userId,
