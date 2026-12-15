@@ -33,20 +33,25 @@ const MESH = `<?xml version="1.0"?>
 </DescriptorRecordSet>`
 
 describe("parseMesh", () => {
-  // Stroke (depth 4 and 5) and Cerebrovascular Disorders (depth 4) are too deep; Chemicals is outside the branches.
-  it("keeps descriptors in C, E, F, G and N at depth 3 or less", () => {
-    expect(parseMesh(MESH)).toEqual([
-      {
-        kind: "interest",
-        name: "Nervous System Diseases",
-        source: "mesh",
-        sourceRef: "D009422",
-      },
+  // Chemicals is outside the branches. Stroke sits five levels down and must still be there.
+  it("keeps descriptors in C, E, F, G and N at any depth", () => {
+    expect(parseMesh(MESH).map((t) => t.name)).toEqual([
+      "Stroke",
+      "Cerebrovascular Disorders",
+      "Nervous System Diseases",
     ])
   })
-  it("includes depth 3", () => {
-    const text = record("D001927", "Brain Diseases", ["C10.228.140"])
-    expect(parseMesh(text).map((t) => t.name)).toEqual(["Brain Diseases"])
+  it("uses the descriptor's own UI and name, unescaped", () => {
+    expect(
+      parseMesh(record("D000002", "Wounds &amp; Injuries", ["C26"]))
+    ).toEqual([
+      {
+        kind: "interest",
+        name: "Wounds & Injuries",
+        source: "mesh",
+        sourceRef: "D000002",
+      },
+    ])
   })
 })
 

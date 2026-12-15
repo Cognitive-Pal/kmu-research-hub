@@ -8,9 +8,8 @@ export type SourceTag = {
 }
 
 const MESH_BRANCHES = /^[CEFGN]\d/
-const MAX_MESH_DEPTH = 3
 
-/** MeSH descriptors from the NLM XML file (desc20XX.xml), kept when any tree number is shallow enough in a health branch. */
+/** MeSH descriptors from the NLM XML file (desc20XX.xml), kept when any tree number is in a health branch. */
 export function parseMesh(xml: string): Array<SourceTag> {
   const out: Array<SourceTag> = []
   for (const record of xml.split("<DescriptorRecord ").slice(1)) {
@@ -19,8 +18,7 @@ export function parseMesh(xml: string): Array<SourceTag> {
     const name = /<DescriptorName>\s*<String>(.+?)<\/String>/.exec(record)?.[1]
     if (!name || !ui) continue
     const keep = [...record.matchAll(/<TreeNumber>(.+?)<\/TreeNumber>/g)].some(
-      ([, tree = ""]) =>
-        MESH_BRANCHES.test(tree) && tree.split(".").length <= MAX_MESH_DEPTH
+      ([, tree = ""]) => MESH_BRANCHES.test(tree)
     )
     if (keep)
       out.push({

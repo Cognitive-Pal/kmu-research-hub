@@ -31,7 +31,7 @@ New tables and columns (Drizzle schema plus one hand-written migration for the e
 
 `scripts/seed-tags.ts` loads both sources idempotently (upsert on `source_ref`; never deletes; a tag missing from a new source file is left alone):
 
-- Interests: MeSH descriptors from the NLM yearly file (public domain). Kept: descriptors under tree branches C (Diseases), E (Analytical, Diagnostic and Therapeutic Techniques), F (Psychiatry and Psychology), G (Phenomena and Processes) and N (Health Care). Expected size: a few thousand.
+- Interests: MeSH descriptors from the NLM yearly file (public domain). Kept: descriptors under tree branches C (Diseases), E (Analytical, Diagnostic and Therapeutic Techniques), F (Psychiatry and Psychology), G (Phenomena and Processes) and N (Health Care), at every depth, because common topics such as Stroke and Low Back Pain sit deep in the tree. Size: about 12,700 (2026 file).
 - Skills: ESCO skills CSV (CC BY 4.0), downloaded by hand from the ESCO portal. Kept: skills in health, care, research and data-analysis groups. Expected size: a few thousand.
 - The script takes the file paths as arguments. Downloaded files are never committed.
 - The site footer carries the ESCO attribution line ESCO's licence asks for.
