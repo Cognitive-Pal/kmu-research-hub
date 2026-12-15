@@ -62,6 +62,8 @@ export const invitationPurpose = pgEnum("invitation_purpose", [
   "kmu_admin",
   "external_cosupervisor",
 ])
+export const tagKind = pgEnum("tag_kind", ["interest", "skill"])
+export const tagSource = pgEnum("tag_source", ["mesh", "esco", "kmu"])
 
 export const institutes = pgTable(
   "institutes",
@@ -112,6 +114,8 @@ export const profiles = pgTable(
     fullName: text("full_name").notNull(),
     email: text("email").notNull(),
     mobile: text("mobile"),
+    /** Shown in the public people directory and open to messages. */
+    listed: boolean("listed").notNull().default(true),
     /** Set while the person signs in with a one-time password from a slip. */
     mustChangePassword: boolean("must_change_password")
       .notNull()
@@ -624,4 +628,57 @@ export const commentNotifications = pgTable(
     lastNotifiedAt: ts("last_notified_at").notNull(),
   },
   (t) => [primaryKey({ columns: [t.researchId, t.userId] })]
+)
+
+/** The interest and skill catalogue. Rows are retired, never deleted. */
+export const tags = pgTable(
+  "tags",
+  {
+    id: text("id").primaryKey(),
+    kind: tagKind("kind").notNull(),
+    name: text("name").notNull(),
+    source: tagSource("source").notNull(),
+    /** MeSH descriptor UI or ESCO concept URI; null for KMU additions. */
+    sourceRef: text("source_ref"),
+    createdAt: ts("created_at").notNull(),
+    updatedAt: ts("updated_at").notNull(),
+    retiredAt: ts("retired_at"),
+  },
+  (t) => [uniqueIndex("tags_source_ref_uq").on(t.sourceRef)]
+)
+
+export const personTags = pgTable(
+  "person_tags",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => profiles.id),
+    tagId: text("tag_id")
+      .notNull()
+      .references(() => tags.id),
+    createdAt: ts("created_at").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.tagId] }),
+    index("person_tags_tag_idx").on(t.tagId),
+  ]
+)
+
+/** One row per directory message. The body is never stored. */
+export const contactMessages = pgTable(
+  "contact_messages",
+  {
+    id: text("id").primaryKey(),
+    recipientId: text("recipient_id")
+      .notNull()
+      .references(() => profiles.id),
+    senderName: text("sender_name").notNull(),
+    senderEmail: text("sender_email").notNull(),
+    ipHash: text("ip_hash").notNull(),
+    createdAt: ts("created_at").notNull(),
+  },
+  (t) => [
+    index("contact_messages_recipient_idx").on(t.recipientId, t.createdAt),
+    index("contact_messages_ip_idx").on(t.ipHash, t.createdAt),
+  ]
 )
