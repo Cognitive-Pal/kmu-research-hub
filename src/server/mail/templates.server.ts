@@ -54,6 +54,31 @@ export function supervisorInvitation(v: {
   })
 }
 
+/** A message from the people directory. The receiver's address is never shown to the sender. */
+export function contactMessage(v: {
+  recipientName: string
+  senderName: string
+  senderEmail: string
+  subject: string
+  message: string
+  reference: string
+}): Mail {
+  return mail({
+    subject: v.subject,
+    paragraphs: [
+      `Assalam-o-Alaikum ${v.recipientName},`,
+      `${v.senderName} (${v.senderEmail}) sent you this message through the KMU Research Hub people directory:`,
+      // One paragraph per line, because HTML mail would run the lines together.
+      ...v.message.split(/\s*\n\s*/),
+      `Reply to this email to answer ${v.senderName} directly.`,
+    ],
+    after: [
+      "Your email address was not shown to them. To stop messages, turn off 'Show me in the public directory' in your profile.",
+      `To report misuse, forward this email to the KMU admin. It carries reference ${v.reference}.`,
+    ],
+  })
+}
+
 export function adminInvitation(v: {
   name: string
   inviterName: string

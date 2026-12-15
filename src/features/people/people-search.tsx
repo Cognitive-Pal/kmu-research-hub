@@ -13,8 +13,9 @@ import {
 import { PEOPLE_PAGE_SIZE } from "@/domain/directory"
 import { pageList } from "@/domain/library"
 import { PeopleHero } from "./people-hero"
+import { MessageDialog } from "./message-dialog"
 import { PersonCard } from "./person-card"
-import type { PeopleTab } from "@/domain/directory"
+import type { PersonCard as Card, PeopleTab } from "@/domain/directory"
 import type { PeopleResult, PeopleSearchState } from "./people.queries"
 
 type FilterKey = "interest" | "skill" | "institute"
@@ -50,6 +51,7 @@ export function PeopleSearch({
   onChange: (next: PeopleSearchState) => void
 }) {
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [writingTo, setWritingTo] = useState<Card | null>(null)
   const set = (patch: PeopleSearchState) =>
     onChange({ ...search, page: undefined, ...patch })
 
@@ -177,7 +179,11 @@ export function PeopleSearch({
           ) : null}
           {result.people.length ? (
             result.people.map((p) => (
-              <PersonCard key={p.id} person={p} onMessage={() => {}} />
+              <PersonCard
+                key={p.id}
+                person={p}
+                onMessage={() => setWritingTo(p)}
+              />
             ))
           ) : (
             <EmptyState
@@ -225,6 +231,9 @@ export function PeopleSearch({
       >
         <div className="lib-sheet">{facets}</div>
       </Dialog>
+      {writingTo ? (
+        <MessageDialog person={writingTo} onClose={() => setWritingTo(null)} />
+      ) : null}
     </>
   )
 }

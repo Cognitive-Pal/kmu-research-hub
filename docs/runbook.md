@@ -94,6 +94,7 @@ DATABASE_URL=<unpooled URL> bun scripts/seed-tags.ts --mesh desc2026.xml --esco 
 - **Hide an archive record** (wrong, duplicate, or withdrawn by request): no screen yet. In the Neon SQL editor, `update research set hidden = true, updated_at = now() where research_code = '<Research ID>';` plus an audit row as above with action `research.hidden`. The library and the record page stop showing it at once. Set `hidden = false` to bring it back.
 - **Undo an archive import:** institute admin → Archive → the import → **Undo import**, within 24 hours of the import.
 - **A job failed** (email, embedding, PDF): KMU area → **Failed jobs** lists them with **Retry**. Dead-lettered jobs also email `OPS_EMAIL`.
+- **Someone reports a message from the people directory:** the forwarded email carries a reference (`msg_…`). Run `select sender_name, sender_email, ip_hash, created_at from contact_messages where id = '<reference>';`. The message text is not stored, so keep the forwarded email. Records are deleted after 90 days.
 
 ## Logs and dashboards
 

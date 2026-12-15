@@ -5,7 +5,7 @@ export function resendMailer(cfg: {
   from: string
 }): MailerPort {
   return {
-    async send({ to, subject, text, html }) {
+    async send({ to, subject, text, html, replyTo }) {
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
@@ -18,6 +18,7 @@ export function resendMailer(cfg: {
           subject,
           text,
           ...(html && { html }),
+          ...(replyTo && { reply_to: [replyTo] }),
         }),
       })
       if (!res.ok)

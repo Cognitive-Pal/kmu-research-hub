@@ -71,6 +71,8 @@ export const CONTACT_LIMITS = {
   keepDays: 90,
 } as const
 
+export const MESSAGE_MAX = 2000
+
 export const contactInput = z.object({
   recipientId: z.string().min(1).max(64),
   senderName: z.string().trim().min(2, "Enter your name.").max(120),
@@ -84,7 +86,7 @@ export const contactInput = z.object({
     .string()
     .trim()
     .min(20, "Write at least 20 characters.")
-    .max(2000, "Keep the message under 2,000 characters."),
+    .max(MESSAGE_MAX, "Keep the message under 2,000 characters."),
   turnstileToken,
 })
 export type ContactInput = z.infer<typeof contactInput>
