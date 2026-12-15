@@ -7,6 +7,12 @@
 .app-page__narrow {
   max-width: 640px;
 }
+/* My details: the academic form, then the interests and skills panel. */
+.profile-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
 .app-fieldset {
   display: flex;
   flex-direction: column;

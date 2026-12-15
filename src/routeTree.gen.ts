@@ -24,6 +24,7 @@ import { Route as AppSupervisorRouteImport } from './routes/_app/supervisor'
 import { Route as ArchiveIdRouteImport } from './routes/archive.$id'
 import { Route as DevGalleryRouteImport } from './routes/dev/gallery'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as OnboardingInterestsRouteImport } from './routes/onboarding/interests'
 import { Route as OnboardingProfileRouteImport } from './routes/onboarding/profile'
 import { Route as RegisterIndexRouteImport } from './routes/register/index'
 import { Route as RegisterAcademicRouteImport } from './routes/register/academic'
@@ -134,6 +135,11 @@ const DevGalleryRoute = DevGalleryRouteImport.update({
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingInterestsRoute = OnboardingInterestsRouteImport.update({
+  id: '/onboarding/interests',
+  path: '/onboarding/interests',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingProfileRoute = OnboardingProfileRouteImport.update({
@@ -342,6 +348,7 @@ export interface FileRoutesByFullPath {
   '/archive/$id': typeof ArchiveIdRoute
   '/dev/gallery': typeof DevGalleryRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/onboarding/interests': typeof OnboardingInterestsRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
@@ -391,6 +398,7 @@ export interface FileRoutesByTo {
   '/archive/$id': typeof ArchiveIdRoute
   '/dev/gallery': typeof DevGalleryRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/onboarding/interests': typeof OnboardingInterestsRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
@@ -447,6 +455,7 @@ export interface FileRoutesById {
   '/archive/$id': typeof ArchiveIdRoute
   '/dev/gallery': typeof DevGalleryRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/onboarding/interests': typeof OnboardingInterestsRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
@@ -502,6 +511,7 @@ export interface FileRouteTypes {
     | '/archive/$id'
     | '/dev/gallery'
     | '/invite/$token'
+    | '/onboarding/interests'
     | '/onboarding/profile'
     | '/register/academic'
     | '/register/done'
@@ -551,6 +561,7 @@ export interface FileRouteTypes {
     | '/archive/$id'
     | '/dev/gallery'
     | '/invite/$token'
+    | '/onboarding/interests'
     | '/onboarding/profile'
     | '/register/academic'
     | '/register/done'
@@ -606,6 +617,7 @@ export interface FileRouteTypes {
     | '/archive/$id'
     | '/dev/gallery'
     | '/invite/$token'
+    | '/onboarding/interests'
     | '/onboarding/profile'
     | '/register/academic'
     | '/register/done'
@@ -657,6 +669,7 @@ export interface RootRouteChildren {
   ArchiveIdRoute: typeof ArchiveIdRoute
   DevGalleryRoute: typeof DevGalleryRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  OnboardingInterestsRoute: typeof OnboardingInterestsRoute
   OnboardingProfileRoute: typeof OnboardingProfileRoute
   RegisterAcademicRoute: typeof RegisterAcademicRoute
   RegisterDoneRoute: typeof RegisterDoneRoute
@@ -773,6 +786,13 @@ declare module '@tanstack/react-router' {
       path: '/invite/$token'
       fullPath: '/invite/$token'
       preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/interests': {
+      id: '/onboarding/interests'
+      path: '/onboarding/interests'
+      fullPath: '/onboarding/interests'
+      preLoaderRoute: typeof OnboardingInterestsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding/profile': {
@@ -1180,6 +1200,7 @@ const rootRouteChildren: RootRouteChildren = {
   ArchiveIdRoute: ArchiveIdRoute,
   DevGalleryRoute: DevGalleryRoute,
   InviteTokenRoute: InviteTokenRoute,
+  OnboardingInterestsRoute: OnboardingInterestsRoute,
   OnboardingProfileRoute: OnboardingProfileRoute,
   RegisterAcademicRoute: RegisterAcademicRoute,
   RegisterDoneRoute: RegisterDoneRoute,

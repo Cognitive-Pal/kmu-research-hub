@@ -1,5 +1,5 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router"
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
+import { useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { Button, Checkbox, Notice } from "@/components/rh"
 import { AuthLayout } from "@/components/app/auth-layout"
@@ -20,9 +20,18 @@ import {
   RegistrationSteps,
   RegistrationTrack,
 } from "@/features/registration/registration-steps"
+import {
+  checkDirectoryDraft,
+  clearDirectoryErrors,
+  emptyDirectoryDraft,
+} from "@/features/tags/directory-draft"
+import { DirectoryFields } from "@/features/tags/directory-fields"
+import { useSaveDirectoryProfile } from "@/features/tags/tags.mutations"
 import { isAppError } from "@/lib/app-error"
 import { requireSignedIn } from "@/lib/guards"
 import type { AcademicDraft } from "@/features/registration/academic-draft"
+import type { DirectoryDraft } from "@/features/tags/directory-draft"
+import type { Tag } from "@/domain/tags"
 
 export const Route = createFileRoute("/register/academic")({
   beforeLoad: async ({ context, location }) => {
@@ -49,6 +58,19 @@ function FormIntro() {
   )
 }
 
+/** The second half of the form, headed like the sections above it. */
+function WorkSection({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="sect">
+      <div className="sect-h">
+        <h3>What you work on</h3>
+        <span>Required</span>
+      </div>
+      {children}
+    </div>
+  )
+}
+
 /** The form starts empty, so while the lists load it is shown as it will be. */
 function RegisterAcademicPending() {
   return (
@@ -67,6 +89,14 @@ function RegisterAcademicPending() {
             errors={{}}
             options={{ institutes: [], programs: [] }}
           />
+          <WorkSection>
+            <DirectoryFields
+              value={emptyDirectoryDraft}
+              onChange={() => {}}
+              errors={{}}
+              showListed={false}
+            />
+          </WorkSection>
           <div className="auth-actions">
             <span />
             <Button variant="primary" iconRight="arrow-right">
@@ -79,12 +109,16 @@ function RegisterAcademicPending() {
   )
 }
 
+const names = (tags: Array<Tag>) => tags.map((t) => t.name).join(", ")
+
 function RegisterAcademic() {
   const { session } = Route.useRouteContext()
   const { data: options } = useSuspenseQuery(registrationOptionsQuery)
   const navigate = useNavigate()
-  const qc = useQueryClient()
+  const saveDirectory = useSaveDirectoryProfile()
   const [draft, setDraft] = useState<AcademicDraft>(emptyDraft)
+  const [directory, setDirectory] =
+    useState<DirectoryDraft>(emptyDirectoryDraft)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [step, setStep] = useState<"form" | "confirm">("form")
   const [matches, setMatches] = useState(false)
@@ -94,8 +128,9 @@ function RegisterAcademic() {
   function onContinue(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const r = checkDraft(draft)
-    setErrors(r.ok ? {} : r.issues)
-    if (r.ok) {
+    const d = checkDirectoryDraft(directory)
+    setErrors({ ...(r.ok ? {} : r.issues), ...(d.ok ? {} : d.issues) })
+    if (r.ok && d.ok) {
       setStep("confirm")
       window.scrollTo(0, 0)
     }
@@ -104,12 +139,13 @@ function RegisterAcademic() {
   async function onCreate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const r = checkDraft(draft)
-    if (!r.ok) return setStep("form")
+    const d = checkDirectoryDraft(directory)
+    if (!r.ok || !d.ok) return setStep("form")
     setBusy(true)
     setNotice(null)
     try {
       const { limited } = await saveAcademicFn({ data: r.input })
-      await qc.refetchQueries({ queryKey: ["session"] })
+      await saveDirectory(d.input)
       await navigate({ to: "/register/done", search: { limited } })
     } catch (err) {
       const issues = isAppError(err) ? err.issues : {}
@@ -145,6 +181,17 @@ function RegisterAcademic() {
             errors={errors}
             options={options}
           />
+          <WorkSection>
+            <DirectoryFields
+              value={directory}
+              onChange={(next) => {
+                setErrors(clearDirectoryErrors(errors, directory, next))
+                setDirectory(next)
+              }}
+              errors={errors}
+              showListed={false}
+            />
+          </WorkSection>
           <div className="auth-actions">
             <span />
             <Button variant="primary" type="submit" iconRight="arrow-right">
@@ -168,6 +215,18 @@ function RegisterAcademic() {
               </Button>
             }
             rows={academicRows(draft, options)}
+          />
+          <ReviewList
+            title="What you work on"
+            action={
+              <Button variant="link" size="sm" onClick={() => setStep("form")}>
+                Edit
+              </Button>
+            }
+            rows={[
+              ["Research interests", names(directory.interests)],
+              ["Skills", names(directory.skills)],
+            ]}
           />
           <ReviewList
             title="Account"

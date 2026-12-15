@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { Button, Notice, SkelText } from "@/components/rh"
+import { Button, Notice, Panel, SkelText } from "@/components/rh"
 import { PendingPage } from "@/components/app/route-states"
 import { AcademicForm } from "@/features/registration/academic-form"
 import {
@@ -16,6 +16,11 @@ import {
   registrationKeys,
   registrationOptionsQuery,
 } from "@/features/registration/registration.queries"
+import {
+  DirectoryForm,
+  DirectoryFormSkeleton,
+} from "@/features/tags/directory-form"
+import { myDirectoryProfileQuery } from "@/features/tags/tags.queries"
 import { formError } from "@/lib/form-error"
 import type { AcademicDraft } from "@/features/registration/academic-draft"
 
@@ -25,41 +30,62 @@ export const Route = createFileRoute("/_app/_student/profile")({
     Promise.all([
       queryClient.ensureQueryData(registrationOptionsQuery),
       queryClient.ensureQueryData(myAcademicDetailsQuery),
+      queryClient.ensureQueryData(myDirectoryProfileQuery),
     ]),
   head: () => ({ meta: [{ title: "My details · Research Hub" }] }),
-  component: Profile,
+  component: ProfilePage,
   pendingComponent: ProfilePending,
 })
+
+const DIRECTORY_TITLE = "Research interests and skills"
 
 /** The real form, empty, with its fields drawn as placeholders. */
 function ProfilePending() {
   return (
     <PendingPage>
-      <div className="auth-form app-page__narrow">
-        <h1 className="auth-h">My details</h1>
-        <p className="auth-sub">
-          <SkelText>
-            Your supervisor checks these against your student card.
-          </SkelText>
-        </p>
-        <fieldset className="app-fieldset rh-skel-controls">
-          <AcademicForm
-            value={emptyDraft}
-            onChange={() => {}}
-            errors={{}}
-            options={{ institutes: [], programs: [] }}
-          />
-        </fieldset>
-        <div className="auth-actions">
-          <span />
-          <Button variant="primary">Save details</Button>
+      <div className="app-page__narrow profile-stack">
+        <div className="auth-form">
+          <h1 className="auth-h">My details</h1>
+          <p className="auth-sub">
+            <SkelText>
+              Your supervisor checks these against your student card.
+            </SkelText>
+          </p>
+          <fieldset className="app-fieldset rh-skel-controls">
+            <AcademicForm
+              value={emptyDraft}
+              onChange={() => {}}
+              errors={{}}
+              options={{ institutes: [], programs: [] }}
+            />
+          </fieldset>
+          <div className="auth-actions">
+            <span />
+            <Button variant="primary">Save details</Button>
+          </div>
         </div>
+        <Panel title={DIRECTORY_TITLE}>
+          <DirectoryFormSkeleton submitLabel="Save" />
+        </Panel>
       </div>
     </PendingPage>
   )
 }
 
-function Profile() {
+/** Two forms with their own save: a supervisor's check locks the first and never the second. */
+function ProfilePage() {
+  const { data: directory } = useSuspenseQuery(myDirectoryProfileQuery)
+  return (
+    <div className="app-page__narrow profile-stack">
+      <AcademicDetails />
+      <Panel title={DIRECTORY_TITLE}>
+        <DirectoryForm saved={directory} submitLabel="Save" />
+      </Panel>
+    </div>
+  )
+}
+
+function AcademicDetails() {
   const { data: options } = useSuspenseQuery(registrationOptionsQuery)
   const { data: mine } = useSuspenseQuery(myAcademicDetailsQuery)
   const qc = useQueryClient()
@@ -98,7 +124,7 @@ function Profile() {
   }
 
   return (
-    <form onSubmit={onSave} className="auth-form app-page__narrow" noValidate>
+    <form onSubmit={onSave} className="auth-form" noValidate>
       <h1 className="auth-h">My details</h1>
       {mine.locked ? (
         <Notice tone="info" icon="lock">

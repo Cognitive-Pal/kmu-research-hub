@@ -6,7 +6,8 @@ import { turnstileToken } from "@/domain/human-check"
 import { emailFields, signInFields } from "@/domain/auth"
 import type { Viewer } from "@/domain/authz"
 
-export type SessionView = Viewer
+/** `needsTags`: the person must pick an interest and a skill before going on. */
+export type SessionView = Viewer & { needsTags: boolean }
 
 /** Same-site paths only, so `next` can never send someone to another site. */
 const safeNext = z
@@ -22,7 +23,15 @@ export const turnstileSiteKeyFn = createServerFn({ method: "GET" })
 
 export const sessionFn = createServerFn({ method: "GET" })
   .middleware([publicMiddleware])
-  .handler(({ context }): SessionView | null => context.viewer)
+  .handler(async ({ context }): Promise<SessionView | null> => {
+    if (!context.viewer) return null
+    const { currentDeps } = await import("@/server/deps.server")
+    const { needsTags } = await import("@/server/services/tags.server")
+    return {
+      ...context.viewer,
+      needsTags: await needsTags(currentDeps(), context.viewer),
+    }
+  })
 
 export const signInFn = createServerFn({ method: "POST" })
   .middleware([errorMiddleware])
