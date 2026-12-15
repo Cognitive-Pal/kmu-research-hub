@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useCallback } from "react"
+import { refreshSession } from "@/features/auth/auth.queries"
 import { saveDirectoryProfileFn } from "./tags.functions"
 import { tagKeys } from "./tags.queries"
 import type { DirectoryProfileInput } from "@/domain/tags"
@@ -14,7 +15,7 @@ export function useSaveDirectoryProfile() {
     async (input: DirectoryProfileInput) => {
       await saveDirectoryProfileFn({ data: input })
       await Promise.all([
-        qc.refetchQueries({ queryKey: ["session"] }),
+        refreshSession(qc),
         qc.invalidateQueries({ queryKey: tagKeys.mine }),
       ])
     },
