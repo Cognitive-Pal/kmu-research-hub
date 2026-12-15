@@ -24,6 +24,11 @@ describe("formError", () => {
       notice: "Someone else changed this.",
     })
   })
+  it("shows a form-level issue, which has no field, as a notice", () => {
+    const msg = "Please complete the check and try again."
+    const err = new AppError("VALIDATION", msg, { _: msg })
+    expect(formError(err)).toEqual({ issues: {}, notice: msg })
+  })
   it("hides an unknown error behind the fallback", () => {
     expect(formError(new Error("boom"), "Try again.")).toEqual({
       issues: {},
