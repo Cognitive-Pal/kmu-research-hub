@@ -243,10 +243,6 @@ export const supervisors = pgTable(
       .notNull()
       .references(() => institutes.id),
     designation: text("designation").notNull(),
-    expertise: text("expertise")
-      .array()
-      .notNull()
-      .default(sql`'{}'::text[]`),
     bio: text("bio"),
     placesPerSession: integer("places_per_session").notNull().default(8),
     profileCompletedAt: ts("profile_completed_at"),

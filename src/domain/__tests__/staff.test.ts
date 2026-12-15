@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import {
   accountState,
   facultyRow,
-  splitExpertise,
   supervisorInput,
   supervisorProfileInput,
 } from "@/domain/staff"
@@ -90,32 +89,16 @@ describe("facultyRow", () => {
   })
 })
 
-describe("splitExpertise", () => {
-  it("splits on commas and semicolons, drops blanks and repeats", () => {
-    expect(splitExpertise("pain; manual therapy, ,pain")).toEqual([
-      "pain",
-      "manual therapy",
-    ])
-  })
-})
-
 describe("supervisorProfileInput", () => {
   const ok = {
     designation: "Assistant Professor",
-    expertise: ["musculoskeletal"],
     placesPerSession: 8,
   }
 
-  it("needs 1 to 6 areas of expertise", () => {
-    expect(supervisorProfileInput.safeParse(ok).success).toBe(true)
+  it("needs a designation and places; the bio is optional", () => {
+    expect(supervisorProfileInput.parse(ok)).toEqual(ok)
     expect(
-      supervisorProfileInput.safeParse({ ...ok, expertise: [] }).success
-    ).toBe(false)
-    expect(
-      supervisorProfileInput.safeParse({
-        ...ok,
-        expertise: ["a1", "b2", "c3", "d4", "e5", "f6", "g7"],
-      }).success
+      supervisorProfileInput.safeParse({ ...ok, designation: "" }).success
     ).toBe(false)
   })
 

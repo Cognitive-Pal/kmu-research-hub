@@ -155,6 +155,13 @@
       "when": 1797317805447,
       "tag": "0021_tags_search",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797320809192,
+      "tag": "0022_drop_expertise",
+      "breakpoints": true
     }
   ]
 }

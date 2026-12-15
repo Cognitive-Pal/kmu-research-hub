@@ -13,14 +13,18 @@ import {
   SUPERVISOR_PITCH,
   SupervisorTrack,
 } from "@/features/onboarding/supervisor-track"
+import { myDirectoryProfileQuery } from "@/features/tags/tags.queries"
 import { requireRoleRoute } from "@/lib/guards"
 
 /** First-time supervisor profile. Later edits happen at /supervisor/profile. */
 export const Route = createFileRoute("/onboarding/profile")({
   beforeLoad: ({ context, location }) =>
     requireRoleRoute(context, location, ["supervisor"]),
-  loader: ({ context }) =>
-    context.queryClient.ensureQueryData(supervisorProfileQuery),
+  loader: ({ context: { queryClient } }) =>
+    Promise.all([
+      queryClient.ensureQueryData(supervisorProfileQuery),
+      queryClient.ensureQueryData(myDirectoryProfileQuery),
+    ]),
   head: () => ({ meta: [{ title: "Your profile · Research Hub" }] }),
   component: SupervisorProfile,
   pendingComponent: SupervisorProfilePending,
@@ -55,12 +59,14 @@ function SupervisorProfilePending() {
 
 function SupervisorProfile() {
   const { data: saved } = useSuspenseQuery(supervisorProfileQuery)
+  const { data: savedDirectory } = useSuspenseQuery(myDirectoryProfileQuery)
   const navigate = useNavigate()
   const home = () => navigate({ to: "/supervisor" })
   return (
     <Layout>
       <SupervisorProfileForm
         saved={saved}
+        savedDirectory={savedDirectory}
         secondary={
           <Button variant="quiet" onClick={home}>
             {saved.completed ? "Cancel" : "Skip for now"}

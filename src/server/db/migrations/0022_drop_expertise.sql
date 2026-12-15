@@ -1,0 +1,1 @@
+ALTER TABLE "supervisors" DROP COLUMN "expertise";

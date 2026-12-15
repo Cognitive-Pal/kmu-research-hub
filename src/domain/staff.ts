@@ -69,12 +69,6 @@ export type SupervisorInput = Omit<
   mobile?: string
 }
 
-const expertiseItem = z
-  .string()
-  .trim()
-  .min(2, "Each area needs 2 to 40 characters.")
-  .max(40, "Each area needs 2 to 40 characters.")
-
 /** One faculty list row after column matching. Messages name the column, since they show next to a row. */
 export const facultyRow = z.object({
   fullName: z.string().trim().min(2, "Full name is missing").max(120),
@@ -85,7 +79,6 @@ export const facultyRow = z.object({
     .pipe(z.email("Email is not valid").max(254)),
   designation: z.string().trim().min(2, "Designation is missing").max(80),
   mobile: optionalMobile("Mobile number is not valid"),
-  expertise: z.array(expertiseItem).max(6).optional(),
 })
 
 /** The import as it crosses the wire: raw cells, checked row by row on the server. */
@@ -99,7 +92,6 @@ export const importInput = z.object({
         email: z.string().max(254),
         designation: z.string().max(200),
         mobile: z.string().max(40).optional(),
-        expertise: z.array(z.string().max(200)).max(20).optional(),
       })
     )
     .min(1, "The file has no rows.")
@@ -107,21 +99,8 @@ export const importInput = z.object({
 })
 export type ImportInput = z.infer<typeof importInput>
 
-export const splitExpertise = (cell: string) => [
-  ...new Set(
-    cell
-      .split(/[;,]/)
-      .map((s) => s.trim())
-      .filter(Boolean)
-  ),
-]
-
 export const supervisorProfileInput = z.object({
   designation,
-  expertise: z
-    .array(expertiseItem)
-    .min(1, "Add at least one area of expertise.")
-    .max(6, "Add at most 6 areas of expertise."),
   placesPerSession: z.coerce.number().int().min(4).max(12),
   bio: z
     .string()

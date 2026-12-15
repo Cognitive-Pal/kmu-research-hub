@@ -30,7 +30,7 @@ const EMPTY = {
   reason: "",
 }
 
-/** KMU faculty searched by expertise, or someone from outside KMU sent to the admin for approval. */
+/** KMU faculty searched by name, interest or skill, or someone from outside KMU sent to the admin for approval. */
 export function AddCoSupervisorDialog({
   open,
   onOpenChange,
@@ -150,7 +150,7 @@ export function AddCoSupervisorDialog({
             <SearchBar
               size="md"
               label="Search faculty"
-              placeholder="Search by name or expertise"
+              placeholder="Search by name, interest or skill"
               value={query}
               onSearch={setQuery}
             />
@@ -168,9 +168,9 @@ export function AddCoSupervisorDialog({
                           name={m.name}
                           sub={`${m.designation} · ${m.institute} · ${m.placesLeft} places left`}
                         />
-                        {m.expertise.length ? (
+                        {m.interests.length ? (
                           <div className="tags">
-                            {m.expertise.map((t) => (
+                            {m.interests.slice(0, 6).map((t) => (
                               <span key={t} className="rh-tag rh-tag--static">
                                 {t}
                               </span>

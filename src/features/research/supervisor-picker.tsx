@@ -35,7 +35,7 @@ export function SupervisorPicker({
           <span className="pick__txt">
             <span className="pick__name">{s.name}</span>
             <span className="pick__sub">
-              {[s.designation, s.expertise.slice(0, 3).join(", ")]
+              {[s.designation, s.interests.slice(0, 3).join(", ")]
                 .filter(Boolean)
                 .join(" · ")}
             </span>

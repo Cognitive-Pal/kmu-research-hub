@@ -165,11 +165,10 @@ describe("invitations", () => {
 })
 
 describe("supervisor profile", () => {
-  it("saves the profile and checks the number of areas", async () => {
+  it("saves the profile and checks the places per session", async () => {
     const s = await slipSupervisor()
     const input = {
       designation: "Assistant Professor",
-      expertise: ["musculoskeletal", "low back pain"],
       placesPerSession: 10,
       bio: "Clinical trials in spinal pain.",
     }
@@ -184,10 +183,10 @@ describe("supervisor profile", () => {
     })
     expect(await supervisorProfile(t.deps, s.viewer)).toMatchObject({
       instituteCode: "IPMR",
-      expertise: input.expertise,
+      bio: input.bio,
     })
     await expect(
-      saveSupervisorProfile(t.deps, s.viewer, { ...input, expertise: [] })
+      saveSupervisorProfile(t.deps, s.viewer, { ...input, placesPerSession: 3 })
     ).rejects.toMatchObject({ code: "VALIDATION" })
   })
 })

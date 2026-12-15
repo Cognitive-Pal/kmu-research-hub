@@ -249,7 +249,6 @@ describe("importFaculty", () => {
           fullName: "Dr. Imran Ullah",
           email: "imran@example.com",
           designation: "Associate Professor",
-          expertise: ["cardiac rehab"],
         },
         { fullName: "Dr. Asma", email: "asma@example.com", designation: "L" },
         { fullName: "Dr. Y", email: "nope", designation: "Lecturer" },

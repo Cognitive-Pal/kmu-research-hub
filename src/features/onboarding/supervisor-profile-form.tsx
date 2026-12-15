@@ -3,7 +3,6 @@ import { useState } from "react"
 import {
   Button,
   Field,
-  KeywordInput,
   Notice,
   Person,
   PersonSkeleton,
@@ -16,8 +15,17 @@ import {
 import { DESIGNATIONS, supervisorProfileInput } from "@/domain/staff"
 import { saveSupervisorProfileFn } from "@/features/onboarding/onboarding.functions"
 import { onboardingKeys } from "@/features/onboarding/onboarding.queries"
+import {
+  checkDirectoryDraft,
+  clearDirectoryErrors,
+  emptyDirectoryDraft,
+} from "@/features/tags/directory-draft"
+import { DirectoryFields } from "@/features/tags/directory-fields"
+import { useSaveDirectoryProfile } from "@/features/tags/tags.mutations"
 import { formError } from "@/lib/form-error"
 import type { SupervisorProfile } from "@/features/onboarding/onboarding.queries"
+import type { DirectoryDraft } from "@/features/tags/directory-draft"
+import type { MyDirectoryProfile } from "@/features/tags/tags.queries"
 
 const PLACES = ["4", "6", "8", "10", "12"]
 
@@ -35,22 +43,25 @@ function withValue(list: ReadonlyArray<string>, value: string): Array<string> {
  */
 export function SupervisorProfileForm({
   saved,
+  savedDirectory,
   secondary,
   submitLabel,
   onSaved,
 }: {
   saved: SupervisorProfile
+  savedDirectory: MyDirectoryProfile
   secondary?: React.ReactNode
   submitLabel: string
   onSaved: () => void | Promise<void>
 }) {
   const qc = useQueryClient()
+  const saveDirectory = useSaveDirectoryProfile()
   const [form, setForm] = useState({
     designation: saved.designation,
-    expertise: saved.expertise,
     placesPerSession: String(saved.placesPerSession),
     bio: saved.bio,
   })
+  const [directory, setDirectory] = useState<DirectoryDraft>(savedDirectory)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -59,15 +70,18 @@ export function SupervisorProfileForm({
     e.preventDefault()
     setNotice(null)
     const r = supervisorProfileInput.safeParse(form)
-    if (!r.success) {
-      const issues: Record<string, string> = {}
-      for (const i of r.error.issues) issues[String(i.path[0])] ??= i.message
+    const d = checkDirectoryDraft(directory)
+    if (!r.success || !d.ok) {
+      const issues: Record<string, string> = d.ok ? {} : { ...d.issues }
+      for (const i of r.error?.issues ?? [])
+        issues[String(i.path[0])] ??= i.message
       return setErrors(issues)
     }
     setErrors({})
     setBusy(true)
     try {
       await saveSupervisorProfileFn({ data: r.data })
+      await saveDirectory(d.input)
       await qc.invalidateQueries({ queryKey: onboardingKeys.supervisorProfile })
       await onSaved()
     } catch (err) {
@@ -97,20 +111,14 @@ export function SupervisorProfileForm({
               onValueChange={(v) => setForm({ ...form, designation: v })}
             />
           </Field>
-          <Field
-            label="Areas of expertise"
-            htmlFor="expertise"
-            count={`${form.expertise.length} of 6`}
-            hint="Students search supervisors by these. Press Enter after each."
-            error={errors.expertise}
-          >
-            <KeywordInput
-              id="expertise"
-              keywords={form.expertise}
-              placeholder="Type an area, press Enter"
-              onChange={(expertise) => setForm({ ...form, expertise })}
-            />
-          </Field>
+          <DirectoryFields
+            value={directory}
+            onChange={(next) => {
+              setErrors(clearDirectoryErrors(errors, directory, next))
+              setDirectory(next)
+            }}
+            errors={errors}
+          />
           <Field
             label="Students per session"
             htmlFor="places"
@@ -151,11 +159,11 @@ export function SupervisorProfileForm({
               name={saved.name}
               sub={`${form.designation} · ${saved.instituteCode}`}
             />
-            {form.expertise.length ? (
+            {directory.interests.length ? (
               <div className="exp">
-                {form.expertise.map((k) => (
-                  <span key={k} className="rh-tag rh-tag--static">
-                    {k}
+                {directory.interests.map((t) => (
+                  <span key={t.id} className="rh-tag rh-tag--static">
+                    {t.name}
                   </span>
                 ))}
               </div>
@@ -191,13 +199,11 @@ export function SupervisorProfileSkeleton({
         >
           <Select options={[]} value="" />
         </Field>
-        <Field
-          label="Areas of expertise"
-          count={<SkelText>0 of 6</SkelText>}
-          hint="Students search supervisors by these. Press Enter after each."
-        >
-          <KeywordInput keywords={[]} onChange={() => {}} />
-        </Field>
+        <DirectoryFields
+          value={emptyDirectoryDraft}
+          onChange={() => {}}
+          errors={{}}
+        />
         <Field
           label="Students per session"
           hint="When full, you are greyed out in the list."
