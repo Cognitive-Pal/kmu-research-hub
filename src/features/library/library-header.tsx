@@ -9,7 +9,10 @@ export function LibraryHeader() {
   return (
     <PublicHeader
       home={{ to: "/library" }}
-      links={[{ label: "Library", link: { to: "/library" } }]}
+      links={[
+        { label: "Library", link: { to: "/library" } },
+        { label: "People", link: { to: "/people" } },
+      ]}
       actions={
         session ? (
           <Button href={homePathFor(session)}>My Research Hub</Button>

@@ -14,6 +14,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as FirstSignInRouteImport } from './routes/first-sign-in'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LibraryRouteImport } from './routes/library'
+import { Route as PeopleRouteImport } from './routes/people'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppStudentRouteImport } from './routes/_app/_student'
@@ -86,6 +87,11 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
 const LibraryRoute = LibraryRouteImport.update({
   id: '/library',
   path: '/library',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PeopleRoute = PeopleRouteImport.update({
+  id: '/people',
+  path: '/people',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -339,6 +345,7 @@ export interface FileRoutesByFullPath {
   '/first-sign-in': typeof FirstSignInRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/library': typeof LibraryRoute
+  '/people': typeof PeopleRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/admin': typeof AppAdminRouteWithChildren
@@ -393,6 +400,7 @@ export interface FileRoutesByTo {
   '/first-sign-in': typeof FirstSignInRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/library': typeof LibraryRoute
+  '/people': typeof PeopleRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/archive/$id': typeof ArchiveIdRoute
@@ -445,6 +453,7 @@ export interface FileRoutesById {
   '/first-sign-in': typeof FirstSignInRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/library': typeof LibraryRoute
+  '/people': typeof PeopleRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/_app/_student': typeof AppStudentRouteWithChildren
@@ -502,6 +511,7 @@ export interface FileRouteTypes {
     | '/first-sign-in'
     | '/forgot-password'
     | '/library'
+    | '/people'
     | '/reset-password'
     | '/sign-in'
     | '/admin'
@@ -556,6 +566,7 @@ export interface FileRouteTypes {
     | '/first-sign-in'
     | '/forgot-password'
     | '/library'
+    | '/people'
     | '/reset-password'
     | '/sign-in'
     | '/archive/$id'
@@ -607,6 +618,7 @@ export interface FileRouteTypes {
     | '/first-sign-in'
     | '/forgot-password'
     | '/library'
+    | '/people'
     | '/reset-password'
     | '/sign-in'
     | '/_app/_student'
@@ -664,6 +676,7 @@ export interface RootRouteChildren {
   FirstSignInRoute: typeof FirstSignInRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LibraryRoute: typeof LibraryRoute
+  PeopleRoute: typeof PeopleRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignInRoute: typeof SignInRoute
   ArchiveIdRoute: typeof ArchiveIdRoute
@@ -716,6 +729,13 @@ declare module '@tanstack/react-router' {
       path: '/library'
       fullPath: '/library'
       preLoaderRoute: typeof LibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/people': {
+      id: '/people'
+      path: '/people'
+      fullPath: '/people'
+      preLoaderRoute: typeof PeopleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -1195,6 +1215,7 @@ const rootRouteChildren: RootRouteChildren = {
   FirstSignInRoute: FirstSignInRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LibraryRoute: LibraryRoute,
+  PeopleRoute: PeopleRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignInRoute: SignInRoute,
   ArchiveIdRoute: ArchiveIdRoute,

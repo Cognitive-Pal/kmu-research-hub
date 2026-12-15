@@ -6,7 +6,8 @@ import type { Executor } from "../db/client.server"
 import type { SourceTag } from "@/domain/tag-sources"
 import type { Tag, TagKind } from "@/domain/tags"
 
-const escapeLike = (q: string) => q.replace(/[\\%_]/g, (c) => `\\${c}`)
+/** Makes typed text safe inside a LIKE pattern: %, _ and backslash match themselves. */
+export const escapeLike = (q: string) => q.replace(/[\\%_]/g, (c) => `\\${c}`)
 
 /** Live tags whose name contains `q`; names starting with it come first, then the closest trigram match. */
 export function searchTags(
@@ -46,6 +47,18 @@ export function liveTagsByIds(
     .where(
       and(eq(tags.kind, kind), isNull(tags.retiredAt), inArray(tags.id, ids))
     )
+}
+
+/** Names for tag ids of any kind, retired ones included, to label chosen filters. */
+export function tagsByIds(
+  ex: Executor,
+  ids: Array<string>
+): Promise<Array<Tag>> {
+  if (!ids.length) return Promise.resolve([])
+  return ex
+    .select({ id: tags.id, name: tags.name })
+    .from(tags)
+    .where(inArray(tags.id, ids))
 }
 
 export function personTagList(ex: Executor, userId: string) {
