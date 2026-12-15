@@ -1,10 +1,12 @@
 import {
   institutes,
   memberships,
+  personTags,
   profiles,
   programs,
   students,
   supervisors,
+  tags,
 } from "@/server/db/schema.server"
 import type { Executor } from "@/server/db/client.server"
 import type { Membership, Viewer } from "@/domain/authz"
@@ -133,3 +135,33 @@ export const viewerFor = (userId: string, ms: Array<Membership>): Viewer => ({
   mustChangePassword: false,
   slipExpired: false,
 })
+
+export async function seedTag(
+  db: Executor,
+  id: string,
+  name: string,
+  kind: "interest" | "skill",
+  { retired = false }: { retired?: boolean } = {}
+) {
+  const at = new Date()
+  await db.insert(tags).values({
+    id,
+    kind,
+    name,
+    source: "kmu",
+    createdAt: at,
+    updatedAt: at,
+    retiredAt: retired ? at : null,
+  })
+}
+
+export async function tagPerson(
+  db: Executor,
+  userId: string,
+  tagIds: Array<string>
+) {
+  const at = new Date()
+  await db
+    .insert(personTags)
+    .values(tagIds.map((tagId) => ({ userId, tagId, createdAt: at })))
+}

@@ -1,6 +1,7 @@
 /** Plain words for each audit action, in the order the filter lists them. */
 export const AUDIT_ACTIONS: Record<string, string> = {
   "account.first_sign_in": "First sign-in",
+  "profile.directory_saved": "Directory profile saved",
   "student.details_saved": "Student details saved",
   "student.confirmed": "Student confirmed",
   "supervisor.added_slip": "Supervisor added with a sign-in slip",
