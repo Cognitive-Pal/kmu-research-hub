@@ -1,7 +1,9 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm"
+import { newId } from "@/domain/ids"
 import { personTags, profiles, tags } from "../db/schema.server"
 import type { AnyColumn, SQL } from "drizzle-orm"
 import type { Executor } from "../db/client.server"
+import type { SourceTag } from "@/domain/tag-sources"
 import type { Tag, TagKind } from "@/domain/tags"
 
 const escapeLike = (q: string) => q.replace(/[\\%_]/g, (c) => `\\${c}`)
@@ -105,4 +107,45 @@ export function tagNamesSql(
     from ${personTags} pt join ${tags} t on t.id = pt.tag_id
     where pt.user_id = ${owner} and t.kind = ${kind}
   ), '{}')`
+}
+
+/**
+ * Loads catalogue rows from MeSH or ESCO. Re-running renames by source ref.
+ * A row whose name (any case) is already used in its kind by another tag is skipped,
+ * as is a repeat inside `rows`, so the (kind, lower(name)) index never fires.
+ */
+export async function upsertSourceTags(
+  ex: Executor,
+  rows: Array<SourceTag>
+): Promise<number> {
+  const key = (kind: string, name: string) => `${kind}:${name.toLowerCase()}`
+  const existing = await ex
+    .select({ kind: tags.kind, name: tags.name, sourceRef: tags.sourceRef })
+    .from(tags)
+  const owner = new Map(existing.map((t) => [key(t.kind, t.name), t.sourceRef]))
+  const fresh: Array<SourceTag> = []
+  for (const r of rows) {
+    const k = key(r.kind, r.name)
+    if (owner.has(k) && owner.get(k) !== r.sourceRef) continue
+    owner.set(k, r.sourceRef)
+    fresh.push(r)
+  }
+  const at = new Date()
+  for (let i = 0; i < fresh.length; i += 500) {
+    await ex
+      .insert(tags)
+      .values(
+        fresh.slice(i, i + 500).map((r) => ({
+          id: newId("tag"),
+          ...r,
+          createdAt: at,
+          updatedAt: at,
+        }))
+      )
+      .onConflictDoUpdate({
+        target: tags.sourceRef,
+        set: { name: sql`excluded.name`, updatedAt: at },
+      })
+  }
+  return fresh.length
 }
