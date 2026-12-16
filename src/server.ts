@@ -129,11 +129,10 @@ export default {
 
   async scheduled(_controller, env, ctx) {
     await inScope(env as AppEnv, ctx, async ({ db, ports }) => {
-      // The cron runs every 5 minutes, so this is the first run of each hour.
-      if (new Date().getUTCMinutes() < 5) await runHourlyTasks(db, ports)
-      // Jobs whose queue message was lost: anything pending for more than 2 minutes.
+      await runHourlyTasks(db, ports)
+      // Failed jobs, and jobs whose queue message was lost: anything pending for more than 2 minutes.
       await drainPendingJobs(db, ports, { olderThanMs: 120_000, limit: 50 })
-      await alertOpsAboutDeadJobs(db, ports, env.OPS_EMAIL, ports.now())
+      await alertOpsAboutDeadJobs(db, ports, env.OPS_EMAIL)
     })
   },
 } satisfies ExportedHandler<Env, string>

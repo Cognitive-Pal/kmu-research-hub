@@ -2,8 +2,6 @@ import { countAuditSince, lastAuditAt, writeAudit } from "../repos/audit.server"
 import type { Db, Executor } from "../db/client.server"
 import type { Ports } from "../ports.server"
 
-const HOUR = 3_600_000
-
 /** Records jobs that ran out of attempts or that the queue gave up on; the next cron run alerts ops. */
 export async function recordDeadLetters(
   ex: Executor,
@@ -20,17 +18,16 @@ export async function recordDeadLetters(
 }
 
 /**
- * Emails the ops address how many jobs gave up since the last alert, at most once an hour.
+ * Emails the ops address how many jobs gave up since the last alert. The hourly cron calls it,
+ * so there is at most one email an hour.
  * The alert is recorded only after the email is sent, so a failed send is tried again next run.
  */
 export async function alertOpsAboutDeadJobs(
   db: Db,
   ports: Ports,
-  opsEmail: string,
-  now: Date
+  opsEmail: string
 ): Promise<void> {
   const lastAlert = await lastAuditAt(db, "ops.dead_letter_alert")
-  if (lastAlert && now.getTime() - lastAlert.getTime() < HOUR) return
   const count = await countAuditSince(
     db,
     "job.dead_lettered",

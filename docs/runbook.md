@@ -58,7 +58,7 @@ Set Worker secrets with `bunx wrangler secret put <NAME>` (production) or `... -
 
 ## Pilot institutes
 
-`bun scripts/seed-pilot.ts --file pilot.json` adds IPMR and PIC in setup with their programs and invites each focal person. Copy `scripts/pilot.example.json`, fill in the confirmed programs and the focal people, and keep the real file out of git. Running it again adds only what is missing. The invitation emails leave within about five minutes, when the Worker's cron drains the outbox.
+`bun scripts/seed-pilot.ts --file pilot.json` adds IPMR and PIC in setup with their programs and invites each focal person. Copy `scripts/pilot.example.json`, fill in the confirmed programs and the focal people, and keep the real file out of git. Running it again adds only what is missing. The invitation emails leave within an hour, when the Worker's hourly cron drains the outbox.
 
 ## Interest and skill catalogue
 
@@ -93,7 +93,7 @@ DATABASE_URL=<unpooled URL> bun scripts/seed-tags.ts --mesh desc2026.xml --esco 
 
 - **Hide an archive record** (wrong, duplicate, or withdrawn by request): no screen yet. In the Neon SQL editor, `update research set hidden = true, updated_at = now() where research_code = '<Research ID>';` plus an audit row as above with action `research.hidden`. The library and the record page stop showing it at once. Set `hidden = false` to bring it back.
 - **Undo an archive import:** institute admin → Archive → the import → **Undo import**, within 24 hours of the import.
-- **A job failed** (email, embedding, PDF): KMU area → **Failed automatic tasks** lists them with **Retry**. The cron retries a failed job every 5 minutes. After 8 failed attempts it stops. `OPS_EMAIL` then gets an alert, as it does for dead-lettered queue messages (at most one an hour, with the count).
+- **A job failed** (email, embedding, PDF): KMU area → **Failed automatic tasks** lists them with **Retry**. The cron retries a failed job every hour, on the hour. After 8 failed attempts it stops. Preview has no cron: nothing is retried there unless someone presses **Retry**, and reminders, invitation expiry and alerts do not run. `OPS_EMAIL` then gets an alert, as it does for dead-lettered queue messages (at most one an hour, with the count).
 - **Someone reports a message from the people directory:** the forwarded email carries a reference (`msg_…`). Run `select sender_name, sender_email, ip_hash, created_at from contact_messages where id = '<reference>';`. The message text is not stored, so keep the forwarded email. Records are deleted after 90 days.
 
 ## Logs and dashboards

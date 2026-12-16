@@ -178,7 +178,7 @@ Full design: `2026-12-13-people-directory-design.md`.
 
 | Part            | Choice                                                                                                                                                                                                   |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Runtime         | Cloudflare Workers, one Worker: `fetch` (TanStack Start app), `queue` (background jobs), `scheduled` (cron every 5 minutes)                                                                              |
+| Runtime         | Cloudflare Workers, one Worker: `fetch` (TanStack Start app), `queue` (background jobs), `scheduled` (hourly cron, production only, so the database can sleep)                                           |
 | App             | TanStack Start (React 19, SSR), TanStack Router and Query, zod 4                                                                                                                                         |
 | Database        | Neon Postgres 18 in `aws-ap-southeast-1` (Singapore, the closest region with Managed Auth and Object Storage), extensions `pg_trgm`, `unaccent`, `vector` (pgvector)                                     |
 | DB access       | Drizzle ORM + `pg` through a Hyperdrive binding on Workers; direct `DATABASE_URL` for migrations, scripts and tests                                                                                      |

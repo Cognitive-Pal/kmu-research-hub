@@ -27,7 +27,6 @@ import {
   tags,
 } from "@/server/db/schema.server"
 import { authEnv, dbEnv } from "@/server/env.server"
-import { insertJob } from "@/server/repos/jobs.server"
 import { E2E } from "../e2e/accounts"
 import type { Role } from "@/domain/authz"
 import type { Executor } from "@/server/db/client.server"
@@ -317,8 +316,7 @@ try {
       }))
     )
     .onConflictDoNothing()
-  // The cron drain embeds them within a few minutes, so the meaning layer sees them too.
-  await insertJob(db, "archive_embed_batch", { ids: archiveIds })
+  // They get no embeddings: preview has no cron to run the job, and the wording layer is enough.
 
   console.info(
     `[seed-e2e] E2E institute ready on ${new URL(url).host}: 1 admin, 1 supervisor, ${E2E.students.length} students, ${ARCHIVE_TITLES.length} archive records.`

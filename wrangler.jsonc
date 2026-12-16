@@ -25,7 +25,8 @@
       { "queue": "kmu-jobs-dlq", "max_batch_size": 100 },
     ],
   },
-  "triggers": { "crons": ["*/5 * * * *"] },
+  // Hourly, not more often: every run wakes the Neon compute, which then bills for at least 5 minutes.
+  "triggers": { "crons": ["0 * * * *"] },
   // Per minute: sign-in, registration and reset per IP; public forms per IP; slips per admin; title checks per user.
   "ratelimits": [
     {
@@ -82,7 +83,8 @@
           { "queue": "kmu-jobs-preview-dlq", "max_batch_size": 100 },
         ],
       },
-      "triggers": { "crons": ["*/5 * * * *"] },
+      // No cron on preview, so its database can sleep. The empty list removes the deployed one.
+      "triggers": { "crons": [] },
       "ratelimits": [
         {
           "name": "RL_AUTH",

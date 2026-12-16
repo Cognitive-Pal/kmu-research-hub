@@ -11,37 +11,33 @@ import { testDeps } from "@/server/__tests__/helpers"
 import type { Ports } from "@/server/ports.server"
 
 const OPS = "ops@example.com"
-const HOUR = 3_600_000
 
 afterAll(closeTestDb)
 beforeEach(() => resetTestDb(["audit_log", "jobs_outbox"]))
 
-const alertAt = (ports: Ports, at: Date) =>
-  alertOpsAboutDeadJobs(testDb(), ports, OPS, at)
+const alert = (ports: Ports) => alertOpsAboutDeadJobs(testDb(), ports, OPS)
 
 describe("dead-job alerts", () => {
   it("sends nothing when no job gave up", async () => {
     const t = testDeps()
-    await alertAt(t.deps.ports, new Date())
+    await alert(t.deps.ports)
     expect(t.mailer.outbox).toEqual([])
   })
 
-  it("emails at most once an hour, then reports what arrived in between", async () => {
+  it("reports on each run only the jobs that gave up since the last alert", async () => {
     const t = testDeps()
     await recordDeadLetters(testDb(), ["job_1", "job_2"])
-    await alertAt(t.deps.ports, new Date())
+    await alert(t.deps.ports)
+    await alert(t.deps.ports)
     expect(t.mailer.outbox).toHaveLength(1)
     expect(t.mailer.outbox[0]).toMatchObject({
       to: OPS,
       subject: "Research Hub: 2 automatic tasks failed",
     })
 
+    // The next hourly run can start a moment under an hour later, so there is no time limit here.
     await recordDeadLetters(testDb(), ["job_3"])
-    await alertAt(t.deps.ports, new Date())
-    expect(t.mailer.outbox).toHaveLength(1)
-
-    const later = new Date(Date.now() + HOUR + 1000)
-    await alertAt(t.deps.ports, later)
+    await alert(t.deps.ports)
     expect(t.mailer.outbox).toHaveLength(2)
     expect(t.mailer.outbox[1]).toMatchObject({
       subject: "Research Hub: 1 automatic task failed",
@@ -57,10 +53,8 @@ describe("dead-job alerts", () => {
       },
     }
     await recordDeadLetters(testDb(), ["job_1"])
-    await expect(alertAt(broken, new Date())).rejects.toThrow(
-      "mail server down"
-    )
-    await alertAt(t.deps.ports, new Date())
+    await expect(alert(broken)).rejects.toThrow("mail server down")
+    await alert(t.deps.ports)
     expect(t.mailer.outbox).toHaveLength(1)
   })
 

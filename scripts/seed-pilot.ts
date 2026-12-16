@@ -4,7 +4,7 @@
  *   bun scripts/seed-pilot.ts --file pilot.json
  * The file follows `scripts/pilot.example.json`; keep the real one out of git. DATABASE_URL
  * picks the database and the auth calls go through the service account, as in
- * bootstrap-kmu-admin.ts. The invitation emails leave from the outbox within a few minutes,
+ * bootstrap-kmu-admin.ts. The invitation emails leave from the outbox within an hour,
  * when the Worker's cron drains it.
  */
 import { readFile } from "node:fs/promises"
