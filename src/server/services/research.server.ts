@@ -215,7 +215,7 @@ export async function supervisorOptions(deps: Deps, viewer: Viewer) {
       userId: r.userId,
       name: r.name,
       designation: r.designation,
-      expertise: r.expertise,
+      interests: r.interests,
       placesLeft,
       full: placesLeft === 0,
     }

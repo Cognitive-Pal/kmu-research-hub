@@ -7,9 +7,11 @@ import {
   seedInstituteAdmin,
   seedStudent,
   seedSupervisor,
+  seedTag,
+  tagPerson,
   viewerFor,
 } from "@/server/__tests__/seed"
-import { research, supervisors } from "@/server/db/schema.server"
+import { research } from "@/server/db/schema.server"
 import { drainPendingJobs } from "@/server/jobs/jobs.server"
 import { viewerFor as viewerOfUser } from "@/server/viewer.server"
 import { researchAccess } from "@/server/services/access.server"
@@ -58,6 +60,7 @@ beforeEach(async () => {
     "jobs_outbox",
     "counters",
     "audit_log",
+    "tags",
   ])
   await seedInstitute(testDb())
   await seedInstitute(testDb(), { id: "ins_pic", code: "PIC" })
@@ -65,10 +68,9 @@ beforeEach(async () => {
   await seedSupervisor(testDb(), "usr_farah")
   await seedSupervisor(testDb(), "usr_bilal", { instituteId: "ins_pic" })
   await seedSupervisor(testDb(), "usr_hina", { instituteId: "ins_pic" })
-  await testDb()
-    .update(supervisors)
-    .set({ expertise: ["Sports physiotherapy", "Low back pain"] })
-    .where(eq(supervisors.userId, "usr_bilal"))
+  await seedTag(testDb(), "tag_stroke", "Stroke", "interest")
+  await seedTag(testDb(), "tag_spss", "SPSS", "skill")
+  await tagPerson(testDb(), "usr_bilal", ["tag_stroke", "tag_spss"])
   await seedInstituteAdmin(testDb(), "usr_ipmr_admin")
   await seedInstituteAdmin(testDb(), "usr_pic_admin", {
     instituteId: "ins_pic",
@@ -120,15 +122,16 @@ const coSupervisorOf = async (id: string) =>
   )[0]?.c
 
 describe("KMU co-supervisors", () => {
-  it("finds KMU faculty by expertise, adds one and emails them", async () => {
+  it("finds KMU faculty by interest, adds one and emails them", async () => {
     const id = await acceptedResearch()
     const found = await searchCoSupervisors(t.deps, farah, {
       researchId: id,
-      query: "sports",
+      query: "strok",
     })
     expect(found.map((s) => s.userId)).toEqual(["usr_bilal"])
     expect(found[0]).toMatchObject({
       institute: "PIC",
+      interests: ["Stroke"],
       placesLeft: 8,
     })
 
@@ -155,6 +158,15 @@ describe("KMU co-supervisors", () => {
       code: "VALIDATION",
       message: "This research already has a co-supervisor.",
     })
+  })
+
+  it("matches a skill name", async () => {
+    const id = await acceptedResearch()
+    const found = await searchCoSupervisors(t.deps, farah, {
+      researchId: id,
+      query: "spss",
+    })
+    expect(found.map((s) => s.userId)).toEqual(["usr_bilal"])
   })
 
   it("keeps decisions with the main supervisor", async () => {

@@ -4,11 +4,14 @@ import { newId } from "@/domain/ids"
 import {
   cosupervisorRequests,
   institutes,
+  personTags,
   profiles,
   research,
   supervisors,
+  tags,
 } from "../db/schema.server"
 import { acceptedThisYearSql } from "./research.server"
+import { tagNamesSql } from "./tags.server"
 import type { Executor } from "../db/client.server"
 
 export type CosupervisorRequestRow = typeof cosupervisorRequests.$inferSelect
@@ -77,7 +80,7 @@ export async function decideCosupervisorRequest(
     .where(eq(cosupervisorRequests.id, id))
 }
 
-/** Active supervisors of live institutes matching a name or an area of expertise, with places used this year. */
+/** Active supervisors of live institutes whose name, or any interest or skill, matches, with places used this year. */
 export function searchSupervisors(
   ex: Executor,
   q: { query: string; exceptUserId: string; now: Date }
@@ -88,7 +91,7 @@ export function searchSupervisors(
       userId: supervisors.userId,
       name: profiles.fullName,
       designation: supervisors.designation,
-      expertise: supervisors.expertise,
+      interests: tagNamesSql(supervisors.userId, "interest"),
       // The short code ("PIC") keeps the picker line on one row.
       institute: institutes.code,
       places: supervisors.placesPerSession,
@@ -107,7 +110,10 @@ export function searchSupervisors(
         ne(supervisors.userId, q.exceptUserId),
         or(
           ilike(profiles.fullName, like),
-          ilike(sql`array_to_string(${supervisors.expertise}, ' ')`, like)
+          sql`exists (
+            select 1 from ${personTags} pt join ${tags} t on t.id = pt.tag_id
+            where pt.user_id = ${supervisors.userId} and t.name ilike ${like}
+          )`
         )
       )
     )

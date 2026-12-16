@@ -109,7 +109,7 @@ async function linkCoSupervisor(
     })
 }
 
-/** KMU faculty the main supervisor can add, by name or expertise, with places left this year. */
+/** KMU faculty the main supervisor can add, by name, interest or skill, with places left this year. */
 export async function searchCoSupervisors(
   deps: Deps,
   viewer: Viewer,

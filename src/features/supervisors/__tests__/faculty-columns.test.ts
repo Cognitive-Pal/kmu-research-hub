@@ -12,6 +12,10 @@ describe("matchColumns", () => {
     ).toEqual([null, "fullName", "designation", "email", "mobile"])
   })
 
+  it("skips an expertise column: supervisors pick interests themselves", () => {
+    expect(matchColumns(["Name", "Expertise"])).toEqual(["fullName", null])
+  })
+
   it("uses each field once", () => {
     expect(matchColumns(["Name", "Father name"])).toEqual(["fullName", null])
   })
@@ -28,14 +32,13 @@ describe("facultyRows", () => {
     expect(
       facultyRows(
         [["Dr. A", " a@x.com ", "Lecturer", "", "pain; rehab"]],
-        ["fullName", "email", "designation", "mobile", "expertise"]
+        ["fullName", "email", "designation", "mobile", null]
       )
     ).toEqual([
       {
         fullName: "Dr. A",
         email: "a@x.com",
         designation: "Lecturer",
-        expertise: ["pain", "rehab"],
       },
     ])
   })

@@ -156,8 +156,8 @@ export function ImportFacultyDialog({
         size="md"
       >
         <p className="muted-s">
-          A CSV or Excel file with one row per supervisor: full name, email and
-          designation, and optionally mobile and areas of expertise.
+          A CSV or Excel file with one row per supervisor: name, personal email,
+          designation, and optionally mobile.
         </p>
         {error && <Notice tone="blocked">{error}</Notice>}
         <label className="drop">

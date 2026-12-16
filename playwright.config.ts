@@ -23,7 +23,7 @@ export default defineConfig({
     {
       name: "desktop",
       use: { viewport: { width: 1280, height: 900 } },
-      testMatch: /(slip-flow|title-journey|a11y|headers)\.spec\.ts/,
+      testMatch: /(slip-flow|title-journey|people|a11y|headers)\.spec\.ts/,
       dependencies: ["setup"],
     },
   ],

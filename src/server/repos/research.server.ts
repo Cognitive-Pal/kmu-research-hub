@@ -12,6 +12,7 @@ import {
   supervisors,
 } from "../db/schema.server"
 import { joinedMembers, liveMembership } from "./members.server"
+import { tagNamesSql } from "./tags.server"
 import type { Executor } from "../db/client.server"
 import type { EventData } from "@/domain/research-events"
 import type { Stage } from "@/domain/research"
@@ -193,7 +194,7 @@ export function supervisorsWithPlaces(
       userId: supervisors.userId,
       name: profiles.fullName,
       designation: supervisors.designation,
-      expertise: supervisors.expertise,
+      interests: tagNamesSql(supervisors.userId, "interest"),
       places: supervisors.placesPerSession,
       used: sql<number>`(
         select count(*)::int from ${research}

@@ -8,6 +8,15 @@ export const sessionQuery = queryOptions({
   staleTime: 60_000,
 })
 
+/**
+ * Fetches the session again, after anything the route guards look at has changed.
+ * Not `refetchQueries`: a session that came with the server-rendered page has no query
+ * function yet, so that call would fail silently and keep the old session.
+ */
+export async function refreshSession(queryClient: QueryClient) {
+  await queryClient.fetchQuery({ ...sessionQuery, staleTime: 0 })
+}
+
 export const turnstileSiteKeyQuery = queryOptions({
   queryKey: ["turnstile-site-key"],
   queryFn: () => turnstileSiteKeyFn(),

@@ -14,6 +14,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as FirstSignInRouteImport } from './routes/first-sign-in'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LibraryRouteImport } from './routes/library'
+import { Route as PeopleRouteImport } from './routes/people'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppStudentRouteImport } from './routes/_app/_student'
@@ -24,6 +25,7 @@ import { Route as AppSupervisorRouteImport } from './routes/_app/supervisor'
 import { Route as ArchiveIdRouteImport } from './routes/archive.$id'
 import { Route as DevGalleryRouteImport } from './routes/dev/gallery'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as OnboardingInterestsRouteImport } from './routes/onboarding/interests'
 import { Route as OnboardingProfileRouteImport } from './routes/onboarding/profile'
 import { Route as RegisterIndexRouteImport } from './routes/register/index'
 import { Route as RegisterAcademicRouteImport } from './routes/register/academic'
@@ -45,6 +47,7 @@ import { Route as AppKmuIndexRouteImport } from './routes/_app/kmu/index'
 import { Route as AppKmuAuditRouteImport } from './routes/_app/kmu/audit'
 import { Route as AppKmuOpsRouteImport } from './routes/_app/kmu/ops'
 import { Route as AppKmuRulesRouteImport } from './routes/_app/kmu/rules'
+import { Route as AppKmuTagsRouteImport } from './routes/_app/kmu/tags'
 import { Route as AppSupervisorIndexRouteImport } from './routes/_app/supervisor/index'
 import { Route as AppSupervisorProfileRouteImport } from './routes/_app/supervisor/profile'
 import { Route as AppSupervisorReviewRouteImport } from './routes/_app/supervisor/review'
@@ -85,6 +88,11 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
 const LibraryRoute = LibraryRouteImport.update({
   id: '/library',
   path: '/library',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PeopleRoute = PeopleRouteImport.update({
+  id: '/people',
+  path: '/people',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -134,6 +142,11 @@ const DevGalleryRoute = DevGalleryRouteImport.update({
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingInterestsRoute = OnboardingInterestsRouteImport.update({
+  id: '/onboarding/interests',
+  path: '/onboarding/interests',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingProfileRoute = OnboardingProfileRouteImport.update({
@@ -241,6 +254,11 @@ const AppKmuRulesRoute = AppKmuRulesRouteImport.update({
   path: '/rules',
   getParentRoute: () => AppKmuRoute,
 } as any)
+const AppKmuTagsRoute = AppKmuTagsRouteImport.update({
+  id: '/tags',
+  path: '/tags',
+  getParentRoute: () => AppKmuRoute,
+} as any)
 const AppSupervisorIndexRoute = AppSupervisorIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -333,6 +351,7 @@ export interface FileRoutesByFullPath {
   '/first-sign-in': typeof FirstSignInRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/library': typeof LibraryRoute
+  '/people': typeof PeopleRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/admin': typeof AppAdminRouteWithChildren
@@ -342,6 +361,7 @@ export interface FileRoutesByFullPath {
   '/archive/$id': typeof ArchiveIdRoute
   '/dev/gallery': typeof DevGalleryRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/onboarding/interests': typeof OnboardingInterestsRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
@@ -360,6 +380,7 @@ export interface FileRoutesByFullPath {
   '/kmu/audit': typeof AppKmuAuditRoute
   '/kmu/ops': typeof AppKmuOpsRoute
   '/kmu/rules': typeof AppKmuRulesRoute
+  '/kmu/tags': typeof AppKmuTagsRoute
   '/supervisor/profile': typeof AppSupervisorProfileRoute
   '/supervisor/review': typeof AppSupervisorReviewRoute
   '/supervisor/students': typeof AppSupervisorStudentsRoute
@@ -386,11 +407,13 @@ export interface FileRoutesByTo {
   '/first-sign-in': typeof FirstSignInRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/library': typeof LibraryRoute
+  '/people': typeof PeopleRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/archive/$id': typeof ArchiveIdRoute
   '/dev/gallery': typeof DevGalleryRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/onboarding/interests': typeof OnboardingInterestsRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
@@ -409,6 +432,7 @@ export interface FileRoutesByTo {
   '/kmu/audit': typeof AppKmuAuditRoute
   '/kmu/ops': typeof AppKmuOpsRoute
   '/kmu/rules': typeof AppKmuRulesRoute
+  '/kmu/tags': typeof AppKmuTagsRoute
   '/supervisor/profile': typeof AppSupervisorProfileRoute
   '/supervisor/review': typeof AppSupervisorReviewRoute
   '/supervisor/students': typeof AppSupervisorStudentsRoute
@@ -437,6 +461,7 @@ export interface FileRoutesById {
   '/first-sign-in': typeof FirstSignInRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/library': typeof LibraryRoute
+  '/people': typeof PeopleRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/_app/_student': typeof AppStudentRouteWithChildren
@@ -447,6 +472,7 @@ export interface FileRoutesById {
   '/archive/$id': typeof ArchiveIdRoute
   '/dev/gallery': typeof DevGalleryRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/onboarding/interests': typeof OnboardingInterestsRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
@@ -465,6 +491,7 @@ export interface FileRoutesById {
   '/_app/kmu/audit': typeof AppKmuAuditRoute
   '/_app/kmu/ops': typeof AppKmuOpsRoute
   '/_app/kmu/rules': typeof AppKmuRulesRoute
+  '/_app/kmu/tags': typeof AppKmuTagsRoute
   '/_app/supervisor/profile': typeof AppSupervisorProfileRoute
   '/_app/supervisor/review': typeof AppSupervisorReviewRoute
   '/_app/supervisor/students': typeof AppSupervisorStudentsRoute
@@ -493,6 +520,7 @@ export interface FileRouteTypes {
     | '/first-sign-in'
     | '/forgot-password'
     | '/library'
+    | '/people'
     | '/reset-password'
     | '/sign-in'
     | '/admin'
@@ -502,6 +530,7 @@ export interface FileRouteTypes {
     | '/archive/$id'
     | '/dev/gallery'
     | '/invite/$token'
+    | '/onboarding/interests'
     | '/onboarding/profile'
     | '/register/academic'
     | '/register/done'
@@ -520,6 +549,7 @@ export interface FileRouteTypes {
     | '/kmu/audit'
     | '/kmu/ops'
     | '/kmu/rules'
+    | '/kmu/tags'
     | '/supervisor/profile'
     | '/supervisor/review'
     | '/supervisor/students'
@@ -546,11 +576,13 @@ export interface FileRouteTypes {
     | '/first-sign-in'
     | '/forgot-password'
     | '/library'
+    | '/people'
     | '/reset-password'
     | '/sign-in'
     | '/archive/$id'
     | '/dev/gallery'
     | '/invite/$token'
+    | '/onboarding/interests'
     | '/onboarding/profile'
     | '/register/academic'
     | '/register/done'
@@ -569,6 +601,7 @@ export interface FileRouteTypes {
     | '/kmu/audit'
     | '/kmu/ops'
     | '/kmu/rules'
+    | '/kmu/tags'
     | '/supervisor/profile'
     | '/supervisor/review'
     | '/supervisor/students'
@@ -596,6 +629,7 @@ export interface FileRouteTypes {
     | '/first-sign-in'
     | '/forgot-password'
     | '/library'
+    | '/people'
     | '/reset-password'
     | '/sign-in'
     | '/_app/_student'
@@ -606,6 +640,7 @@ export interface FileRouteTypes {
     | '/archive/$id'
     | '/dev/gallery'
     | '/invite/$token'
+    | '/onboarding/interests'
     | '/onboarding/profile'
     | '/register/academic'
     | '/register/done'
@@ -624,6 +659,7 @@ export interface FileRouteTypes {
     | '/_app/kmu/audit'
     | '/_app/kmu/ops'
     | '/_app/kmu/rules'
+    | '/_app/kmu/tags'
     | '/_app/supervisor/profile'
     | '/_app/supervisor/review'
     | '/_app/supervisor/students'
@@ -652,11 +688,13 @@ export interface RootRouteChildren {
   FirstSignInRoute: typeof FirstSignInRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LibraryRoute: typeof LibraryRoute
+  PeopleRoute: typeof PeopleRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignInRoute: typeof SignInRoute
   ArchiveIdRoute: typeof ArchiveIdRoute
   DevGalleryRoute: typeof DevGalleryRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  OnboardingInterestsRoute: typeof OnboardingInterestsRoute
   OnboardingProfileRoute: typeof OnboardingProfileRoute
   RegisterAcademicRoute: typeof RegisterAcademicRoute
   RegisterDoneRoute: typeof RegisterDoneRoute
@@ -703,6 +741,13 @@ declare module '@tanstack/react-router' {
       path: '/library'
       fullPath: '/library'
       preLoaderRoute: typeof LibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/people': {
+      id: '/people'
+      path: '/people'
+      fullPath: '/people'
+      preLoaderRoute: typeof PeopleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -773,6 +818,13 @@ declare module '@tanstack/react-router' {
       path: '/invite/$token'
       fullPath: '/invite/$token'
       preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/interests': {
+      id: '/onboarding/interests'
+      path: '/onboarding/interests'
+      fullPath: '/onboarding/interests'
+      preLoaderRoute: typeof OnboardingInterestsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding/profile': {
@@ -920,6 +972,13 @@ declare module '@tanstack/react-router' {
       path: '/rules'
       fullPath: '/kmu/rules'
       preLoaderRoute: typeof AppKmuRulesRouteImport
+      parentRoute: typeof AppKmuRoute
+    }
+    '/_app/kmu/tags': {
+      id: '/_app/kmu/tags'
+      path: '/tags'
+      fullPath: '/kmu/tags'
+      preLoaderRoute: typeof AppKmuTagsRouteImport
       parentRoute: typeof AppKmuRoute
     }
     '/_app/supervisor/': {
@@ -1114,6 +1173,7 @@ interface AppKmuRouteChildren {
   AppKmuAuditRoute: typeof AppKmuAuditRoute
   AppKmuOpsRoute: typeof AppKmuOpsRoute
   AppKmuRulesRoute: typeof AppKmuRulesRoute
+  AppKmuTagsRoute: typeof AppKmuTagsRoute
   AppKmuIndexRoute: typeof AppKmuIndexRoute
   AppKmuInstitutesIdRoute: typeof AppKmuInstitutesIdRoute
   AppKmuInstitutesIndexRoute: typeof AppKmuInstitutesIndexRoute
@@ -1123,6 +1183,7 @@ const AppKmuRouteChildren: AppKmuRouteChildren = {
   AppKmuAuditRoute: AppKmuAuditRoute,
   AppKmuOpsRoute: AppKmuOpsRoute,
   AppKmuRulesRoute: AppKmuRulesRoute,
+  AppKmuTagsRoute: AppKmuTagsRoute,
   AppKmuIndexRoute: AppKmuIndexRoute,
   AppKmuInstitutesIdRoute: AppKmuInstitutesIdRoute,
   AppKmuInstitutesIndexRoute: AppKmuInstitutesIndexRoute,
@@ -1175,11 +1236,13 @@ const rootRouteChildren: RootRouteChildren = {
   FirstSignInRoute: FirstSignInRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LibraryRoute: LibraryRoute,
+  PeopleRoute: PeopleRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignInRoute: SignInRoute,
   ArchiveIdRoute: ArchiveIdRoute,
   DevGalleryRoute: DevGalleryRoute,
   InviteTokenRoute: InviteTokenRoute,
+  OnboardingInterestsRoute: OnboardingInterestsRoute,
   OnboardingProfileRoute: OnboardingProfileRoute,
   RegisterAcademicRoute: RegisterAcademicRoute,
   RegisterDoneRoute: RegisterDoneRoute,

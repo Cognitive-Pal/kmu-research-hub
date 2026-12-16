@@ -1,6 +1,7 @@
 /** Plain words for each audit action, in the order the filter lists them. */
 export const AUDIT_ACTIONS: Record<string, string> = {
   "account.first_sign_in": "First sign-in",
+  "profile.directory_saved": "Directory profile saved",
   "student.details_saved": "Student details saved",
   "student.confirmed": "Student confirmed",
   "supervisor.added_slip": "Supervisor added with a sign-in slip",
@@ -34,6 +35,10 @@ export const AUDIT_ACTIONS: Record<string, string> = {
   "pdf.attached": "Thesis PDF attached",
   "pdf.downloaded": "Thesis PDF downloaded",
   "rules.updated": "University rules changed",
+  "tag.added": "Interest or skill added",
+  "tag.renamed": "Interest or skill renamed",
+  "tag.retired": "Interest or skill retired",
+  "tag.restored": "Interest or skill restored",
   "kmu_admin.bootstrapped": "KMU admin created",
   "job.retried": "Failed task retried",
   "job.dead_lettered": "Automatic task failed",

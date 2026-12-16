@@ -1,0 +1,84 @@
+/* People directory. The page frame, filters and chips reuse the library's styles (app-library.css). */
+
+.people-bar {
+  min-height: 36px;
+  padding-top: 16px;
+}
+.person-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+/* The chips row already ends in a line. */
+.lib-chips + .person-card {
+  border-top: 0;
+}
+.person-card .rh-person {
+  max-width: 100%;
+}
+/* Institute and program names are long: let them wrap instead of cutting them off. */
+.person-card .rh-person__name,
+.person-card .rh-person__sub {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.person-card__tags {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+.person-card__tags > div {
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr);
+  gap: 4px 12px;
+}
+.person-card__tags dt {
+  font-size: 13px;
+  line-height: 24px;
+  color: var(--ink-muted);
+}
+.person-card__tags dd {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+.person-card__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.person-card__tags summary {
+  width: fit-content;
+  font-size: 13px;
+  line-height: 24px;
+  font-weight: 500;
+  color: var(--binding);
+  cursor: pointer;
+}
+.person-card__tags details[open] summary {
+  margin-bottom: 4px;
+}
+.people-pager {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.people-sources {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  max-width: 72ch;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 900px) {
+  .person-card__tags > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

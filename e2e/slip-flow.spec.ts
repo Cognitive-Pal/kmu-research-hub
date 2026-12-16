@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { E2E } from "./accounts"
 import { hydrated, signIn, stateFile } from "./fixtures"
 
 test("an admin hands out a sign-in slip and the supervisor gets started", async ({
@@ -40,9 +41,10 @@ test("an admin hands out a sign-in slip and the supervisor gets started", async 
     page.getByRole("heading", { name: "Tell students about your work" })
   ).toBeVisible()
   await hydrated(page)
-  const expertise = page.getByLabel("Areas of expertise")
-  await expertise.fill("Cardiac rehabilitation")
-  await expertise.press("Enter")
+  await page.getByLabel("Research interests").fill(E2E.interest.name)
+  await page.getByRole("option", { name: E2E.interest.name }).click()
+  await page.getByLabel("Skills").fill(E2E.skill.name)
+  await page.getByRole("option", { name: E2E.skill.name }).click()
   await page.getByRole("button", { name: "Save and open requests" }).click()
   await expect(
     page.getByRole("heading", { name: "Supervision requests" })

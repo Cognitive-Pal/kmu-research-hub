@@ -9,6 +9,8 @@ export function formError(
   fallback = "Something went wrong. Try again."
 ): { issues: Record<string, string>; notice: string | null } {
   if (!isAppError(err)) return { issues: {}, notice: fallback }
-  const repeats = Object.values(err.issues).includes(err.message)
-  return { issues: err.issues, notice: repeats ? null : err.message }
+  // `_` marks a problem with the whole form, such as a failed bot check: no field shows it.
+  const { _: formIssue, ...issues } = err.issues
+  const repeats = !formIssue && Object.values(issues).includes(err.message)
+  return { issues, notice: repeats ? null : err.message }
 }

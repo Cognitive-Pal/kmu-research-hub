@@ -17,6 +17,8 @@ export type IdPrefix =
   | "csr"
   | "rv"
   | "inv"
+  | "tag"
+  | "msg"
 
 const ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz"
 

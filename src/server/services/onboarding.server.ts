@@ -136,7 +136,6 @@ export async function supervisorProfile(deps: Deps, viewer: Viewer) {
     name: viewer.name,
     instituteCode: inst?.code ?? "",
     designation: s.designation,
-    expertise: s.expertise,
     placesPerSession: s.placesPerSession,
     bio: s.bio ?? "",
     completed: Boolean(s.profileCompletedAt),
@@ -154,7 +153,6 @@ export async function saveSupervisorProfile(
   if (!s) throw new AppError("NOT_FOUND", "Supervisor profile not found.")
   await updateSupervisor(deps.db, viewer.userId, {
     designation: data.designation,
-    expertise: data.expertise,
     placesPerSession: data.placesPerSession,
     bio: data.bio ?? null,
     profileCompletedAt: s.profileCompletedAt ?? new Date(),

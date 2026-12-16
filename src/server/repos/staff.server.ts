@@ -16,7 +16,6 @@ export async function insertSupervisor(
     userId: string
     instituteId: string
     designation: string
-    expertise?: Array<string>
   }
 ) {
   const at = new Date()
@@ -41,7 +40,6 @@ export async function updateSupervisor(
     Pick<
       SupervisorRow,
       | "designation"
-      | "expertise"
       | "placesPerSession"
       | "bio"
       | "profileCompletedAt"

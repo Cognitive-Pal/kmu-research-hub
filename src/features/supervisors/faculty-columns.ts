@@ -1,4 +1,3 @@
-import { splitExpertise } from "@/domain/staff"
 import type { ImportInput } from "@/domain/staff"
 
 export const FACULTY_FIELDS = [
@@ -15,12 +14,6 @@ export const FACULTY_FIELDS = [
     label: "Mobile",
     required: false,
     match: /mobile|phone|cell/i,
-  },
-  {
-    key: "expertise",
-    label: "Expertise",
-    required: false,
-    match: /expertise|area|speciali|interest/i,
   },
 ] as const
 export type FacultyField = (typeof FACULTY_FIELDS)[number]["key"]
@@ -54,13 +47,11 @@ export function facultyRows(
   }
   return rows.map((r) => {
     const mobile = cell(r, "mobile")
-    const expertise = splitExpertise(cell(r, "expertise"))
     return {
       fullName: cell(r, "fullName"),
       email: cell(r, "email"),
       designation: cell(r, "designation"),
       ...(mobile ? { mobile } : {}),
-      ...(expertise.length ? { expertise } : {}),
     }
   })
 }

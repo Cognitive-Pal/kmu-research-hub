@@ -16,6 +16,7 @@ import {
   files,
   institutes,
   memberships,
+  personTags,
   profiles,
   programs,
   research,
@@ -23,6 +24,7 @@ import {
   students,
   supervisionRequests,
   supervisors,
+  tags,
 } from "@/server/db/schema.server"
 import { authEnv, dbEnv } from "@/server/env.server"
 import { insertJob } from "@/server/repos/jobs.server"
@@ -123,6 +125,20 @@ async function person(
   return id
 }
 
+/** One interest and one skill, or the sign-in gate would stop the person at /onboarding/interests. */
+async function giveTags(ex: Executor, userId: string) {
+  await ex
+    .insert(personTags)
+    .values(
+      [E2E.interest.id, E2E.skill.id].map((tagId) => ({
+        userId,
+        tagId,
+        createdAt: now,
+      }))
+    )
+    .onConflictDoNothing()
+}
+
 const { db, pool } = createDb(url, { max: 1 })
 try {
   await db
@@ -151,6 +167,26 @@ try {
       createdAt: now,
       updatedAt: now,
     })
+    .onConflictDoNothing()
+
+  await db
+    .insert(tags)
+    .values([
+      {
+        ...E2E.interest,
+        kind: "interest",
+        source: "kmu",
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        ...E2E.skill,
+        kind: "skill",
+        source: "kmu",
+        createdAt: now,
+        updatedAt: now,
+      },
+    ])
     .onConflictDoNothing()
 
   // Free the students and the supervisor from earlier runs.
@@ -210,7 +246,6 @@ try {
       userId: supervisorId,
       instituteId: E2E.instituteId,
       designation: "Assistant Professor",
-      expertise: ["Sports physiotherapy", "Musculoskeletal"],
       placesPerSession: 8,
       profileCompletedAt: now,
       createdAt: now,
@@ -220,6 +255,7 @@ try {
       target: supervisors.userId,
       set: { deactivatedAt: null, placesPerSession: 8, updatedAt: now },
     })
+  await giveTags(db, supervisorId)
 
   for (const [i, s] of E2E.students.entries()) {
     const id = await person(db, s, "student", E2E.instituteId)
@@ -237,6 +273,7 @@ try {
         updatedAt: now,
       })
       .onConflictDoNothing()
+    await giveTags(db, id)
   }
 
   // Only the row: signed-out visitors never reach the object itself.

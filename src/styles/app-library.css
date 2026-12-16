@@ -118,6 +118,14 @@
   border-bottom: 1px solid var(--line);
   margin-bottom: 4px;
 }
+/* Institute names are long: wrap them inside the chip on phones. */
+.lib-chips .rh-tag {
+  max-width: 100%;
+  height: auto;
+  min-height: 28px;
+  line-height: 18px;
+  white-space: normal;
+}
 .lib-list {
   padding-top: 8px;
 }
@@ -491,13 +499,22 @@
   }
 }
 
-/* The public header is laid out for desktop: on phones keep the wordmark and the actions only. */
+/* The public header is laid out for desktop: on phones drop the university line and put the links on a second row. */
 @media (max-width: 640px) {
   .pub .rh-pubhead {
-    gap: 12px;
-    padding: 0 16px;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    height: auto;
+    padding: 12px 16px 0;
   }
-  .pub .rh-pubhead__nav,
+  .pub .rh-pubhead__nav {
+    order: 1;
+    width: 100%;
+    margin: 4px 0 4px -12px;
+  }
+  .pub .rh-pubhead__nav a {
+    height: 44px;
+  }
   .pub .rh-wordmark__org {
     display: none;
   }

@@ -21,6 +21,8 @@ export interface MailerPort {
     subject: string
     text: string
     html?: string
+    /** Where an answer goes, when that is not our own sending address. */
+    replyTo?: string
   }) => Promise<void>
 }
 export interface EmbedderPort {

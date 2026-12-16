@@ -1,0 +1,257 @@
+import { useState } from "react"
+import {
+  Button,
+  Dialog,
+  EmptyState,
+  FacetGroup,
+  Icon,
+  Notice,
+  Pagination,
+  SearchBar,
+  Tabs,
+} from "@/components/rh"
+import { PEOPLE_PAGE_SIZE } from "@/domain/directory"
+import { pageList } from "@/domain/library"
+import { PeopleHero } from "./people-hero"
+import { MessageDialog } from "./message-dialog"
+import { PersonCard } from "./person-card"
+import type { PersonCard as Card, PeopleTab } from "@/domain/directory"
+import type { PeopleResult, PeopleSearchState } from "./people.queries"
+
+type FilterKey = "interest" | "skill" | "institute"
+
+const FILTERS: Array<{ key: FilterKey; title: string }> = [
+  { key: "interest", title: "Research interests" },
+  { key: "skill", title: "Skills" },
+  { key: "institute", title: "Institute" },
+]
+const TABS: Array<{ id: PeopleTab; label: string }> = [
+  { id: "students", label: "Students" },
+  { id: "supervisors", label: "Supervisors" },
+]
+const people = (n: number) =>
+  `${n.toLocaleString("en-US")} ${n === 1 ? "person" : "people"}`
+
+/** Name search, tabs, filters and the people found. Every change goes through `onChange`, into the URL. */
+export function PeopleSearch({
+  search,
+  result,
+  busy,
+  failed,
+  onRetry,
+  onChange,
+}: {
+  search: PeopleSearchState
+  result: PeopleResult
+  /** The people on screen belong to the previous search; the new ones are loading. */
+  busy?: boolean
+  /** The latest search failed; the people on screen are older. */
+  failed?: boolean
+  onRetry: () => void
+  onChange: (next: PeopleSearchState) => void
+}) {
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [writingTo, setWritingTo] = useState<Card | null>(null)
+  const set = (patch: PeopleSearchState) =>
+    onChange({ ...search, page: undefined, ...patch })
+
+  function toggle(key: FilterKey, value: string, on: boolean) {
+    const now = search[key] ?? []
+    const next = on ? [...now, value] : now.filter((v) => v !== value)
+    set({ [key]: next.length ? next : undefined })
+  }
+  const clearFilters = () => onChange({ tab: search.tab, q: search.q })
+
+  const labelOf = (key: FilterKey, value: string) =>
+    result.chosenTags.find((t) => t.id === value)?.name ??
+    result.facets[key].find((f) => f.value === value)?.label ??
+    value
+  const chips = FILTERS.flatMap(({ key }) =>
+    (search[key] ?? []).map((value) => ({
+      key: `${key}:${value}`,
+      label: labelOf(key, value),
+      remove: () => toggle(key, value, false),
+    }))
+  )
+
+  const facets = FILTERS.map(({ key, title }) =>
+    result.facets[key].length ? (
+      <FacetGroup
+        key={key}
+        title={title}
+        limit={8}
+        options={result.facets[key].map((f) => ({
+          label: f.label,
+          count: f.count,
+          checked: (search[key] ?? []).includes(f.value),
+        }))}
+        onChange={(label, on) => {
+          const f = result.facets[key].find((x) => x.label === label)
+          if (f) toggle(key, f.value, on)
+        }}
+      />
+    ) : null
+  )
+
+  const { page, total } = result
+  const last = Math.max(1, Math.ceil(total / PEOPLE_PAGE_SIZE))
+  const from = (page - 1) * PEOPLE_PAGE_SIZE + 1
+  const to = Math.min(page * PEOPLE_PAGE_SIZE, total)
+
+  return (
+    <>
+      <PeopleHero>
+        <SearchBar
+          key={search.q ?? ""}
+          label="Search people by name"
+          placeholder="Search by name"
+          value={search.q}
+          onSearch={(q) => set({ q: q || undefined })}
+        />
+      </PeopleHero>
+      <div className="lib-body">
+        <aside className="lib-side" aria-label="Filter people">
+          <div className="lib-side__title">
+            <span className="rh-overline">Filter people</span>
+            {chips.length ? (
+              <Button variant="link" size="sm" onClick={clearFilters}>
+                Clear all
+              </Button>
+            ) : null}
+          </div>
+          {facets}
+        </aside>
+        <section
+          className="lib-results rh-busy"
+          aria-busy={busy}
+          aria-label="People"
+        >
+          <Tabs
+            items={TABS}
+            active={search.tab ?? "students"}
+            onChange={(id) => set({ tab: id as PeopleTab })}
+          />
+          <div className="lib-bar people-bar">
+            <p className="lib-bar__count" aria-live="polite">
+              <b className="tnum">{people(total)}</b>
+              {search.q ? (
+                <>
+                  {" "}
+                  for <b>“{search.q}”</b>
+                </>
+              ) : null}
+            </p>
+            <Button
+              className="lib-filter-btn"
+              size="sm"
+              icon="filter"
+              onClick={() => setFiltersOpen(true)}
+            >
+              Filter{chips.length ? ` (${chips.length})` : ""}
+            </Button>
+          </div>
+          {chips.length ? (
+            <div className="lib-chips">
+              {chips.map((c) => (
+                <span key={c.key} className="rh-tag">
+                  {c.label}
+                  <button
+                    type="button"
+                    aria-label={`Remove filter ${c.label}`}
+                    onClick={c.remove}
+                  >
+                    <Icon name="x" />
+                  </button>
+                </span>
+              ))}
+              <Button variant="link" size="sm" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            </div>
+          ) : null}
+          {failed ? (
+            <Notice tone="blocked" title="The latest search did not load">
+              These are the people from before.{" "}
+              <button type="button" className="lib-link" onClick={onRetry}>
+                Try again
+              </button>
+            </Notice>
+          ) : null}
+          {result.people.length ? (
+            result.people.map((p) => (
+              <PersonCard
+                key={p.id}
+                person={p}
+                onMessage={() => setWritingTo(p)}
+              />
+            ))
+          ) : (
+            <EmptyState
+              icon="users"
+              title={
+                chips.length || search.q
+                  ? "No one matches these filters."
+                  : "No one is listed here yet."
+              }
+              action={
+                chips.length || search.q ? (
+                  <Button onClick={() => onChange({ tab: search.tab })}>
+                    Clear filters
+                  </Button>
+                ) : undefined
+              }
+            />
+          )}
+          {last > 1 && result.people.length ? (
+            <Pagination
+              className="people-pager"
+              summary={`Showing ${from} to ${to} of ${people(total)}`}
+              pages={pageList(page, last)}
+              current={page}
+              onPage={(p) => onChange({ ...search, page: p })}
+            />
+          ) : null}
+          <TagSources />
+        </section>
+      </div>
+      <Dialog
+        open={filtersOpen}
+        onOpenChange={setFiltersOpen}
+        title="Filter people"
+        actions={
+          <>
+            <Button variant="quiet" onClick={clearFilters}>
+              Clear all
+            </Button>
+            <Button variant="primary" onClick={() => setFiltersOpen(false)}>
+              Show {people(total)}
+            </Button>
+          </>
+        }
+      >
+        <div className="lib-sheet">{facets}</div>
+      </Dialog>
+      {writingTo ? (
+        <MessageDialog person={writingTo} onClose={() => setWritingTo(null)} />
+      ) : null}
+    </>
+  )
+}
+
+/** The credit ESCO's licence asks for, and where interests come from. */
+function TagSources() {
+  return (
+    <p className="people-sources">
+      Skills from{" "}
+      <a href="https://esco.ec.europa.eu/" rel="noreferrer">
+        ESCO
+      </a>
+      , the European Skills, Competences, Qualifications and Occupations
+      classification (European Commission, CC BY 4.0). Interests from{" "}
+      <a href="https://www.nlm.nih.gov/mesh/" rel="noreferrer">
+        MeSH
+      </a>{" "}
+      (U.S. National Library of Medicine).
+    </p>
+  )
+}

@@ -9,11 +9,15 @@ import {
   SupervisorProfileForm,
   SupervisorProfileSkeleton,
 } from "@/features/onboarding/supervisor-profile-form"
+import { myDirectoryProfileQuery } from "@/features/tags/tags.queries"
 
 export const Route = createFileRoute("/_app/supervisor/profile")({
   staticData: { crumbs: ["Account", "My profile"] },
-  loader: ({ context }) =>
-    context.queryClient.ensureQueryData(supervisorProfileQuery),
+  loader: ({ context: { queryClient } }) =>
+    Promise.all([
+      queryClient.ensureQueryData(supervisorProfileQuery),
+      queryClient.ensureQueryData(myDirectoryProfileQuery),
+    ]),
   head: () => ({ meta: [{ title: "My profile · Research Hub" }] }),
   component: Profile,
   pendingComponent: ProfilePending,
@@ -43,6 +47,7 @@ function ProfilePending() {
 
 function Profile() {
   const { data: saved } = useSuspenseQuery(supervisorProfileQuery)
+  const { data: savedDirectory } = useSuspenseQuery(myDirectoryProfileQuery)
   const [done, setDone] = useState(false)
   return (
     <>
@@ -51,6 +56,7 @@ function Profile() {
         {done && <Notice tone="success">Profile saved.</Notice>}
         <SupervisorProfileForm
           saved={saved}
+          savedDirectory={savedDirectory}
           submitLabel="Save profile"
           onSaved={() => setDone(true)}
         />

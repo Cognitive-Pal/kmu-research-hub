@@ -60,6 +60,19 @@ Set Worker secrets with `bunx wrangler secret put <NAME>` (production) or `... -
 
 `bun scripts/seed-pilot.ts --file pilot.json` adds IPMR and PIC in setup with their programs and invites each focal person. Copy `scripts/pilot.example.json`, fill in the confirmed programs and the focal people, and keep the real file out of git. Running it again adds only what is missing. The invitation emails leave within about five minutes, when the Worker's cron drains the outbox.
 
+## Interest and skill catalogue
+
+People pick research interests and skills from the `tags` table. Interests come from MeSH, skills from ESCO. Load them once per environment (local, Neon dev, production), after the migration:
+
+```bash
+DATABASE_URL=<unpooled URL> bun scripts/seed-tags.ts --mesh desc2026.xml --esco <folder>
+```
+
+- **MeSH** (public domain): download `desc<year>.gz` from <https://nlmpubs.nlm.nih.gov/projects/mesh/MESH_FILES/xmlmesh/> and unpack it with `gunzip -c desc2026.gz > desc2026.xml`. NLM stopped publishing the older ASCII format (`d<year>.bin`) after 2025.
+- **ESCO** (CC BY 4.0): on <https://esco.ec.europa.eu/en/use-esco/download> choose the classification, English, CSV. The link arrives by email. The folder needs `skills_en.csv`, `occupations_en.csv`, `occupationSkillRelations_en.csv` and `researchSkillsCollection_en.csv`. The licence requires the attribution line on `/people`, so keep it there.
+- Keep the downloads out of the repo. Pass only `--mesh` or only `--esco` to load one source.
+- It is safe to run again, for example with next year's file: tags are matched by their MeSH or ESCO reference and renamed, never duplicated. A name that another tag of the same kind already uses is skipped. Tags missing from the new file stay; a KMU admin retires them. A run also puts back the source name of any MeSH or ESCO tag that a KMU admin renamed.
+
 ## Support cases
 
 - **Supervisor lost or never used their slip:** institute admin → Supervisors → the row's **New slip**. The old one-time password stops working.
@@ -81,6 +94,7 @@ Set Worker secrets with `bunx wrangler secret put <NAME>` (production) or `... -
 - **Hide an archive record** (wrong, duplicate, or withdrawn by request): no screen yet. In the Neon SQL editor, `update research set hidden = true, updated_at = now() where research_code = '<Research ID>';` plus an audit row as above with action `research.hidden`. The library and the record page stop showing it at once. Set `hidden = false` to bring it back.
 - **Undo an archive import:** institute admin → Archive → the import → **Undo import**, within 24 hours of the import.
 - **A job failed** (email, embedding, PDF): KMU area → **Failed automatic tasks** lists them with **Retry**. The cron retries a failed job every 5 minutes. After 8 failed attempts it stops. `OPS_EMAIL` then gets an alert, as it does for dead-lettered queue messages (at most one an hour, with the count).
+- **Someone reports a message from the people directory:** the forwarded email carries a reference (`msg_…`). Run `select sender_name, sender_email, ip_hash, created_at from contact_messages where id = '<reference>';`. The message text is not stored, so keep the forwarded email. Records are deleted after 90 days.
 
 ## Logs and dashboards
 

@@ -13,6 +13,9 @@ export const E2E = {
     { name: "E2E Student One", email: "e2e-student-1@example.com" },
     { name: "E2E Student Two", email: "e2e-student-2@example.com" },
   ],
+  /** Catalogue entries of our own, so the suite does not need the MeSH and ESCO files. */
+  interest: { id: "tag_e2e_interest", name: "E2E interest" },
+  skill: { id: "tag_e2e_skill", name: "E2E skill" },
   kmu: { name: "E2E KMU Admin", email: "e2e-kmu@example.com" },
 } as const
 

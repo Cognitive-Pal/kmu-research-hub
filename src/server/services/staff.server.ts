@@ -174,7 +174,6 @@ type Person = {
   email: string
   designation: string
   mobile?: string
-  expertise?: Array<string>
 }
 
 async function createSupervisor(
@@ -208,7 +207,6 @@ async function createSupervisor(
         userId: id,
         instituteId: inst.id,
         designation: p.designation,
-        expertise: p.expertise,
       })
       if (access === "invitation")
         await sendInvitation(
