@@ -48,7 +48,7 @@ async function seedProfile(
   db: Executor,
   userId: string,
   role: Membership["role"],
-  instituteId: string
+  instituteId: string | null
 ) {
   const at = new Date()
   await db.insert(profiles).values({
@@ -125,6 +125,10 @@ export async function seedInstituteAdmin(
   { instituteId = "ins_ipmr" }: { instituteId?: string } = {}
 ) {
   await seedProfile(db, userId, "institute_admin", instituteId)
+}
+
+export async function seedKmuAdmin(db: Executor, userId: string) {
+  await seedProfile(db, userId, "kmu_admin", null)
 }
 
 export const viewerFor = (userId: string, ms: Array<Membership>): Viewer => ({

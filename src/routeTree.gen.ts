@@ -47,6 +47,7 @@ import { Route as AppKmuIndexRouteImport } from './routes/_app/kmu/index'
 import { Route as AppKmuAuditRouteImport } from './routes/_app/kmu/audit'
 import { Route as AppKmuOpsRouteImport } from './routes/_app/kmu/ops'
 import { Route as AppKmuRulesRouteImport } from './routes/_app/kmu/rules'
+import { Route as AppKmuTagsRouteImport } from './routes/_app/kmu/tags'
 import { Route as AppSupervisorIndexRouteImport } from './routes/_app/supervisor/index'
 import { Route as AppSupervisorProfileRouteImport } from './routes/_app/supervisor/profile'
 import { Route as AppSupervisorReviewRouteImport } from './routes/_app/supervisor/review'
@@ -253,6 +254,11 @@ const AppKmuRulesRoute = AppKmuRulesRouteImport.update({
   path: '/rules',
   getParentRoute: () => AppKmuRoute,
 } as any)
+const AppKmuTagsRoute = AppKmuTagsRouteImport.update({
+  id: '/tags',
+  path: '/tags',
+  getParentRoute: () => AppKmuRoute,
+} as any)
 const AppSupervisorIndexRoute = AppSupervisorIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -374,6 +380,7 @@ export interface FileRoutesByFullPath {
   '/kmu/audit': typeof AppKmuAuditRoute
   '/kmu/ops': typeof AppKmuOpsRoute
   '/kmu/rules': typeof AppKmuRulesRoute
+  '/kmu/tags': typeof AppKmuTagsRoute
   '/supervisor/profile': typeof AppSupervisorProfileRoute
   '/supervisor/review': typeof AppSupervisorReviewRoute
   '/supervisor/students': typeof AppSupervisorStudentsRoute
@@ -425,6 +432,7 @@ export interface FileRoutesByTo {
   '/kmu/audit': typeof AppKmuAuditRoute
   '/kmu/ops': typeof AppKmuOpsRoute
   '/kmu/rules': typeof AppKmuRulesRoute
+  '/kmu/tags': typeof AppKmuTagsRoute
   '/supervisor/profile': typeof AppSupervisorProfileRoute
   '/supervisor/review': typeof AppSupervisorReviewRoute
   '/supervisor/students': typeof AppSupervisorStudentsRoute
@@ -483,6 +491,7 @@ export interface FileRoutesById {
   '/_app/kmu/audit': typeof AppKmuAuditRoute
   '/_app/kmu/ops': typeof AppKmuOpsRoute
   '/_app/kmu/rules': typeof AppKmuRulesRoute
+  '/_app/kmu/tags': typeof AppKmuTagsRoute
   '/_app/supervisor/profile': typeof AppSupervisorProfileRoute
   '/_app/supervisor/review': typeof AppSupervisorReviewRoute
   '/_app/supervisor/students': typeof AppSupervisorStudentsRoute
@@ -540,6 +549,7 @@ export interface FileRouteTypes {
     | '/kmu/audit'
     | '/kmu/ops'
     | '/kmu/rules'
+    | '/kmu/tags'
     | '/supervisor/profile'
     | '/supervisor/review'
     | '/supervisor/students'
@@ -591,6 +601,7 @@ export interface FileRouteTypes {
     | '/kmu/audit'
     | '/kmu/ops'
     | '/kmu/rules'
+    | '/kmu/tags'
     | '/supervisor/profile'
     | '/supervisor/review'
     | '/supervisor/students'
@@ -648,6 +659,7 @@ export interface FileRouteTypes {
     | '/_app/kmu/audit'
     | '/_app/kmu/ops'
     | '/_app/kmu/rules'
+    | '/_app/kmu/tags'
     | '/_app/supervisor/profile'
     | '/_app/supervisor/review'
     | '/_app/supervisor/students'
@@ -962,6 +974,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppKmuRulesRouteImport
       parentRoute: typeof AppKmuRoute
     }
+    '/_app/kmu/tags': {
+      id: '/_app/kmu/tags'
+      path: '/tags'
+      fullPath: '/kmu/tags'
+      preLoaderRoute: typeof AppKmuTagsRouteImport
+      parentRoute: typeof AppKmuRoute
+    }
     '/_app/supervisor/': {
       id: '/_app/supervisor/'
       path: '/'
@@ -1154,6 +1173,7 @@ interface AppKmuRouteChildren {
   AppKmuAuditRoute: typeof AppKmuAuditRoute
   AppKmuOpsRoute: typeof AppKmuOpsRoute
   AppKmuRulesRoute: typeof AppKmuRulesRoute
+  AppKmuTagsRoute: typeof AppKmuTagsRoute
   AppKmuIndexRoute: typeof AppKmuIndexRoute
   AppKmuInstitutesIdRoute: typeof AppKmuInstitutesIdRoute
   AppKmuInstitutesIndexRoute: typeof AppKmuInstitutesIndexRoute
@@ -1163,6 +1183,7 @@ const AppKmuRouteChildren: AppKmuRouteChildren = {
   AppKmuAuditRoute: AppKmuAuditRoute,
   AppKmuOpsRoute: AppKmuOpsRoute,
   AppKmuRulesRoute: AppKmuRulesRoute,
+  AppKmuTagsRoute: AppKmuTagsRoute,
   AppKmuIndexRoute: AppKmuIndexRoute,
   AppKmuInstitutesIdRoute: AppKmuInstitutesIdRoute,
   AppKmuInstitutesIndexRoute: AppKmuInstitutesIndexRoute,

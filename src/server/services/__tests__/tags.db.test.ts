@@ -1,8 +1,13 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import { closeTestDb, resetTestDb, testDb } from "@/server/db/test-db.server"
+import { auditLog } from "@/server/db/schema.server"
 import {
+  addTag,
+  adminListTags,
   myDirectoryProfile,
   needsTags,
+  renameTagAsAdmin,
+  retireTag,
   saveDirectoryProfile,
   searchTagCatalogue,
 } from "@/server/services/tags.server"
@@ -10,6 +15,7 @@ import { testDeps } from "@/server/__tests__/helpers"
 import {
   seedInstitute,
   seedInstituteAdmin,
+  seedKmuAdmin,
   seedStudent,
   seedSupervisor,
   seedTag,
@@ -26,6 +32,7 @@ const supervisor = viewerFor("u_sara", [
 const admin = viewerFor("u_adm", [
   { role: "institute_admin", instituteId: "ins_ipmr" },
 ])
+const kmu = viewerFor("u_kmu", [{ role: "kmu_admin", instituteId: null }])
 
 afterAll(closeTestDb)
 beforeEach(async () => {
@@ -45,6 +52,7 @@ beforeEach(async () => {
   await seedStudent(db, "u_amna")
   await seedSupervisor(db, "u_sara")
   await seedInstituteAdmin(db, "u_adm")
+  await seedKmuAdmin(db, "u_kmu")
   await seedTag(db, "tag_stroke", "Stroke", "interest")
   await seedTag(db, "tag_stroke_rehab", "Stroke Rehabilitation", "interest")
   await seedTag(db, "tag_old", "Old Topic", "interest", { retired: true })
@@ -144,5 +152,119 @@ describe("needsTags", () => {
     ])
     expect(await needsTags(deps, fresh)).toBe(false)
     expect(await needsTags(deps, admin)).toBe(false)
+  })
+})
+
+describe("KMU admin catalogue", () => {
+  const list = (q: string, page = 1) =>
+    adminListTags(testDeps().deps, kmu, { kind: "interest", q, page })
+
+  it("adds a tag and refuses a duplicate name in any case", async () => {
+    const { deps } = testDeps()
+    await addTag(deps, kmu, { kind: "skill", name: "Kinesio taping" })
+    await expect(
+      addTag(deps, kmu, { kind: "skill", name: "kinesio TAPING" })
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      issues: { name: "This skill is already in the list." },
+    })
+    const found = await searchTagCatalogue(deps, { kind: "skill", q: "kines" })
+    expect(found.map((t) => t.name)).toEqual(["Kinesio taping"])
+  })
+
+  it("renames and retires, and lists with how many people use each tag", async () => {
+    const { deps } = testDeps()
+    await tagPerson(testDb(), "u_amna", ["tag_stroke"])
+    await renameTagAsAdmin(deps, kmu, {
+      id: "tag_stroke",
+      name: "Stroke (cerebrovascular)",
+    })
+    await retireTag(deps, kmu, { id: "tag_stroke", retired: true })
+    const r = await list("stroke (")
+    expect(r).toMatchObject({
+      total: 1,
+      rows: [
+        {
+          id: "tag_stroke",
+          name: "Stroke (cerebrovascular)",
+          retired: true,
+          people: 1,
+        },
+      ],
+    })
+  })
+
+  it("refuses to rename a tag to a name already in use", async () => {
+    const { deps } = testDeps()
+    await expect(
+      renameTagAsAdmin(deps, kmu, {
+        id: "tag_stroke",
+        name: "stroke rehabilitation",
+      })
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      issues: { name: "This interest is already in the list." },
+    })
+  })
+
+  it("offers a restored tag in the picker again", async () => {
+    const { deps } = testDeps()
+    await retireTag(deps, kmu, { id: "tag_old", retired: false })
+    const found = await searchTagCatalogue(deps, { kind: "interest", q: "old" })
+    expect(found.map((t) => t.id)).toEqual(["tag_old"])
+  })
+
+  it("lists 50 to a page, A to Z", async () => {
+    const { deps } = testDeps()
+    for (let i = 1; i <= 51; i++)
+      await addTag(deps, kmu, {
+        kind: "interest",
+        name: `Page test ${String(i).padStart(2, "0")}`,
+      })
+    const first = await list("page test")
+    expect(first.rows).toHaveLength(50)
+    expect(first.total).toBe(51)
+    const second = await list("page test", 2)
+    expect(second.rows.map((r) => r.name)).toEqual(["Page test 51"])
+  })
+
+  it("writes every change to the audit log", async () => {
+    const { deps } = testDeps()
+    await addTag(deps, kmu, { kind: "skill", name: "Dry needling" })
+    await renameTagAsAdmin(deps, kmu, { id: "tag_spss", name: "SPSS software" })
+    await retireTag(deps, kmu, { id: "tag_spss", retired: true })
+    await retireTag(deps, kmu, { id: "tag_spss", retired: false })
+    const rows = await testDb()
+      .select({ action: auditLog.action, actorId: auditLog.actorId })
+      .from(auditLog)
+    expect(rows.map((r) => r.action).sort()).toEqual([
+      "tag.added",
+      "tag.renamed",
+      "tag.restored",
+      "tag.retired",
+    ])
+    expect(rows.every((r) => r.actorId === "u_kmu")).toBe(true)
+  })
+
+  it("answers NOT_FOUND for an unknown tag", async () => {
+    const { deps } = testDeps()
+    await expect(
+      renameTagAsAdmin(deps, kmu, { id: "tag_nope", name: "Anything" })
+    ).rejects.toMatchObject({ code: "NOT_FOUND" })
+    await expect(
+      retireTag(deps, kmu, { id: "tag_nope", retired: true })
+    ).rejects.toMatchObject({ code: "NOT_FOUND" })
+  })
+
+  it("refuses an institute admin", async () => {
+    const { deps } = testDeps()
+    const calls = [
+      () => adminListTags(deps, admin, { kind: "skill", q: "", page: 1 }),
+      () => addTag(deps, admin, { kind: "skill", name: "Anything" }),
+      () => renameTagAsAdmin(deps, admin, { id: "tag_spss", name: "Anything" }),
+      () => retireTag(deps, admin, { id: "tag_spss", retired: true }),
+    ]
+    for (const call of calls)
+      await expect(call()).rejects.toMatchObject({ code: "FORBIDDEN" })
   })
 })

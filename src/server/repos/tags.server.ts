@@ -1,10 +1,11 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm"
 import { newId } from "@/domain/ids"
+import { TAG_PAGE_SIZE } from "@/domain/tags"
 import { personTags, profiles, tags } from "../db/schema.server"
 import type { AnyColumn, SQL } from "drizzle-orm"
 import type { Executor } from "../db/client.server"
 import type { SourceTag } from "@/domain/tag-sources"
-import type { Tag, TagKind } from "@/domain/tags"
+import type { Tag, TagKind, TagListInput } from "@/domain/tags"
 
 /** Makes typed text safe inside a LIKE pattern: %, _ and backslash match themselves. */
 export const escapeLike = (q: string) => q.replace(/[\\%_]/g, (c) => `\\${c}`)
@@ -105,6 +106,70 @@ export async function setListed(ex: Executor, userId: string, listed: boolean) {
     .update(profiles)
     .set({ listed, updatedAt: new Date() })
     .where(eq(profiles.id, userId))
+}
+
+/** The whole catalogue, retired tags included, with how many people hold each one. */
+export async function listTags(ex: Executor, f: TagListInput) {
+  const where = and(
+    eq(tags.kind, f.kind),
+    f.q ? sql`${tags.name} ilike ${`%${escapeLike(f.q)}%`}` : undefined
+  )
+  // Nested for the same reason as `owner` in tagNamesSql.
+  const tagId = sql`${tags.id}`
+  const [rows, total] = await Promise.all([
+    ex
+      .select({
+        id: tags.id,
+        name: tags.name,
+        source: tags.source,
+        retired: sql<boolean>`${tags.retiredAt} is not null`,
+        people: sql<number>`(select count(*)::int from ${personTags} pt where pt.tag_id = ${tagId})`,
+      })
+      .from(tags)
+      .where(where)
+      .orderBy(asc(tags.name), asc(tags.id))
+      .limit(TAG_PAGE_SIZE)
+      .offset((f.page - 1) * TAG_PAGE_SIZE),
+    ex.$count(tags, where),
+  ])
+  return { rows, total }
+}
+
+export async function getTag(ex: Executor, id: string) {
+  const [tag] = await ex.select().from(tags).where(eq(tags.id, id))
+  return tag
+}
+
+/** Adds a KMU tag and returns its id. */
+export async function insertTag(
+  ex: Executor,
+  tag: { kind: TagKind; name: string }
+): Promise<string> {
+  const id = newId("tag")
+  const at = new Date()
+  await ex
+    .insert(tags)
+    .values({ id, ...tag, source: "kmu", createdAt: at, updatedAt: at })
+  return id
+}
+
+export async function renameTag(ex: Executor, id: string, name: string) {
+  await ex
+    .update(tags)
+    .set({ name, updatedAt: new Date() })
+    .where(eq(tags.id, id))
+}
+
+export async function setTagRetired(
+  ex: Executor,
+  id: string,
+  retired: boolean
+) {
+  const at = new Date()
+  await ex
+    .update(tags)
+    .set({ retiredAt: retired ? at : null, updatedAt: at })
+    .where(eq(tags.id, id))
 }
 
 /** A person's tag names of one kind, A to Z, for use inside another select. */

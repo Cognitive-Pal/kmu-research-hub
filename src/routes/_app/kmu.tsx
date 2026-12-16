@@ -31,6 +31,11 @@ function KmuLayout() {
           icon: "sliders",
           link: { to: "/kmu/rules" },
         },
+        {
+          label: "Interests and skills",
+          icon: "layers",
+          link: { to: "/kmu/tags" },
+        },
       ],
     },
     {
