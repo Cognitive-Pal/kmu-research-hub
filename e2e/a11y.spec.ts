@@ -5,6 +5,7 @@ import type { Role } from "./fixtures"
 
 const PAGES: Array<{ path: string; as?: Role }> = [
   { path: "/library" },
+  { path: "/people" },
   { path: "/sign-in" },
   { path: "/register" },
   { path: "/home", as: "student" },
@@ -12,6 +13,7 @@ const PAGES: Array<{ path: string; as?: Role }> = [
   { path: "/admin", as: "admin" },
   { path: "/admin/supervisors", as: "admin" },
   { path: "/kmu/institutes", as: "kmu" },
+  { path: "/kmu/tags", as: "kmu" },
 ]
 
 for (const { path, as } of PAGES)

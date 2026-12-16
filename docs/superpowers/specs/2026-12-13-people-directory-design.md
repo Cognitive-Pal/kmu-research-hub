@@ -1,6 +1,6 @@
 # People directory: interests, skills and contact
 
-Date: 13 Dec 2026. Status: approved by User, 13 Dec 2026. Extends the MVP spec (`2026-11-28-kmu-research-hub-mvp-spec.md`); when this work ships, its decisions move into that spec as D13 to D16.
+Date: 13 Dec 2026. Status: built (approved by User, 13 Dec 2026). Extends the MVP spec (`2026-11-28-kmu-research-hub-mvp-spec.md`), which now carries its decisions as D13 to D16 and a summary in section 6.8.
 
 ## 1. Goal
 
