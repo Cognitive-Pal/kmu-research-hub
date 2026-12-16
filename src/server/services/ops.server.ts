@@ -69,7 +69,7 @@ export async function retryJob(deps: Deps, viewer: Viewer, jobId: string) {
     if (!(await resetAttempts(tx, jobId)))
       throw new AppError(
         "NOT_FOUND",
-        "This job is already done or no longer exists."
+        "This task is already done or no longer exists."
       )
     await writeAudit(tx, {
       actorId: viewer.userId,

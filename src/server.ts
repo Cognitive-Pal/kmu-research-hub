@@ -3,7 +3,10 @@ import handler from "@tanstack/react-start/server-entry"
 import { workersAiEmbedder } from "@/server/ai/workers-ai.server"
 import { neonAuth } from "@/server/auth/neon-auth.server"
 import { createDb } from "@/server/db/client.server"
-import { handleDeadLetters } from "@/server/jobs/dead-letter.server"
+import {
+  alertOpsAboutDeadJobs,
+  recordDeadLetters,
+} from "@/server/jobs/dead-letter.server"
 import { runHourlyTasks } from "@/server/jobs/hourly.server"
 import { drainPendingJobs, runJob } from "@/server/jobs/jobs.server"
 import { cloudflareRateLimits } from "@/server/rate-limit.server"
@@ -100,12 +103,10 @@ export default {
 
   async queue(batch, env, ctx) {
     if (batch.queue.endsWith("-dlq")) {
-      await inScope(env as AppEnv, ctx, ({ db, ports }) =>
-        handleDeadLetters(
+      await inScope(env as AppEnv, ctx, ({ db }) =>
+        recordDeadLetters(
           db,
-          ports,
-          batch.messages.map((m) => String(m.body)),
-          env.OPS_EMAIL
+          batch.messages.map((m) => String(m.body))
         )
       )
       batch.ackAll()
@@ -132,6 +133,7 @@ export default {
       if (new Date().getUTCMinutes() < 5) await runHourlyTasks(db, ports)
       // Jobs whose queue message was lost: anything pending for more than 2 minutes.
       await drainPendingJobs(db, ports, { olderThanMs: 120_000, limit: 50 })
+      await alertOpsAboutDeadJobs(db, ports, env.OPS_EMAIL, ports.now())
     })
   },
 } satisfies ExportedHandler<Env, string>

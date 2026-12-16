@@ -1,11 +1,13 @@
 import { workerScope } from "../scope.server"
 import {
+  MAX_ATTEMPTS,
   claimJob,
   claimPending,
   insertJob,
   markDone,
   markFailed,
 } from "../repos/jobs.server"
+import { recordDeadLetters } from "./dead-letter.server"
 import type { Db, Executor, Tx } from "../db/client.server"
 import type { Ports } from "../ports.server"
 import type { JobRow } from "../repos/jobs.server"
@@ -82,7 +84,8 @@ async function execute(tx: Tx, ports: Ports, job: JobRow): Promise<void> {
       await markDone(sp, job.id)
     })
   } catch (error) {
-    await markFailed(tx, job.id, describe(error))
+    const attempts = await markFailed(tx, job.id, describe(error))
+    if (attempts === MAX_ATTEMPTS) await recordDeadLetters(tx, [job.id])
   }
 }
 

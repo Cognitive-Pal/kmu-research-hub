@@ -6,7 +6,7 @@ import type { Executor } from "../db/client.server"
 export type JobRow = typeof jobsOutbox.$inferSelect
 
 /** A job past this many failed attempts stays in the table for a person to look at. */
-const MAX_ATTEMPTS = 8
+export const MAX_ATTEMPTS = 8
 
 export async function insertJob(
   ex: Executor,
@@ -62,18 +62,21 @@ export async function markDone(ex: Executor, id: string): Promise<void> {
     .where(eq(jobsOutbox.id, id))
 }
 
+/** Records a failed attempt and returns how many there have been. */
 export async function markFailed(
   ex: Executor,
   id: string,
   message: string
-): Promise<void> {
-  await ex
+): Promise<number> {
+  const [row] = await ex
     .update(jobsOutbox)
     .set({
       attempts: sql`${jobsOutbox.attempts} + 1`,
       lastError: message.slice(0, 500),
     })
     .where(eq(jobsOutbox.id, id))
+    .returning({ attempts: jobsOutbox.attempts })
+  return row?.attempts ?? 0
 }
 
 export async function markSent(

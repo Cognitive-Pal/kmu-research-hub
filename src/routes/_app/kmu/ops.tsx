@@ -15,15 +15,15 @@ import { failedJobsQuery } from "@/features/ops/ops.queries"
 import { isAppError } from "@/lib/app-error"
 
 export const Route = createFileRoute("/_app/kmu/ops")({
-  staticData: { crumbs: ["Operations", "Failed jobs"] },
+  staticData: { crumbs: ["Operations", "Failed automatic tasks"] },
   loader: ({ context }) => context.queryClient.ensureQueryData(failedJobsQuery),
-  head: () => ({ meta: [{ title: "Failed jobs · Research Hub" }] }),
+  head: () => ({ meta: [{ title: "Failed automatic tasks · Research Hub" }] }),
   component: FailedJobs,
   pendingComponent: FailedJobsPending,
 })
 
 const COLUMNS = [
-  { key: "kind", label: "Job", width: 170 },
+  { key: "kind", label: "Task", width: 170 },
   { key: "error", label: "Last error" },
   { key: "attempts", label: "Tries", numeric: true, width: 70 },
   { key: "created", label: "Created", width: 170 },
@@ -34,10 +34,11 @@ function Head() {
   return (
     <div className="rh-pagehead">
       <div className="rh-pagehead__txt">
-        <h1>Failed jobs</h1>
+        <h1>Failed automatic tasks</h1>
         <p>
-          Background work (emails, embeddings) that failed three times or more.
-          Retry once the cause is fixed.
+          Work the system does by itself, like sending emails and preparing
+          titles for the similarity check. These tasks failed three times or
+          more. Retry once the cause is fixed.
         </p>
       </div>
     </div>
@@ -51,8 +52,8 @@ function FailedJobsPending() {
       <Head />
       <EmptyState
         icon="check-circle"
-        title={<SkelText>No failed jobs</SkelText>}
-        body={<SkelText>Emails and embeddings are going through.</SkelText>}
+        title={<SkelText>No failed tasks</SkelText>}
+        body={<SkelText>All automatic tasks are going through.</SkelText>}
       />
     </PendingPage>
   )
@@ -68,7 +69,7 @@ function FailedJobs() {
         <Notice tone="blocked">
           {isAppError(retry.error)
             ? retry.error.message
-            : "The job could not be retried. Try again."}
+            : "The task could not be retried. Try again."}
         </Notice>
       ) : null}
       {jobs.length ? (
@@ -95,8 +96,8 @@ function FailedJobs() {
       ) : (
         <EmptyState
           icon="check-circle"
-          title="No failed jobs"
-          body="Emails and embeddings are going through."
+          title="No failed tasks"
+          body="All automatic tasks are going through."
         />
       )}
     </>

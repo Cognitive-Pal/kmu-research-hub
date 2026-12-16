@@ -1,47 +1,54 @@
 import { countAuditSince, lastAuditAt, writeAudit } from "../repos/audit.server"
-import type { Db } from "../db/client.server"
+import type { Db, Executor } from "../db/client.server"
 import type { Ports } from "../ports.server"
 
 const HOUR = 3_600_000
 
+/** Records jobs that ran out of attempts or that the queue gave up on; the next cron run alerts ops. */
+export async function recordDeadLetters(
+  ex: Executor,
+  jobIds: Array<string>
+): Promise<void> {
+  console.error(`[jobs] ${jobIds.length} job(s) gave up:`, jobIds)
+  for (const id of jobIds)
+    await writeAudit(ex, {
+      actorId: null,
+      action: "job.dead_lettered",
+      subjectType: "job",
+      subjectId: id,
+    })
+}
+
 /**
- * Messages the queue gave up on. Each one is recorded in the audit log; the ops address gets at
- * most one email an hour, with how many arrived since the last email.
+ * Emails the ops address how many jobs gave up since the last alert, at most once an hour.
+ * The alert is recorded only after the email is sent, so a failed send is tried again next run.
  */
-export async function handleDeadLetters(
+export async function alertOpsAboutDeadJobs(
   db: Db,
   ports: Ports,
-  jobIds: Array<string>,
-  opsEmail: string
+  opsEmail: string,
+  now: Date
 ): Promise<void> {
-  console.error(`[queue] ${jobIds.length} job(s) dead-lettered:`, jobIds)
-  const lastAlert = await db.transaction(async (tx) => {
-    for (const id of jobIds)
-      await writeAudit(tx, {
-        actorId: null,
-        action: "job.dead_lettered",
-        subjectType: "job",
-        subjectId: id,
-      })
-    return lastAuditAt(tx, "ops.dead_letter_alert")
-  })
-  if (lastAlert && Date.now() - lastAlert.getTime() < HOUR) return
-
+  const lastAlert = await lastAuditAt(db, "ops.dead_letter_alert")
+  if (lastAlert && now.getTime() - lastAlert.getTime() < HOUR) return
   const count = await countAuditSince(
     db,
     "job.dead_lettered",
     lastAlert ?? new Date(0)
   )
+  if (!count) return
+
+  const tasks = count === 1 ? "1 automatic task" : `${count} automatic tasks`
   await ports.mailer.send({
     to: opsEmail,
-    subject: `Research Hub: ${count} background job(s) gave up`,
-    text: `${count} background job(s) failed every retry and went to the dead-letter queue. Open Failed jobs in the KMU admin area to look at them and retry.`,
+    subject: `Research Hub: ${tasks} failed`,
+    text: `${tasks} kept failing and may need a manual retry. Open Failed automatic tasks in the KMU admin area to look.`,
   })
   await writeAudit(db, {
     actorId: null,
     action: "ops.dead_letter_alert",
     subjectType: "job",
-    subjectId: jobIds[0] ?? "none",
+    subjectId: "all",
     data: { count },
   })
 }

@@ -35,9 +35,9 @@ export const AUDIT_ACTIONS: Record<string, string> = {
   "pdf.downloaded": "Thesis PDF downloaded",
   "rules.updated": "University rules changed",
   "kmu_admin.bootstrapped": "KMU admin created",
-  "job.retried": "Failed job retried",
-  "job.dead_lettered": "Job gave up",
-  "ops.dead_letter_alert": "Ops alerted about failed jobs",
+  "job.retried": "Failed task retried",
+  "job.dead_lettered": "Automatic task failed",
+  "ops.dead_letter_alert": "Technical team alerted about failed tasks",
 }
 
 export const auditActionLabel = (action: string) =>
@@ -45,9 +45,9 @@ export const auditActionLabel = (action: string) =>
 
 /** Plain words for each background job kind. */
 const JOB_KINDS: Record<string, string> = {
-  email: "Email",
-  embed_research: "Title embedding",
-  archive_embed_batch: "Archive embeddings",
+  email: "Send an email",
+  embed_research: "Prepare a title for the similarity check",
+  archive_embed_batch: "Prepare archive titles for the similarity check",
   expire_invitations: "Expire invitations",
 }
 
