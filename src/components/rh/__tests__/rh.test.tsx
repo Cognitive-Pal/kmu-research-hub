@@ -4,6 +4,7 @@ import {
   Button,
   Icon,
   ResearchId,
+  Select,
   SimilarityBadge,
   SimilarityMeter,
   StatusBadge,
@@ -34,6 +35,14 @@ describe("design system components", () => {
     expect(
       html(<SimilarityMeter score={10} rules={{ warnAt: 40, blockAt: 70 }} />)
     ).toContain("grid-template-columns:40fr 30fr 30fr")
+  })
+  it("shows a select's empty option as its value, and a prompt without one", () => {
+    const actions = [{ value: "added", label: "Added" }]
+    const withAll = [{ value: "", label: "All actions" }, ...actions]
+    const shown = html(<Select options={withAll} value="" />)
+    expect(shown).toContain("All actions")
+    expect(shown).not.toContain("Choose")
+    expect(html(<Select options={actions} value="" />)).toContain("Choose")
   })
   it("shows status words", () => {
     expect(html(<StatusBadge status="pending" />)).toContain(

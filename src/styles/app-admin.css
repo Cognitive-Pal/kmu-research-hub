@@ -390,12 +390,15 @@ label.drop:focus-within {
 /* Audit log and failed jobs */
 .audit-filters {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
-.audit-filters .rh-select {
-  min-width: 200px;
+@media (min-width: 901px) {
+  .audit-filters .rh-select {
+    width: 280px;
+  }
 }
 .audit-when {
   font-variant-numeric: tabular-nums;

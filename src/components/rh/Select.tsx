@@ -21,10 +21,13 @@ export type SelectProps = {
   "aria-describedby"?: string
 }
 
-const toItem = (o: SelectOption) =>
-  typeof o === "string" ? { value: o, label: o } : o
+/** Base UI's empty value is null: an option such as "All actions" needs it to show and tick when chosen. */
+const toItem = (o: SelectOption) => {
+  const { value, label } = typeof o === "string" ? { value: o, label: o } : o
+  return { value: value || null, label }
+}
 
-/** A styled listbox (Base UI). An empty value shows the placeholder. */
+/** A styled listbox (Base UI). An empty value shows the option for it, or the placeholder. */
 export function Select({
   options,
   placeholder,
@@ -72,7 +75,7 @@ export function Select({
             <BaseSelect.List className="rh-select-list">
               {items.map((o) => (
                 <BaseSelect.Item
-                  key={o.value}
+                  key={o.value ?? ""}
                   value={o.value}
                   className="rh-select-item"
                 >

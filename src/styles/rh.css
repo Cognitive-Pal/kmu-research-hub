@@ -106,7 +106,8 @@ body {
   outline: none; border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus);
 }
 .rh-input[aria-invalid="true"], .rh-textarea[aria-invalid="true"] { border-color: var(--blocked); box-shadow: 0 0 0 1px var(--blocked); }
-.rh-input[readonly] { background: var(--surface-sunken); border-color: var(--line); }
+.rh-input[readonly], .rh-input:disabled { background: var(--surface-sunken); border-color: var(--line); }
+.rh-input:disabled { color: var(--ink-muted); cursor: not-allowed; }
 .rh-input--mono { font-family: var(--font-mono); font-size: 14px; letter-spacing: 0.02em; }
 .rh-textarea { display: block; padding: 10px 12px; min-height: 128px; resize: vertical; }
 .rh-inputwrap { position: relative; display: flex; align-items: center; }
@@ -114,8 +115,9 @@ body {
 .rh-inputwrap > .rh-input { padding-left: 40px; }
 .rh-select { display: flex; align-items: center; gap: 8px; height: var(--input-height); padding: 0 12px; text-align: left; cursor: pointer; }
 .rh-select[aria-invalid="true"] { border-color: var(--blocked); box-shadow: 0 0 0 1px var(--blocked); }
-.rh-select:hover:not([data-disabled]) { border-color: var(--ink-muted); }
-.rh-select[data-disabled] { cursor: not-allowed; background: var(--surface-sunken); color: var(--ink-muted); border-color: var(--line); }
+.rh-select:hover:not(:disabled, [data-disabled]) { border-color: var(--ink-muted); }
+/* A disabled fieldset disables the button without setting data-disabled. */
+.rh-select:disabled, .rh-select[data-disabled] { cursor: not-allowed; background: var(--surface-sunken); color: var(--ink-muted); border-color: var(--line); }
 .rh-select__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rh-select__value[data-placeholder] { color: var(--ink-muted); }
 .rh-select__icon { display: grid; color: var(--ink-muted); transition: transform var(--duration-base) var(--ease-standard); }
