@@ -33,7 +33,7 @@ const securityHeaders = createMiddleware({ type: "request" }).server(
     const h = result.response.headers
     h.set(
       "Content-Security-Policy",
-      contentSecurityPolicy(originOf(process.env.AWS_ENDPOINT_URL_S3))
+      contentSecurityPolicy(originOf(process.env.SUPABASE_URL))
     )
     h.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     h.set("X-Content-Type-Options", "nosniff")

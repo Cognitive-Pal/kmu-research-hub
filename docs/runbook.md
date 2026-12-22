@@ -1,6 +1,6 @@
 # Research Hub runbook
 
-How to run, repair and support the Research Hub in production. Commands run from the repo root with Bun. "Production" is the Supabase project `kmu-research-hub-prod` (`yexauwmrgywygyhhihhq`), the `theses` R2 bucket and the `kmu-research-hub` Worker. It is the only deployed environment: there is no preview.
+How to run, repair and support the Research Hub in production. Commands run from the repo root with Bun. "Production" is the Supabase project `kmu-research-hub-prod` (`yexauwmrgywygyhhihhq`), its private Storage bucket `theses` and the `kmu-research-hub` Worker. It is the only deployed environment: there is no preview.
 
 ## Deploy and roll back
 
@@ -18,16 +18,14 @@ How to run, repair and support the Research Hub in production. Commands run from
 
 Set Worker secrets with `bunx wrangler secret put <NAME>`. GitHub secrets live in the `production` environment.
 
-| Secret                                       | Where                 | What rotating it does                                                                                                                                                    |
-| -------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `SUPABASE_SECRET_KEY`                        | Worker, `.env`        | Project Settings → API Keys → create a new secret key, set it, deploy, then delete the old one. Signs nobody out.                                                        |
-| `TOKEN_PEPPER`                               | Worker                | Every open invitation and change link stops working. Resend open invitations afterwards (support cases below).                                                           |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Worker                | Cloudflare → R2 → Manage API tokens → a new token with Object Read & Write on that environment's `theses` bucket. Set both, deploy, then delete the old token.           |
-| `RESEND_API_KEY`                             | Worker                | Create a new sending-only key in Resend, set it, then revoke the old one.                                                                                                |
-| `TURNSTILE_SECRET`                           | Worker                | Rotate in the Cloudflare dashboard (Turnstile → widget → Rotate secret), then set it.                                                                                    |
-| `PROD_DATABASE_URL`                          | GitHub                | Reset the database password (Project Settings → Database), then update this and the Hyperdrive config: `bunx wrangler hyperdrive update <id> --connection-string=<url>`. |
-| `R2_BACKUP_KEY_ID`, `R2_BACKUP_SECRET`       | GitHub (`production`) | Used only by the backup workflow: an R2 token with Object Read & Write on the `backups` bucket. Rotate like the Worker's storage token.                                  |
-| `CLOUDFLARE_API_TOKEN`                       | GitHub                | Create a new token (Workers Scripts edit, Hyperdrive read), update it, then delete the old one.                                                                          |
+| Secret                 | Where          | What rotating it does                                                                                                                                                    |
+| ---------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SUPABASE_SECRET_KEY`  | Worker, `.env` | Project Settings → API Keys → create a new secret key, set it, deploy, then delete the old one. Signs nobody out.                                                        |
+| `TOKEN_PEPPER`         | Worker         | Every open invitation and change link stops working. Resend open invitations afterwards (support cases below).                                                           |
+| `RESEND_API_KEY`       | Worker         | Create a new sending-only key in Resend, set it, then revoke the old one.                                                                                                |
+| `TURNSTILE_SECRET`     | Worker         | Rotate in the Cloudflare dashboard (Turnstile → widget → Rotate secret), then set it.                                                                                    |
+| `PROD_DATABASE_URL`    | GitHub         | Reset the database password (Project Settings → Database), then update this and the Hyperdrive config: `bunx wrangler hyperdrive update <id> --connection-string=<url>`. |
+| `CLOUDFLARE_API_TOKEN` | GitHub         | Create a new token (Workers Scripts edit, Hyperdrive read), update it, then delete the old one.                                                                          |
 
 The Supabase project URL and publishable key are not secrets: both are vars in `wrangler.jsonc`. Project: `yexauwmrgywygyhhihhq` (`ap-south-1`, Postgres 17).
 
@@ -43,31 +41,28 @@ Once, in the Supabase dashboard (links go straight to the production project):
 6. Database login: the app and migrations use our own role `kmu`, not `postgres`. It owns every table we make. It was created once with `create role kmu login password '<SCRAM verifier>'`, `grant usage, create on schema public to kmu` and `grant create on database postgres to kmu`, after creating the `pg_trgm`, `unaccent` and `vector` extensions as `postgres`. Its URL is `postgresql://kmu.<ref>:<password>@aws-1-ap-south-1.pooler.supabase.com:5432/postgres` (session pooler); keep it in `.env.supabase` (git-ignored) and the `PROD_DATABASE_URL` GitHub secret. To change the password, run `alter role kmu password '<new SCRAM verifier>'` in the SQL editor, then update both and the Hyperdrive config. Secret key: [Settings → API Keys](https://supabase.com/dashboard/project/yexauwmrgywygyhhihhq/settings/api-keys) → "Publishable and secret API keys" tab → the `default` secret key (`sb_secret_...`).
 7. Hyperdrive: `bunx wrangler hyperdrive create kmu-supabase-prod --caching-disabled --connection-string=<session pooler URL, port 5432>` and put the id in `wrangler.jsonc`. The direct host is IPv6 only.
 8. Migrate: `DATABASE_URL=<session pooler URL> bun scripts/migrate.ts`, then load tags and the first KMU admin (below).
-9. Worker secrets: `SUPABASE_SECRET_KEY`, the R2 keys, `TOKEN_PEPPER`, `TURNSTILE_SECRET`, `RESEND_API_KEY`. Put `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `wrangler.jsonc`.
+9. Worker secrets: `SUPABASE_SECRET_KEY`, `TOKEN_PEPPER`, `TURNSTILE_SECRET`, `RESEND_API_KEY`. Put `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `wrangler.jsonc`.
 
-R2: one private bucket `theses`, plus `backups`. `AWS_ENDPOINT_URL_S3` is `https://<account id>.r2.cloudflarestorage.com`, `AWS_REGION` is `auto`.
+Storage: two private buckets, `theses` (PDFs, letters, card photos; `STORAGE_BUCKET`) and `backups`. The app reaches them with `SUPABASE_SECRET_KEY`; downloads are signed URLs. The free plan holds 1 GB and files up to 50 MB.
 
 **Free plan:** a project with no requests for 7 days is paused, which takes the environment down until someone restores it in the dashboard. The hourly cron keeps it awake. Move production to Pro before the pilot goes live (pilot checklist).
 
 ## Backups and restore
 
-- The free plan keeps no Supabase backups. The `backup` workflow is the only one: it dumps production every night at 01:30 Pakistan time into the R2 `backups` bucket under `db/kmu-<date>.dump`, and keeps 30 days. It dumps `public`, `drizzle` (the migration log) and `auth` (Supabase Auth's accounts and password hashes). On Pro, daily backups and point-in-time restore come first.
-- **Restore a dump** into a new Supabase project (or any Postgres 18 with pgvector). `pg_dump` and `pg_restore` must be version 18, so use the image. Restore our schemas, then the auth rows into the tables the new project already has:
+- The free plan keeps no Supabase backups. The `backup` workflow is the only one: every night at 01:30 Pakistan time it puts `db/kmu-<date>.dump` (`public` and `drizzle`, the migration log) into the `backups` bucket and keeps 30 days. The backups live in the same project, so they cover mistakes, not losing the project: download one now and then. On Pro, daily backups and point-in-time restore come first.
+- **Accounts are not in the dump yet.** `kmu` cannot read Supabase's `auth` schema (tried 2026-12-22: "permission denied for schema auth"). The workflow expects two read-only functions, `backup.auth_users()` and `backup.auth_identities()`, made by `postgres` with `security definer` and callable only by `kmu`, and writes their rows to CSV files next to the dump. Until those functions exist, the workflow's dump step fails. Without the accounts, a restore keeps all data but everyone needs a new account linked to their old profile id.
+- **Restore** into a new Supabase project: create the `kmu` role and extensions as in "Set up a Supabase project", download the dump (Storage → `backups` → `db/`), then:
 
   ```bash
-  aws s3 cp s3://backups/db/kmu-<date>.dump . --endpoint-url "$AWS_ENDPOINT_URL_S3"
   podman run --rm --network host -v "$PWD:/out:Z" docker.io/library/postgres:18 \
-    pg_restore --no-owner --no-privileges --exit-on-error -n public -n drizzle -d "<new URL>" /out/kmu-<date>.dump
-  podman run --rm --network host -v "$PWD:/out:Z" docker.io/library/postgres:18 \
-    pg_restore --data-only --no-owner -n auth -t users -t identities -d "<new URL>" /out/kmu-<date>.dump
+    pg_restore --no-owner --no-privileges --exit-on-error -d "<new kmu URL>" /out/kmu-<date>.dump
   ```
 
-  Sessions are not restored, so everyone signs in again. Then compare counts with production:
+  Load the account CSV files, once they exist, into `auth.users` and `auth.identities` as `postgres` (SQL editor or psql `\copy`). Sessions are not restored, so everyone signs in again. Compare counts with production:
 
   ```sql
   select (select count(*) from research) research, (select count(*) from students) students,
-         (select count(*) from similarity_checks) checks, (select count(*) from audit_log) audit,
-         (select count(*) from auth.users) accounts;
+         (select count(*) from similarity_checks) checks, (select count(*) from audit_log) audit;
   ```
 
 - **Not tested yet on Supabase.** The last restore test (2026-12-07) was against Neon. Repeat it once production exists.
@@ -122,6 +117,6 @@ DATABASE_URL=<unpooled URL> bun scripts/seed-tags.ts --mesh desc2026.xml --esco 
 - **Worker logs:** live with `bunx wrangler tail`; history in Cloudflare → Workers → `kmu-research-hub` → Logs (observability is on). Errors are logged with the `[error]` prefix.
 - **Cloudflare:** Workers (errors, CPU time, requests), Queues (`kmu-jobs` backlog and the `kmu-jobs-dlq` dead-letter queue), Hyperdrive (connection errors), Turnstile (solve rate).
 - **Supabase:** production project Reports (database size against the 500 MB free cap, connections), Authentication → Logs (sign-ins, email delivery), and whether the project is paused.
-- **R2:** `theses` bucket size and operations (Cloudflare → R2).
+- **Storage:** bucket sizes against the 1 GB free cap (Supabase → Storage).
 - **Resend:** delivery, bounces and spam reports for the sending domain.
 - **GitHub Actions:** a red `backup` run means last night has no dump. Re-run it by hand.

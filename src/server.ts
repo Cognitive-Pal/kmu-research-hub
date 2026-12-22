@@ -15,7 +15,7 @@ import { resendMailer } from "@/server/mail/resend.server"
 import { markSent } from "@/server/repos/jobs.server"
 import { workerScope } from "@/server/scope.server"
 import { cloudflareTurnstile } from "@/server/turnstile.server"
-import { s3Storage } from "@/server/storage/s3-storage.server"
+import { supabaseStorage } from "@/server/storage/supabase-storage.server"
 import "@/server/jobs/register-all.server"
 import type { Ports } from "@/server/ports.server"
 import type { WorkerScope } from "@/server/scope.server"
@@ -23,9 +23,6 @@ import type { WorkerScope } from "@/server/scope.server"
 /** Set with `wrangler secret put`; `wrangler types` only knows the plain vars. */
 type Secrets = {
   SUPABASE_SECRET_KEY: string
-  AWS_ACCESS_KEY_ID: string
-  AWS_SECRET_ACCESS_KEY: string
-  AWS_ENDPOINT_URL_S3: string
   /** Leave unset to pause mail: messages are dropped and only logged. */
   RESEND_API_KEY?: string
   TURNSTILE_SECRET: string
@@ -40,12 +37,10 @@ function buildPorts(env: AppEnv): Ports {
       secretKey: env.SUPABASE_SECRET_KEY,
       origin: env.APP_ORIGIN,
     }),
-    storage: s3Storage({
-      endpoint: env.AWS_ENDPOINT_URL_S3,
-      region: env.AWS_REGION,
-      accessKeyId: env.AWS_ACCESS_KEY_ID,
-      secretAccessKey: env.AWS_SECRET_ACCESS_KEY,
-      bucket: env.S3_BUCKET,
+    storage: supabaseStorage({
+      url: env.SUPABASE_URL,
+      secretKey: env.SUPABASE_SECRET_KEY,
+      bucket: env.STORAGE_BUCKET,
     }),
     mailer: env.RESEND_API_KEY
       ? resendMailer({ apiKey: env.RESEND_API_KEY, from: env.MAIL_FROM })

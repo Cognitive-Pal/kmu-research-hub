@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Research registry for Khyber Medical University. TanStack Start (React 19, SSR) + TanStack Router and Query on one Cloudflare Worker, Drizzle + `pg` on Supabase Postgres (Hyperdrive), Supabase Auth, Cloudflare R2 for files. Package manager is **Bun** (`bun.lock`; `.npmrc` sets `legacy-peer-deps`). Never use npm, npx, yarn or pnpm.
+Research registry for Khyber Medical University. TanStack Start (React 19, SSR) + TanStack Router and Query on one Cloudflare Worker, Drizzle + `pg` on Supabase Postgres (Hyperdrive), Supabase Auth, Supabase Storage for files. Package manager is **Bun** (`bun.lock`; `.npmrc` sets `legacy-peer-deps`). Never use npm, npx, yarn or pnpm.
 
 ## Commands
 

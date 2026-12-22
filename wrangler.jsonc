@@ -55,8 +55,7 @@
     "SUPABASE_URL": "https://yexauwmrgywygyhhihhq.supabase.co",
     // Publishable keys are meant to be public; the secret key is a Worker secret.
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable__Bk3nw3Nr9nu3bOUc5zIaQ_cHMsekbm",
-    "S3_BUCKET": "theses",
-    "AWS_REGION": "auto",
+    "STORAGE_BUCKET": "theses",
     "MAIL_FROM": "Research Hub <hub@example.edu.pk>",
     // Cloudflare's always-pass test site key until the real widget is created (plan 07).
     "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",

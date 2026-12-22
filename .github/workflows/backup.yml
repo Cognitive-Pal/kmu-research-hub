@@ -1,6 +1,6 @@
-# Nightly dump of the production database into the R2 `backups` bucket, kept for 30 days.
-# The free Supabase plan keeps no backups, so the dump includes Supabase Auth's `auth` schema
-# (accounts and password hashes) next to ours. Thesis PDFs live in the R2 `theses` bucket.
+# Nightly dump of the production database into the private Supabase Storage bucket `backups`,
+# kept for 30 days. The free Supabase plan keeps no backups of its own, so a second dump holds
+# Supabase Auth's accounts and password hashes. Thesis PDFs live in the `theses` bucket.
 # Restore steps: docs/runbook.md.
 name: backup
 
@@ -16,25 +16,36 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     env:
-      AWS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET }}
-      AWS_DEFAULT_REGION: auto
-      AWS_ENDPOINT_URL_S3: ${{ secrets.R2_ENDPOINT }}
+      SUPABASE_URL: https://yexauwmrgywygyhhihhq.supabase.co
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
     steps:
-      # pg_dump must be at least the server's major version (Postgres 18), so run it from the image.
+      # pg_dump must be at least the server's major version, so run it from the image.
+      # `kmu` owns our schemas. It cannot enter Supabase's `auth` schema, so the accounts come
+      # from two read-only functions in the `backup` schema (docs/runbook.md).
       - name: Dump
         env: { DATABASE_URL: "${{ secrets.PROD_DATABASE_URL }}" }
         run: |
-          docker run --rm -e DATABASE_URL -v "$PWD:/out" -w /out postgres:18 \
-            sh -c 'pg_dump --format=custom --no-owner --schema=public --schema=drizzle --schema=auth "$DATABASE_URL" -f "kmu-$(date -u +%F).dump"'
+          day=$(date -u +%F)
+          docker run --rm -e DATABASE_URL -e day="$day" -v "$PWD:/out" -w /out postgres:18 sh -c '
+            pg_dump --format=custom --no-owner --schema=public --schema=drizzle "$DATABASE_URL" -f "kmu-$day.dump" &&
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+              -c "\copy (select * from backup.auth_users()) to kmu-auth-users-$day.csv csv header" \
+              -c "\copy (select * from backup.auth_identities()) to kmu-auth-identities-$day.csv csv header"'
       - name: Upload
         run: |
-          aws configure set default.s3.addressing_style path
-          aws s3 cp kmu-*.dump s3://backups/db/
+          for f in kmu-*.dump kmu-*.csv; do
+            curl -sSf -X POST "$SUPABASE_URL/storage/v1/object/backups/db/$f" \
+              -H "apikey: $SUPABASE_SECRET_KEY" -H "authorization: Bearer $SUPABASE_SECRET_KEY" \
+              -H "content-type: application/octet-stream" --data-binary "@$f"
+          done
       - name: Remove dumps older than 30 days
         run: |
           cutoff=$(date -u -d '30 days ago' +%F)
-          aws s3 ls s3://backups/db/ | awk '{print $4}' | while read -r f; do
-            d=${f#kmu-}; d=${d%.dump}
-            if [[ "$d" < "$cutoff" ]]; then aws s3 rm "s3://backups/db/$f"; fi
+          auth=(-H "apikey: $SUPABASE_SECRET_KEY" -H "authorization: Bearer $SUPABASE_SECRET_KEY" -H "content-type: application/json")
+          curl -sSf -X POST "$SUPABASE_URL/storage/v1/object/list/backups" "${auth[@]}" \
+            -d '{"prefix":"db/","limit":1000}' | jq -r '.[].name' | while read -r f; do
+            d=${f%.*}; d=${d: -10}
+            if [[ "$d" < "$cutoff" ]]; then
+              curl -sSf -X DELETE "$SUPABASE_URL/storage/v1/object/backups" "${auth[@]}" -d "{\"prefixes\":[\"db/$f\"]}"
+            fi
           done
