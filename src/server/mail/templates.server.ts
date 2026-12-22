@@ -54,6 +54,21 @@ export function supervisorInvitation(v: {
   })
 }
 
+/** Our own reset email: Supabase only makes the token, so its templates and SMTP stay unused. */
+export function passwordReset(v: { link: string }): Mail {
+  return mail({
+    subject: "Choose a new Research Hub password",
+    paragraphs: [
+      "Assalam-o-Alaikum,",
+      "Someone asked to reset the password for this email on Research Hub.",
+    ],
+    button: { label: "Choose a new password", link: v.link },
+    after: [
+      "This link works once, for one hour. If you did not ask for it, ignore this email: your password stays the same.",
+    ],
+  })
+}
+
 /** A message from the people directory. The receiver's address is never shown to the sender. */
 export function contactMessage(v: {
   recipientName: string

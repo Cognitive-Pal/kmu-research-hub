@@ -128,14 +128,15 @@ export function supabaseAuth(cfg: SupabaseAuthConfig): AuthPort {
     async signOut() {
       await visitor().auth.signOut({ scope: "local" })
     },
-    async requestPasswordReset(email, redirectPath) {
-      // Always succeeds for the caller, so the form never reveals which emails have accounts.
-      // The "Reset password" email template links to {{ .RedirectTo }}?token={{ .TokenHash }}.
-      await scratch()
-        .auth.resetPasswordForEmail(email, {
-          redirectTo: new URL(redirectPath, cfg.origin).href,
-        })
-        .catch(() => undefined)
+    async passwordResetToken(email) {
+      // generateLink sends no email: we send our own, so Supabase needs no SMTP or templates.
+      const { data, error } = await admin.generateLink({
+        type: "recovery",
+        email,
+      })
+      if (error?.code === "user_not_found") return null
+      fail(error, "We could not start a password reset. Try again.")
+      return data.properties!.hashed_token
     },
     async resetPassword(token, newPassword) {
       const { data, error } = await scratch().auth.verifyOtp({

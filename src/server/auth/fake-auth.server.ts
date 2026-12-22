@@ -9,7 +9,6 @@ let seq = 0
 /** In-memory AuthPort for tests. `signedIn` stands for the current request's session. */
 export function fakeAuth() {
   const users = new Map<string, FakeUser>()
-  const sent: Array<{ kind: "reset"; email: string; path: string }> = []
   let signedIn: string | null = null
 
   const byEmail = (email: string) =>
@@ -52,8 +51,8 @@ export function fakeAuth() {
     async signOut() {
       signedIn = null
     },
-    async requestPasswordReset(email, path) {
-      if (byEmail(email)) sent.push({ kind: "reset", email, path })
+    async passwordResetToken(email) {
+      return byEmail(email) ? `reset-${email}` : null
     },
     async resetPassword() {},
     async changeOwnPassword(current, next) {
@@ -87,7 +86,6 @@ export function fakeAuth() {
   return {
     port,
     users,
-    sent,
     signInAs: (id: string | null) => {
       signedIn = id
     },

@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import { closeTestDb, resetTestDb, testDb } from "@/server/db/test-db.server"
 import { memberships, profiles } from "@/server/db/schema.server"
+import { drainPendingJobs } from "@/server/jobs/jobs.server"
 import { requestPasswordReset, signIn } from "@/server/services/session.server"
 import { testDeps } from "@/server/__tests__/helpers"
 
@@ -77,17 +78,32 @@ describe("signIn", () => {
 })
 
 describe("password reset request", () => {
-  it("sends the link only after the bot check passes", async () => {
+  it("emails our own reset link only after the bot check passes", async () => {
     const pass = await supervisorWithSlip(60_000)
     await requestPasswordReset(pass.deps, "asma@example.com", "ok", null)
-    expect(pass.auth.sent).toEqual([
-      { kind: "reset", email: "asma@example.com", path: "/reset-password" },
-    ])
+    await drainPendingJobs(testDb(), pass.deps.ports, {
+      olderThanMs: 0,
+      limit: 10,
+    })
+    const [mail] = pass.mailer.outbox
+    expect(mail?.to).toBe("asma@example.com")
+    expect(mail?.text).toContain(
+      "/reset-password?token=reset-asma%40example.com"
+    )
 
     const fail = testDeps({ turnstile: { verify: async () => false } })
     await expect(
       requestPasswordReset(fail.deps, "asma@example.com", "bad", null)
     ).rejects.toMatchObject({ code: "VALIDATION" })
-    expect(fail.auth.sent).toEqual([])
+  })
+
+  it("sends nothing, and says nothing, for an email with no account", async () => {
+    const t = testDeps()
+    await requestPasswordReset(t.deps, "nobody@example.com", "ok", null)
+    await drainPendingJobs(testDb(), t.deps.ports, {
+      olderThanMs: 0,
+      limit: 10,
+    })
+    expect(t.mailer.outbox).toEqual([])
   })
 })

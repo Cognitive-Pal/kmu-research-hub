@@ -186,11 +186,11 @@ Full design: `2026-12-13-people-directory-design.md`.
 | Files           | Cloudflare R2, one private bucket `theses` (thesis PDFs, authorisation letters, student card photos), S3 API signed with `aws4fetch` from the Worker; downloads through short-lived presigned URLs       |
 | Embeddings      | Workers AI `@cf/baai/bge-m3` (1,024 dimensions), called only from our Worker. Titles never go to outside AI services                                                                                     |
 | Background work | Cloudflare Queue `jobs`: embeddings, emails, archive imports                                                                                                                                             |
-| Email           | Resend: app emails (invitations, requests, decisions) over its HTTP API, and Supabase Auth's SMTP. One provider, one domain                                                                              |
+| Email           | Resend: app emails (invitations, requests, decisions) over its HTTP API, including password reset emails. One provider, one domain                                                                       |
 | Bot protection  | Cloudflare Turnstile on the public institute request form and student registration; Workers Rate Limiting on sign-in-adjacent server functions                                                           |
 | Local dev       | Podman Postgres (`pgvector/pgvector:pg18`) for the app and tests; no deployed preview: production is the only deployed environment                                                                       |
 
-Supabase Auth sends its own password reset emails (through Resend SMTP), and everything else goes through Resend directly. Resend is the one service outside Supabase and Cloudflare. Until a `RESEND_API_KEY` is set, app mail is paused: messages are dropped and only the recipient and subject are logged (never the body, which can hold tokens).
+Supabase Auth sends no email: for a password reset it only makes the token (admin `generateLink`), and we send the link ourselves like every other email. Resend is the one service outside Supabase and Cloudflare. Until a `RESEND_API_KEY` is set, app mail is paused: messages are dropped and only the recipient and subject are logged (never the body, which can hold tokens).
 
 ### 7.1 Code layout
 

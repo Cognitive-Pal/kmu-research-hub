@@ -1,5 +1,8 @@
 import { homePathFor } from "@/domain/home"
 import { AppError } from "@/lib/app-error"
+import { appEnv } from "../env.server"
+import { enqueueJob } from "../jobs/jobs.server"
+import { passwordReset } from "../mail/templates.server"
 import { touchLastSignIn } from "../repos/people.server"
 import { verifyHuman } from "../turnstile.server"
 import { viewerFor } from "../viewer.server"
@@ -26,7 +29,7 @@ export async function signIn(
   return { to: homePathFor(viewer) }
 }
 
-/** Emails a reset link after the bot check. Says nothing about whether the email has an account. */
+/** Queues our own reset email after the bot check. Says nothing about whether the email has an account. */
 export async function requestPasswordReset(
   deps: Deps,
   email: string,
@@ -34,5 +37,8 @@ export async function requestPasswordReset(
   ip: string | null
 ): Promise<void> {
   await verifyHuman(deps, turnstileToken, ip)
-  await deps.ports.auth.requestPasswordReset(email, "/reset-password")
+  const token = await deps.ports.auth.passwordResetToken(email)
+  if (!token) return
+  const link = `${appEnv().APP_ORIGIN}/reset-password?token=${encodeURIComponent(token)}`
+  await enqueueJob(deps.db, "email", { to: email, ...passwordReset({ link }) })
 }

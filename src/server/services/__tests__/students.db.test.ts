@@ -109,7 +109,6 @@ describe("student registration", () => {
     expect(t.viewer.memberships).toEqual([
       { role: "student", instituteId: null },
     ])
-    expect(t.auth.sent).toEqual([])
     expect(t.mailer.outbox).toEqual([])
   })
 

@@ -10,7 +10,8 @@ export interface AuthPort {
     password: string
   ) => Promise<{ userId: string }>
   signOut: () => Promise<void>
-  requestPasswordReset: (email: string, redirectPath: string) => Promise<void>
+  /** A one-time reset token for this email, or null when no account has it. Sends nothing. */
+  passwordResetToken: (email: string) => Promise<string | null>
   resetPassword: (token: string, newPassword: string) => Promise<void>
   changeOwnPassword: (
     currentPassword: string,
