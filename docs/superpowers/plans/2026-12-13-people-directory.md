@@ -1338,14 +1338,12 @@ export async function upsertSourceTags(
     await ex
       .insert(tags)
       .values(
-        fresh
-          .slice(i, i + 500)
-          .map((r) => ({
-            id: newId("tag"),
-            ...r,
-            createdAt: at,
-            updatedAt: at,
-          }))
+        fresh.slice(i, i + 500).map((r) => ({
+          id: newId("tag"),
+          ...r,
+          createdAt: at,
+          updatedAt: at,
+        }))
       )
       .onConflictDoUpdate({
         target: tags.sourceRef,

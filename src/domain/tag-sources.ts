@@ -52,14 +52,16 @@ export function escoHealthSkills(input: {
       .map((r) => r.skillUri),
     ...input.research.map((r) => r.conceptUri),
   ])
-  return input.skills
-    // Deleting on first use keeps a skill the file lists twice only once.
-    .filter((s) => s.preferredLabel && wanted.delete(s.conceptUri))
-    .map((s) => ({
-      kind: "skill" as const,
-      name: capitalise(s.preferredLabel!.trim()),
-      source: "esco" as const,
-      sourceRef: s.conceptUri!,
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name))
+  return (
+    input.skills
+      // Deleting on first use keeps a skill the file lists twice only once.
+      .filter((s) => s.preferredLabel && wanted.delete(s.conceptUri))
+      .map((s) => ({
+        kind: "skill" as const,
+        name: capitalise(s.preferredLabel!.trim()),
+        source: "esco" as const,
+        sourceRef: s.conceptUri!,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+  )
 }
