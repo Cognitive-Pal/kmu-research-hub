@@ -30,9 +30,9 @@ jobs:
           if [ "$passed" = 0 ]; then echo "::error::ci has not passed on $GITHUB_SHA"; exit 1; fi
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - name: Migrate the Neon production branch
+      - name: Migrate the Supabase production project
         run: bun scripts/migrate.ts
-        env: { DATABASE_URL: "${{ secrets.NEON_PROD_DATABASE_URL }}" }
+        env: { DATABASE_URL: "${{ secrets.PROD_DATABASE_URL }}" }
       - run: bun run deploy:production
         env:
           CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}"

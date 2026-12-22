@@ -1,7 +1,7 @@
 import "@/domain/zod-messages"
 import handler from "@tanstack/react-start/server-entry"
 import { workersAiEmbedder } from "@/server/ai/workers-ai.server"
-import { neonAuth } from "@/server/auth/neon-auth.server"
+import { supabaseAuth } from "@/server/auth/supabase-auth.server"
 import { createDb } from "@/server/db/client.server"
 import {
   alertOpsAboutDeadJobs,
@@ -15,17 +15,15 @@ import { resendMailer } from "@/server/mail/resend.server"
 import { markSent } from "@/server/repos/jobs.server"
 import { workerScope } from "@/server/scope.server"
 import { cloudflareTurnstile } from "@/server/turnstile.server"
-import { neonStorage } from "@/server/storage/neon-storage.server"
+import { s3Storage } from "@/server/storage/s3-storage.server"
 import "@/server/jobs/register-all.server"
 import type { Ports } from "@/server/ports.server"
 import type { WorkerScope } from "@/server/scope.server"
 
 /** Set with `wrangler secret put`; `wrangler types` only knows the plain vars. */
 type Secrets = {
-  NEON_AUTH_BASE_URL: string
-  NEON_AUTH_COOKIE_SECRET: string
-  AUTH_SERVICE_EMAIL: string
-  AUTH_SERVICE_PASSWORD: string
+  SUPABASE_PUBLISHABLE_KEY: string
+  SUPABASE_SECRET_KEY: string
   AWS_ACCESS_KEY_ID: string
   AWS_SECRET_ACCESS_KEY: string
   AWS_ENDPOINT_URL_S3: string
@@ -37,14 +35,13 @@ type AppEnv = Env & Secrets
 
 function buildPorts(env: AppEnv): Ports {
   return {
-    auth: neonAuth({
-      baseUrl: env.NEON_AUTH_BASE_URL,
-      cookieSecret: env.NEON_AUTH_COOKIE_SECRET,
+    auth: supabaseAuth({
+      url: env.SUPABASE_URL,
+      publishableKey: env.SUPABASE_PUBLISHABLE_KEY,
+      secretKey: env.SUPABASE_SECRET_KEY,
       origin: env.APP_ORIGIN,
-      serviceEmail: env.AUTH_SERVICE_EMAIL,
-      servicePassword: env.AUTH_SERVICE_PASSWORD,
     }),
-    storage: neonStorage({
+    storage: s3Storage({
       endpoint: env.AWS_ENDPOINT_URL_S3,
       region: env.AWS_REGION,
       accessKeyId: env.AWS_ACCESS_KEY_ID,
@@ -77,7 +74,11 @@ async function inScope<T>(
   fn: (s: WorkerScope) => Promise<T>
 ): Promise<T> {
   const { pool, db } = createDb(env.HYPERDRIVE.connectionString, { max: 5 })
-  const scope: WorkerScope = { db, ports: buildPorts(env), jobIds: new Set() }
+  const scope: WorkerScope = {
+    db,
+    ports: buildPorts(env),
+    jobIds: new Set(),
+  }
   try {
     return await workerScope.run(scope, () => fn(scope))
   } finally {

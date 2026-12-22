@@ -106,7 +106,7 @@ export const programs = pgTable(
   (t) => [uniqueIndex("programs_inst_code_uq").on(t.instituteId, t.code)]
 )
 
-/** One per Neon Auth user. `id` is the auth user id; no foreign key into the neon_auth schema. */
+/** One per Supabase Auth user. `id` is the auth user id; no foreign key into the auth schema. */
 export const profiles = pgTable(
   "profiles",
   {

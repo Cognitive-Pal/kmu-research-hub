@@ -4,7 +4,7 @@ The pilot starts at IPMR, then PIC. Tick each line before moving on. How-to deta
 
 ## Before go-live at IPMR
 
-- [ ] Production is set up (plan 07 task 5): Neon paid plan, Auth, buckets, Hyperdrive, secrets, domain, Turnstile widget, `OPS_EMAIL`.
+- [ ] Production is set up (plan 07 task 5): Supabase Pro plan (no pausing, daily backups), Auth settings, R2 buckets, Hyperdrive, secrets, domain, Turnstile widget, `OPS_EMAIL`.
 - [ ] The first KMU admin has their sign-in slip, handed over in person.
 - [ ] Programs and their codes confirmed by KMU (spec open questions 3 and 6) and written into `pilot.json`.
 - [ ] `bun scripts/seed-pilot.ts --file pilot.json` run on production; the IPMR focal person accepted the invitation and finished the setup checklist.

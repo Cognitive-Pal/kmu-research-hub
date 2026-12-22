@@ -1,59 +1,80 @@
 # Research Hub runbook
 
-How to run, repair and support the Research Hub in production. Commands run from the repo root with Bun. "Production" is the Neon `production` branch and the `kmu-research-hub` Worker; "preview" is the Neon `dev` branch and the `kmu-research-hub-preview` Worker.
+How to run, repair and support the Research Hub in production. Commands run from the repo root with Bun. "Production" is the Supabase production project, the `theses` R2 bucket and the `kmu-research-hub` Worker; "preview" is the Supabase preview project, its own R2 bucket and the `kmu-research-hub-preview` Worker.
 
 ## Deploy and roll back
 
-- **Preview:** every push to `main` runs the `ci` workflow, which tests, migrates the Neon `dev` branch and deploys preview. The `e2e` workflow then runs the Playwright suite against preview. By hand: `DATABASE_URL=<dev unpooled URL> bun scripts/migrate.ts && bun run deploy:preview`.
+- **Preview:** every push to `main` runs the `ci` workflow, which tests, migrates the Supabase preview project and deploys preview. The `e2e` workflow then runs the Playwright suite against preview. By hand: `DATABASE_URL=<preview session pooler URL> bun scripts/migrate.ts && bun run deploy:preview`.
 - **Production:** GitHub → Actions → `deploy-production` → Run workflow on `main`, type `DEPLOY`. It refuses a commit that `ci` has not passed, migrates production, then deploys.
 - **Roll back the Worker:** `bunx wrangler deployments list`, then `bunx wrangler rollback <version-id>` (preview: add `--env preview`). This rolls back code only, never the database.
 - **Migrations are forward-only.** Make every change additive (expand), deploy, and remove the old column or table in a later release (contract), so the previous Worker version still works after a rollback.
 
 ## Migrations
 
-- Locally: `bun run db:migrate`. Against a Neon branch: `DATABASE_URL=<unpooled URL> bun scripts/migrate.ts`. Use the unpooled (direct) URL.
+- Locally: `bun run db:migrate`. Against Supabase: `DATABASE_URL=<session pooler URL> bun scripts/migrate.ts`. Use the session pooler (port 5432), not the transaction pooler (6543).
 - The deploy workflow migrates production for you. Run it by hand only to repair a failed deploy.
 
 ## Secrets
 
 Set Worker secrets with `bunx wrangler secret put <NAME>` (production) or `... --env preview`. GitHub secrets live in the `production` and `preview` environments.
 
-| Secret                                       | Where                  | What rotating it does                                                                                                                                        |
-| -------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `NEON_AUTH_COOKIE_SECRET`                    | Worker                 | Signs everyone out.                                                                                                                                          |
-| `AUTH_SERVICE_PASSWORD`                      | Worker, `.env.local`   | Change the service account's password in Neon Auth first, then the secret.                                                                                   |
-| `TOKEN_PEPPER`                               | Worker                 | Every open invitation and change link stops working. Resend open invitations afterwards (support cases below).                                               |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Worker                 | Create a new key for the branch in the Neon Console, set both, deploy, then delete the old key.                                                              |
-| `RESEND_API_KEY`                             | Worker, Neon Auth SMTP | Create a new sending-only key in Resend, set it in both places, then revoke the old one.                                                                     |
-| `TURNSTILE_SECRET`                           | Worker                 | Rotate in the Cloudflare dashboard (Turnstile → widget → Rotate secret), then set it.                                                                        |
-| `NEON_PROD_DATABASE_URL`                     | GitHub (`production`)  | Reset the role's password in the Neon Console, then update this and the Hyperdrive config: `bunx wrangler hyperdrive update <id> --connection-string=<url>`. |
-| `NEON_STORAGE_KEY_ID`, `NEON_STORAGE_SECRET` | GitHub (`production`)  | Used only by the backup workflow. Rotate like the Worker's storage key.                                                                                      |
-| `CLOUDFLARE_API_TOKEN`                       | GitHub                 | Create a new token (Workers Scripts edit, Hyperdrive read), update it, then delete the old one.                                                              |
+| Secret                                       | Where                 | What rotating it does                                                                                                                                                    |
+| -------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SUPABASE_SECRET_KEY`                        | Worker, `.env`        | Project Settings → API Keys → create a new secret key, set it, deploy, then delete the old one. Signs nobody out.                                                        |
+| `TOKEN_PEPPER`                               | Worker                | Every open invitation and change link stops working. Resend open invitations afterwards (support cases below).                                                           |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Worker                | Cloudflare → R2 → Manage API tokens → a new token with Object Read & Write on that environment's `theses` bucket. Set both, deploy, then delete the old token.           |
+| `RESEND_API_KEY`                             | Worker, Supabase SMTP | Create a new sending-only key in Resend, set it in both places (Supabase: Authentication → Emails → SMTP Settings), then revoke the old one.                             |
+| `TURNSTILE_SECRET`                           | Worker                | Rotate in the Cloudflare dashboard (Turnstile → widget → Rotate secret), then set it.                                                                                    |
+| `PROD_DATABASE_URL`, `PREVIEW_DATABASE_URL`  | GitHub                | Reset the database password (Project Settings → Database), then update this and the Hyperdrive config: `bunx wrangler hyperdrive update <id> --connection-string=<url>`. |
+| `R2_BACKUP_KEY_ID`, `R2_BACKUP_SECRET`       | GitHub (`production`) | Used only by the backup workflow: an R2 token with Object Read & Write on the `backups` bucket. Rotate like the Worker's storage token.                                  |
+| `CLOUDFLARE_API_TOKEN`                       | GitHub                | Create a new token (Workers Scripts edit, Hyperdrive read), update it, then delete the old one.                                                                          |
+
+The Supabase publishable key and project URL are not secrets: `SUPABASE_URL` is a var in `wrangler.jsonc` and `SUPABASE_PUBLISHABLE_KEY` a Worker secret only to keep it next to the others.
+
+## Set up a Supabase project
+
+Once per environment (preview and production), in the Supabase dashboard:
+
+1. New project in the region closest to Pakistan (Mumbai, `ap-south-1`), Postgres 18 if offered. Save the database password.
+2. **Turn off the Data API** (Project Settings → Data API). We never use it, and our tables have no row-level security; migration `0023` also revokes the `anon` and `authenticated` roles as a second guard.
+3. Authentication → Sign In / Providers → Email: on; **Confirm email: off** (accounts are made by admins or by the register form, spec D12). Turn off sign-ups from the client: the app makes accounts through the admin API.
+4. Authentication → URL Configuration: Site URL = the Worker's `APP_ORIGIN`; add `<APP_ORIGIN>/reset-password` to the redirect URLs.
+5. Authentication → Emails → "Reset password" template: link to `{{ .RedirectTo }}?token={{ .TokenHash }}`. The app verifies the token itself.
+6. Authentication → Emails → SMTP Settings: Resend (`smtp.resend.com`, user `resend`, password `RESEND_API_KEY`). Supabase's built-in mailer only reaches the project's own team, about two emails an hour.
+7. Hyperdrive: `bunx wrangler hyperdrive create kmu-<env> --connection-string=<session pooler URL, port 5432>` and put the id in `wrangler.jsonc`. The direct host is IPv6 only.
+8. Migrate: `DATABASE_URL=<session pooler URL> bun scripts/migrate.ts`, then load tags and the first KMU admin (below).
+9. Worker secrets: `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, the R2 keys, `TOKEN_PEPPER`, `TURNSTILE_SECRET`, `RESEND_API_KEY`. Set `SUPABASE_URL` in `wrangler.jsonc`.
+
+R2: one private bucket `theses` per environment, plus `backups` for production. `AWS_ENDPOINT_URL_S3` is `https://<account id>.r2.cloudflarestorage.com`, `AWS_REGION` is `auto`.
+
+**Free plan:** a project with no requests for 7 days is paused, which takes the environment down until someone restores it in the dashboard. The production cron runs hourly, which keeps it awake; preview has no cron and can pause. Move production to Pro before the pilot goes live (pilot checklist).
 
 ## Backups and restore
 
-- Neon point-in-time restore (at least 7 days on the paid plan) is the first line: Neon Console → `production` → Restore, or branch from a timestamp to look before restoring.
-- The `backup` workflow dumps production every night at 01:30 Pakistan time into the `backups` bucket under `db/kmu-<date>.dump`, and keeps 30 days. It leaves out `neon_auth`, which point-in-time restore covers.
-- **Restore a dump** into a new Neon branch (or any Postgres 18 with pgvector). `pg_dump` and `pg_restore` must be version 18, so use the image:
+- The free plan keeps no Supabase backups. The `backup` workflow is the only one: it dumps production every night at 01:30 Pakistan time into the R2 `backups` bucket under `db/kmu-<date>.dump`, and keeps 30 days. It dumps `public`, `drizzle` (the migration log) and `auth` (Supabase Auth's accounts and password hashes). On Pro, daily backups and point-in-time restore come first.
+- **Restore a dump** into a new Supabase project (or any Postgres 18 with pgvector). `pg_dump` and `pg_restore` must be version 18, so use the image. Restore our schemas, then the auth rows into the tables the new project already has:
 
   ```bash
   aws s3 cp s3://backups/db/kmu-<date>.dump . --endpoint-url "$AWS_ENDPOINT_URL_S3"
   podman run --rm --network host -v "$PWD:/out:Z" docker.io/library/postgres:18 \
-    pg_restore --no-owner --no-privileges --exit-on-error -d "<branch URL>" /out/kmu-<date>.dump
+    pg_restore --no-owner --no-privileges --exit-on-error -n public -n drizzle -d "<new URL>" /out/kmu-<date>.dump
+  podman run --rm --network host -v "$PWD:/out:Z" docker.io/library/postgres:18 \
+    pg_restore --data-only --no-owner -n auth -t users -t identities -d "<new URL>" /out/kmu-<date>.dump
   ```
 
-  `--no-privileges` skips Neon's own role grants (`neon_superuser`, `cloud_admin`), which do not exist outside Neon. Then compare counts with production:
+  Sessions are not restored, so everyone signs in again. Then compare counts with production:
 
   ```sql
   select (select count(*) from research) research, (select count(*) from students) students,
-         (select count(*) from similarity_checks) checks, (select count(*) from audit_log) audit;
+         (select count(*) from similarity_checks) checks, (select count(*) from audit_log) audit,
+         (select count(*) from auth.users) accounts;
   ```
 
-- **Tested on 2026-12-07** with the Neon `dev` branch as the source (production did not exist yet): dump with `pg_dump --format=custom --no-owner --exclude-schema=neon_auth`, restore into a fresh local database. Restore exited 0; counts matched (23 research, 2 students, 14 checks, 8 audit rows); the append-only triggers came back (`delete from audit_log` was refused). Repeat this against production once it exists.
+- **Not tested yet on Supabase.** The last restore test (2026-12-07) was against Neon. Repeat it once production exists.
 
 ## Add a KMU admin
 
-- First admin on a new environment: `DATABASE_URL=<unpooled URL> bun scripts/bootstrap-kmu-admin.ts --name "Full Name" --email person@example.com`. It prints a sign-in slip once; hand it over in person. Add `--another` when a KMU admin already exists.
+- First admin on a new environment: `DATABASE_URL=<session pooler URL> bun scripts/bootstrap-kmu-admin.ts --name "Full Name" --email person@example.com`. It prints a sign-in slip once; hand it over in person. Add `--another` when a KMU admin already exists.
 - Later admins: run the same script with `--another`. There is no screen for inviting KMU admins yet (`inviteAccount` supports it, but no page calls it for KMU).
 
 ## Pilot institutes
@@ -62,7 +83,7 @@ Set Worker secrets with `bunx wrangler secret put <NAME>` (production) or `... -
 
 ## Interest and skill catalogue
 
-People pick research interests and skills from the `tags` table. Interests come from MeSH, skills from ESCO. Load them once per environment (local, Neon dev, production), after the migration:
+People pick research interests and skills from the `tags` table. Interests come from MeSH, skills from ESCO. Load them once per environment (local, Supabase preview, production), after the migration:
 
 ```bash
 DATABASE_URL=<unpooled URL> bun scripts/seed-tags.ts --mesh desc2026.xml --esco <folder>
@@ -77,7 +98,7 @@ DATABASE_URL=<unpooled URL> bun scripts/seed-tags.ts --mesh desc2026.xml --esco 
 
 - **Supervisor lost or never used their slip:** institute admin → Supervisors → the row's **New slip**. The old one-time password stops working.
 - **Invitation expired or never arrived:** Supervisors → **Resend** on the row. Check Resend's log for bounces first.
-- **Student mistyped their enrollment or registration number after a supervisor confirmed them:** there is no screen for this yet. The details lock at the first confirmation, so unlock them in the Neon SQL editor and record why:
+- **Student mistyped their enrollment or registration number after a supervisor confirmed them:** there is no screen for this yet. The details lock at the first confirmation, so unlock them in the Supabase SQL editor and record why:
 
   ```sql
   begin;
@@ -91,7 +112,7 @@ DATABASE_URL=<unpooled URL> bun scripts/seed-tags.ts --mesh desc2026.xml --esco 
 
   The student corrects the details in their profile; the next confirmation locks them again.
 
-- **Hide an archive record** (wrong, duplicate, or withdrawn by request): no screen yet. In the Neon SQL editor, `update research set hidden = true, updated_at = now() where research_code = '<Research ID>';` plus an audit row as above with action `research.hidden`. The library and the record page stop showing it at once. Set `hidden = false` to bring it back.
+- **Hide an archive record** (wrong, duplicate, or withdrawn by request): no screen yet. In the Supabase SQL editor, `update research set hidden = true, updated_at = now() where research_code = '<Research ID>';` plus an audit row as above with action `research.hidden`. The library and the record page stop showing it at once. Set `hidden = false` to bring it back.
 - **Undo an archive import:** institute admin → Archive → the import → **Undo import**, within 24 hours of the import.
 - **A job failed** (email, embedding, PDF): KMU area → **Failed automatic tasks** lists them with **Retry**. The cron retries a failed job every hour, on the hour. After 8 failed attempts it stops. Preview has no cron: nothing is retried there unless someone presses **Retry**, and reminders, invitation expiry and alerts do not run. `OPS_EMAIL` then gets an alert, as it does for dead-lettered queue messages (at most one an hour, with the count).
 - **Someone reports a message from the people directory:** the forwarded email carries a reference (`msg_…`). Run `select sender_name, sender_email, ip_hash, created_at from contact_messages where id = '<reference>';`. The message text is not stored, so keep the forwarded email. Records are deleted after 90 days.
@@ -100,6 +121,7 @@ DATABASE_URL=<unpooled URL> bun scripts/seed-tags.ts --mesh desc2026.xml --esco 
 
 - **Worker logs:** live with `bunx wrangler tail` (preview: `--env preview`); history in Cloudflare → Workers → `kmu-research-hub` → Logs (observability is on). Errors are logged with the `[error]` prefix.
 - **Cloudflare:** Workers (errors, CPU time, requests), Queues (`kmu-jobs` backlog and the `kmu-jobs-dlq` dead-letter queue), Hyperdrive (connection errors), Turnstile (solve rate).
-- **Neon:** `production` branch Monitoring (compute, connections, storage), Auth (sign-ins, email delivery), Object Storage (bucket size), and the Backups/restore window.
+- **Supabase:** production project Reports (database size against the 500 MB free cap, connections), Authentication → Logs (sign-ins, email delivery), and whether the project is paused.
+- **R2:** `theses` bucket size and operations (Cloudflare → R2).
 - **Resend:** delivery, bounces and spam reports for the sending domain.
 - **GitHub Actions:** a red `backup` run means last night has no dump. Re-run it by hand.

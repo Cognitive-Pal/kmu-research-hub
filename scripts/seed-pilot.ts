@@ -3,7 +3,7 @@
  * Safe to run again: it adds only what is missing.
  *   bun scripts/seed-pilot.ts --file pilot.json
  * The file follows `scripts/pilot.example.json`; keep the real one out of git. DATABASE_URL
- * picks the database and the auth calls go through the service account, as in
+ * picks the database and the auth calls go to Supabase Auth, as in
  * bootstrap-kmu-admin.ts. The invitation emails leave from the outbox within an hour,
  * when the Worker's cron drains it.
  */
@@ -11,30 +11,25 @@ import { readFile } from "node:fs/promises"
 import { parseArgs } from "node:util"
 import { sql } from "drizzle-orm"
 import { pilotFile } from "@/domain/pilot"
-import { neonAuth } from "@/server/auth/neon-auth.server"
 import { createDb } from "@/server/db/client.server"
 import { profiles } from "@/server/db/schema.server"
-import { authEnv, dbEnv } from "@/server/env.server"
+import { dbEnv } from "@/server/env.server"
 import { seedPilot } from "@/server/services/pilot.server"
 import { viewerFor } from "@/server/viewer.server"
+import { scriptAuth } from "./script-auth"
 import type { Ports } from "@/server/ports.server"
 
 const { values } = parseArgs({ options: { file: { type: "string" } } })
 if (!values.file) throw new Error("Usage: --file pilot.json")
 const pilot = pilotFile.parse(JSON.parse(await readFile(values.file, "utf8")))
 
-const env = authEnv()
+const { db, pool } = createDb(dbEnv().DATABASE_URL, { max: 1 })
+const { auth, origin } = scriptAuth()
 const unused = () => {
   throw new Error("Not available in this script.")
 }
 const ports: Ports = {
-  auth: neonAuth({
-    baseUrl: env.NEON_AUTH_BASE_URL,
-    cookieSecret: env.NEON_AUTH_COOKIE_SECRET,
-    origin: env.APP_ORIGIN,
-    serviceEmail: env.AUTH_SERVICE_EMAIL,
-    servicePassword: env.AUTH_SERVICE_PASSWORD,
-  }),
+  auth,
   storage: { put: unused, get: unused, delete: unused, presignGet: unused },
   mailer: { send: unused },
   embedder: { embed: unused },
@@ -45,7 +40,6 @@ const ports: Ports = {
   now: () => new Date(),
 }
 
-const { db, pool } = createDb(dbEnv().DATABASE_URL, { max: 1 })
 try {
   const [actor] = await db
     .select({ id: profiles.id, name: profiles.fullName, email: profiles.email })

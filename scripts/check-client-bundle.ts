@@ -9,7 +9,7 @@ const forbidden = [
   /drizzle-orm/,
   /from"pg"/,
   /DATABASE_URL/,
-  /AUTH_SERVICE_PASSWORD/,
+  /SUPABASE_SECRET_KEY/,
   /RESEND_API_KEY/,
   /TOKEN_PEPPER/,
 ]

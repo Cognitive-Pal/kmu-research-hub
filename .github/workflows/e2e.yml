@@ -20,13 +20,12 @@ jobs:
       E2E_BASE_URL: ${{ vars.PREVIEW_URL }}
       E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
       PROD_DB_HOST: ${{ vars.PROD_DB_HOST }}
-      # The Neon dev branch, which the preview Worker uses.
-      DATABASE_URL: ${{ secrets.DEV_DATABASE_URL }}
+      # The Supabase preview project, which the preview Worker uses.
+      DATABASE_URL: ${{ secrets.PREVIEW_DATABASE_URL }}
       APP_ORIGIN: ${{ vars.PREVIEW_URL }}
-      NEON_AUTH_BASE_URL: ${{ secrets.DEV_NEON_AUTH_BASE_URL }}
-      NEON_AUTH_COOKIE_SECRET: ${{ secrets.NEON_AUTH_COOKIE_SECRET }}
-      AUTH_SERVICE_EMAIL: ${{ secrets.AUTH_SERVICE_EMAIL }}
-      AUTH_SERVICE_PASSWORD: ${{ secrets.AUTH_SERVICE_PASSWORD }}
+      SUPABASE_URL: ${{ vars.PREVIEW_SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
+      SUPABASE_SECRET_KEY: ${{ secrets.PREVIEW_SUPABASE_SECRET_KEY }}
     steps:
       - uses: actions/checkout@v4
         # The commit that ci deployed, not whatever main is now.

@@ -1,6 +1,7 @@
-# Nightly dump of the production database into the Neon `backups` bucket, kept for 30 days.
-# neon_auth is left out: Neon manages it and point-in-time restore covers it. Thesis PDFs live
-# in the `theses` bucket. Restore steps: docs/runbook.md.
+# Nightly dump of the production database into the R2 `backups` bucket, kept for 30 days.
+# The free Supabase plan keeps no backups, so the dump includes Supabase Auth's `auth` schema
+# (accounts and password hashes) next to ours. Thesis PDFs live in the R2 `theses` bucket.
+# Restore steps: docs/runbook.md.
 name: backup
 
 on:
@@ -15,17 +16,17 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     env:
-      AWS_ACCESS_KEY_ID: ${{ secrets.NEON_STORAGE_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.NEON_STORAGE_SECRET }}
-      AWS_DEFAULT_REGION: ap-southeast-1
-      AWS_ENDPOINT_URL_S3: ${{ secrets.NEON_STORAGE_ENDPOINT }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET }}
+      AWS_DEFAULT_REGION: auto
+      AWS_ENDPOINT_URL_S3: ${{ secrets.R2_ENDPOINT }}
     steps:
       # pg_dump must be at least the server's major version (Postgres 18), so run it from the image.
       - name: Dump
-        env: { DATABASE_URL: "${{ secrets.NEON_PROD_DATABASE_URL }}" }
+        env: { DATABASE_URL: "${{ secrets.PROD_DATABASE_URL }}" }
         run: |
           docker run --rm -e DATABASE_URL -v "$PWD:/out" -w /out postgres:18 \
-            sh -c 'pg_dump --format=custom --no-owner --exclude-schema=neon_auth "$DATABASE_URL" -f "kmu-$(date -u +%F).dump"'
+            sh -c 'pg_dump --format=custom --no-owner --schema=public --schema=drizzle --schema=auth "$DATABASE_URL" -f "kmu-$(date -u +%F).dump"'
       - name: Upload
         run: |
           aws configure set default.s3.addressing_style path

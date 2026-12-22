@@ -53,9 +53,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - name: Migrate the Neon dev branch
+      - name: Migrate the Supabase preview project
         run: bun scripts/migrate.ts
-        env: { DATABASE_URL: "${{ secrets.NEON_DEV_DATABASE_URL }}" }
+        env: { DATABASE_URL: "${{ secrets.PREVIEW_DATABASE_URL }}" }
       - run: bun run deploy:preview
         env:
           CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}"

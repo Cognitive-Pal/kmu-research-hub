@@ -1,14 +1,14 @@
 /**
  * Creates the first KMU admin and prints their sign-in slip once.
  *   bun scripts/bootstrap-kmu-admin.ts --name "Dr. Nadia Rehman" --email nadia@example.com [--another]
- * DATABASE_URL picks the database (the Neon dev branch for the preview); auth calls go
- * through the service account in NEON_AUTH_BASE_URL.
+ * DATABASE_URL picks the database (the Supabase preview project's for the preview); auth
+ * calls go to the Supabase project in SUPABASE_URL with its secret key.
  */
 import { parseArgs } from "node:util"
-import { neonAuth } from "@/server/auth/neon-auth.server"
 import { createDb } from "@/server/db/client.server"
-import { authEnv, dbEnv } from "@/server/env.server"
+import { dbEnv } from "@/server/env.server"
 import { bootstrapKmuAdmin } from "@/server/services/staff.server"
+import { scriptAuth } from "./script-auth"
 import type { Ports } from "@/server/ports.server"
 
 const { values } = parseArgs({
@@ -21,18 +21,13 @@ const { values } = parseArgs({
 if (!values.name || !values.email)
   throw new Error('Usage: --name "Full Name" --email person@example.com')
 
-const env = authEnv()
+const { db, pool } = createDb(dbEnv().DATABASE_URL, { max: 1 })
+const { auth, origin } = scriptAuth()
 const unused = () => {
   throw new Error("Not available in this script.")
 }
 const ports: Ports = {
-  auth: neonAuth({
-    baseUrl: env.NEON_AUTH_BASE_URL,
-    cookieSecret: env.NEON_AUTH_COOKIE_SECRET,
-    origin: env.APP_ORIGIN,
-    serviceEmail: env.AUTH_SERVICE_EMAIL,
-    servicePassword: env.AUTH_SERVICE_PASSWORD,
-  }),
+  auth,
   storage: { put: unused, get: unused, delete: unused, presignGet: unused },
   mailer: { send: unused },
   embedder: { embed: unused },
@@ -42,7 +37,6 @@ const ports: Ports = {
   now: () => new Date(),
 }
 
-const { db, pool } = createDb(dbEnv().DATABASE_URL, { max: 1 })
 try {
   const r = await bootstrapKmuAdmin(
     { db, ports },
@@ -50,7 +44,7 @@ try {
   )
   console.info(`
 KMU admin created. Give this slip to ${values.name} in person:
-  Sign in at:        ${new URL(env.APP_ORIGIN).host}
+  Sign in at:        ${new URL(origin).host}
   Sign-in name:      ${values.email.toLowerCase()}
   One-time password: ${r.password}
   Works once, until ${r.expiresOn}.

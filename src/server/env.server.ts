@@ -5,10 +5,9 @@ const schema = z.object({
   DATABASE_URL: pg,
   TEST_DATABASE_URL: pg.optional(),
   APP_ORIGIN: z.url(),
-  NEON_AUTH_BASE_URL: z.url(),
-  NEON_AUTH_COOKIE_SECRET: z.string().min(32),
-  AUTH_SERVICE_EMAIL: z.email(),
-  AUTH_SERVICE_PASSWORD: z.string().min(24),
+  SUPABASE_URL: z.url(),
+  SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
+  SUPABASE_SECRET_KEY: z.string().min(1),
   AWS_ACCESS_KEY_ID: z.string().min(1),
   AWS_SECRET_ACCESS_KEY: z.string().min(1),
   AWS_ENDPOINT_URL_S3: z.url(),
@@ -34,13 +33,12 @@ function loadDotEnv() {
 /** What services need for links and token hashes; DB tests set these two and nothing else. */
 const appSchema = schema.pick({ APP_ORIGIN: true, TOKEN_PEPPER: true })
 
-/** The service account and auth settings: what command-line scripts need to make accounts. */
+/** The Supabase Auth settings: what command-line scripts need to make accounts. */
 const authSchema = schema.pick({
   APP_ORIGIN: true,
-  NEON_AUTH_BASE_URL: true,
-  NEON_AUTH_COOKIE_SECRET: true,
-  AUTH_SERVICE_EMAIL: true,
-  AUTH_SERVICE_PASSWORD: true,
+  SUPABASE_URL: true,
+  SUPABASE_PUBLISHABLE_KEY: true,
+  SUPABASE_SECRET_KEY: true,
 })
 
 let full: ServerEnv | undefined
@@ -49,7 +47,7 @@ let app: z.infer<typeof appSchema> | undefined
 
 export function serverEnv(): ServerEnv {
   if (full) return full
-  if (!process.env.NEON_AUTH_BASE_URL) loadDotEnv()
+  if (!process.env.SUPABASE_SECRET_KEY) loadDotEnv()
   const r = schema.safeParse(process.env)
   if (!r.success)
     throw new Error(
@@ -71,6 +69,6 @@ export function appEnv() {
 }
 
 export function authEnv() {
-  if (!process.env.NEON_AUTH_BASE_URL) loadDotEnv()
+  if (!process.env.SUPABASE_SECRET_KEY) loadDotEnv()
   return authSchema.parse(process.env)
 }

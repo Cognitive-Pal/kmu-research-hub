@@ -1,7 +1,7 @@
 /**
  * Prepares the E2E institute for the Playwright suite. Safe to run again before every run.
  *   E2E_PASSWORD=... bun scripts/seed-e2e.ts
- * DATABASE_URL picks the database (the Neon dev branch for preview runs, local Postgres for
+ * DATABASE_URL picks the database (the Supabase preview project for preview runs, local Postgres for
  * local runs). It refuses to run when that host is PROD_DB_HOST. Accounts are made or reset
  * through the auth service account, with E2E_PASSWORD and no password change needed.
  *
@@ -10,7 +10,6 @@
  */
 import { and, eq, inArray, ne, notInArray } from "drizzle-orm"
 import { normaliseTitle } from "@/domain/text"
-import { neonAuth } from "@/server/auth/neon-auth.server"
 import { createDb } from "@/server/db/client.server"
 import {
   files,
@@ -26,8 +25,9 @@ import {
   supervisors,
   tags,
 } from "@/server/db/schema.server"
-import { authEnv, dbEnv } from "@/server/env.server"
+import { dbEnv } from "@/server/env.server"
 import { E2E } from "../e2e/accounts"
+import { scriptAuth } from "./script-auth"
 import type { Role } from "@/domain/authz"
 import type { Executor } from "@/server/db/client.server"
 
@@ -64,14 +64,8 @@ const prodHost = process.env.PROD_DB_HOST
 if (prodHost && new URL(url).hostname === prodHost)
   throw new Error("Refusing to seed the production database.")
 
-const env = authEnv()
-const auth = neonAuth({
-  baseUrl: env.NEON_AUTH_BASE_URL,
-  cookieSecret: env.NEON_AUTH_COOKIE_SECRET,
-  origin: env.APP_ORIGIN,
-  serviceEmail: env.AUTH_SERVICE_EMAIL,
-  servicePassword: env.AUTH_SERVICE_PASSWORD,
-})
+const { db, pool } = createDb(url, { max: 1 })
+const { auth } = scriptAuth()
 const now = new Date()
 const year = now.getUTCFullYear()
 
@@ -138,7 +132,6 @@ async function giveTags(ex: Executor, userId: string) {
     .onConflictDoNothing()
 }
 
-const { db, pool } = createDb(url, { max: 1 })
 try {
   await db
     .insert(institutes)
