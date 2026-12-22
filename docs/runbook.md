@@ -29,13 +29,13 @@ Set Worker secrets with `bunx wrangler secret put <NAME>` (production) or `... -
 | `R2_BACKUP_KEY_ID`, `R2_BACKUP_SECRET`       | GitHub (`production`) | Used only by the backup workflow: an R2 token with Object Read & Write on the `backups` bucket. Rotate like the Worker's storage token.                                  |
 | `CLOUDFLARE_API_TOKEN`                       | GitHub                | Create a new token (Workers Scripts edit, Hyperdrive read), update it, then delete the old one.                                                                          |
 
-The Supabase publishable key and project URL are not secrets: `SUPABASE_URL` is a var in `wrangler.jsonc` and `SUPABASE_PUBLISHABLE_KEY` a Worker secret only to keep it next to the others.
+The Supabase project URL and publishable key are not secrets: both are vars in `wrangler.jsonc`. Projects: preview `gxupulmdvwfuanmcfogf`, production `yexauwmrgywygyhhihhq` (both `ap-south-1`, Postgres 17).
 
 ## Set up a Supabase project
 
 Once per environment (preview and production), in the Supabase dashboard:
 
-1. New project in the region closest to Pakistan (Mumbai, `ap-south-1`), Postgres 18 if offered. Save the database password.
+1. New project in the region closest to Pakistan (Mumbai, `ap-south-1`). Supabase runs Postgres 17 while local Postgres is 18, so keep migrations to features both have (checked on 2026-12-22: every migration and DB test passes on 17). Save the database password.
 2. **Turn off the Data API** (Project Settings → Data API). We never use it, and our tables have no row-level security; migration `0023` also revokes the `anon` and `authenticated` roles as a second guard.
 3. Authentication → Sign In / Providers → Email: on; **Confirm email: off** (accounts are made by admins or by the register form, spec D12). Turn off sign-ups from the client: the app makes accounts through the admin API.
 4. Authentication → URL Configuration: Site URL = the Worker's `APP_ORIGIN`; add `<APP_ORIGIN>/reset-password` to the redirect URLs.
@@ -43,7 +43,7 @@ Once per environment (preview and production), in the Supabase dashboard:
 6. Authentication → Emails → SMTP Settings: Resend (`smtp.resend.com`, user `resend`, password `RESEND_API_KEY`). Supabase's built-in mailer only reaches the project's own team, about two emails an hour.
 7. Hyperdrive: `bunx wrangler hyperdrive create kmu-<env> --connection-string=<session pooler URL, port 5432>` and put the id in `wrangler.jsonc`. The direct host is IPv6 only.
 8. Migrate: `DATABASE_URL=<session pooler URL> bun scripts/migrate.ts`, then load tags and the first KMU admin (below).
-9. Worker secrets: `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, the R2 keys, `TOKEN_PEPPER`, `TURNSTILE_SECRET`, `RESEND_API_KEY`. Set `SUPABASE_URL` in `wrangler.jsonc`.
+9. Worker secrets: `SUPABASE_SECRET_KEY`, the R2 keys, `TOKEN_PEPPER`, `TURNSTILE_SECRET`, `RESEND_API_KEY`. Put `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `wrangler.jsonc`.
 
 R2: one private bucket `theses` per environment, plus `backups` for production. `AWS_ENDPOINT_URL_S3` is `https://<account id>.r2.cloudflarestorage.com`, `AWS_REGION` is `auto`.
 

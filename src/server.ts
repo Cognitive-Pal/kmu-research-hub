@@ -22,7 +22,6 @@ import type { WorkerScope } from "@/server/scope.server"
 
 /** Set with `wrangler secret put`; `wrangler types` only knows the plain vars. */
 type Secrets = {
-  SUPABASE_PUBLISHABLE_KEY: string
   SUPABASE_SECRET_KEY: string
   AWS_ACCESS_KEY_ID: string
   AWS_SECRET_ACCESS_KEY: string

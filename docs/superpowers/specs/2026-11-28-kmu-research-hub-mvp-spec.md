@@ -176,19 +176,19 @@ Full design: `2026-12-13-people-directory-design.md`.
 
 ## 7. Architecture
 
-| Part            | Choice                                                                                                                                                                                                |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Runtime         | Cloudflare Workers, one Worker: `fetch` (TanStack Start app), `queue` (background jobs), `scheduled` (hourly cron, production only, so the database can sleep)                                        |
-| App             | TanStack Start (React 19, SSR), TanStack Router and Query, zod 4                                                                                                                                      |
-| Database        | Supabase Postgres in `ap-south-1` (Mumbai, the closest region), extensions `pg_trgm`, `unaccent`, `vector` (pgvector). The Data API is off; the app connects as the database owner through Hyperdrive |
-| DB access       | Drizzle ORM + `pg` through a Hyperdrive binding on Workers; direct `DATABASE_URL` for migrations, scripts and tests                                                                                   |
-| Auth            | Supabase Auth through `@supabase/ssr` on the server only, httpOnly cookies on our own domain. Email and password (no email verification), password reset, admin API with the secret key               |
-| Files           | Cloudflare R2, one private bucket `theses` (thesis PDFs, authorisation letters, student card photos), S3 API signed with `aws4fetch` from the Worker; downloads through short-lived presigned URLs    |
-| Embeddings      | Workers AI `@cf/baai/bge-m3` (1,024 dimensions), called only from our Worker. Titles never go to outside AI services                                                                                  |
-| Background work | Cloudflare Queue `jobs`: embeddings, emails, archive imports                                                                                                                                          |
-| Email           | Resend: app emails (invitations, requests, decisions) over its HTTP API, and Supabase Auth's SMTP. One provider, one domain                                                                           |
-| Bot protection  | Cloudflare Turnstile on the public institute request form and student registration; Workers Rate Limiting on sign-in-adjacent server functions                                                        |
-| Local dev       | Podman Postgres (`pgvector/pgvector:pg18`) for the app and tests; the Supabase preview project for auth and its R2 bucket for files                                                                   |
+| Part            | Choice                                                                                                                                                                                                   |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Runtime         | Cloudflare Workers, one Worker: `fetch` (TanStack Start app), `queue` (background jobs), `scheduled` (hourly cron, production only, so the database can sleep)                                           |
+| App             | TanStack Start (React 19, SSR), TanStack Router and Query, zod 4                                                                                                                                         |
+| Database        | Supabase Postgres 17 in `ap-south-1` (Mumbai, the closest region), extensions `pg_trgm`, `unaccent`, `vector` (pgvector). The Data API is off; the app connects as the database owner through Hyperdrive |
+| DB access       | Drizzle ORM + `pg` through a Hyperdrive binding on Workers; direct `DATABASE_URL` for migrations, scripts and tests                                                                                      |
+| Auth            | Supabase Auth through `@supabase/ssr` on the server only, httpOnly cookies on our own domain. Email and password (no email verification), password reset, admin API with the secret key                  |
+| Files           | Cloudflare R2, one private bucket `theses` (thesis PDFs, authorisation letters, student card photos), S3 API signed with `aws4fetch` from the Worker; downloads through short-lived presigned URLs       |
+| Embeddings      | Workers AI `@cf/baai/bge-m3` (1,024 dimensions), called only from our Worker. Titles never go to outside AI services                                                                                     |
+| Background work | Cloudflare Queue `jobs`: embeddings, emails, archive imports                                                                                                                                             |
+| Email           | Resend: app emails (invitations, requests, decisions) over its HTTP API, and Supabase Auth's SMTP. One provider, one domain                                                                              |
+| Bot protection  | Cloudflare Turnstile on the public institute request form and student registration; Workers Rate Limiting on sign-in-adjacent server functions                                                           |
+| Local dev       | Podman Postgres (`pgvector/pgvector:pg18`) for the app and tests; the Supabase preview project for auth and its R2 bucket for files                                                                      |
 
 Supabase Auth sends its own password reset emails (through Resend SMTP), and everything else goes through Resend directly. Resend is the one service outside Supabase and Cloudflare. Until a `RESEND_API_KEY` is set, app mail is paused: messages are dropped and only the recipient and subject are logged (never the body, which can hold tokens).
 

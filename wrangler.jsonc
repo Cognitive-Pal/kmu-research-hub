@@ -52,7 +52,9 @@
   ],
   "vars": {
     "APP_ORIGIN": "https://kmu-research-hub.iam-abdulrehman-dev.workers.dev",
-    "SUPABASE_URL": "https://PRODUCTION_REF.supabase.co",
+    "SUPABASE_URL": "https://yexauwmrgywygyhhihhq.supabase.co",
+    // Publishable keys are meant to be public; the secret key is a Worker secret.
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable__Bk3nw3Nr9nu3bOUc5zIaQ_cHMsekbm",
     "S3_BUCKET": "theses",
     "AWS_REGION": "auto",
     "MAIL_FROM": "Research Hub <hub@example.edu.pk>",
@@ -110,7 +112,8 @@
       ],
       "vars": {
         "APP_ORIGIN": "https://kmu-research-hub-preview.iam-abdulrehman-dev.workers.dev",
-        "SUPABASE_URL": "https://PREVIEW_REF.supabase.co",
+        "SUPABASE_URL": "https://gxupulmdvwfuanmcfogf.supabase.co",
+        "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_K0DABDlGW7M85G8VspRZJw_Mvf-emK0",
         "S3_BUCKET": "theses",
         "AWS_REGION": "auto",
         "MAIL_FROM": "Research Hub <hub@example.edu.pk>",
