@@ -10,7 +10,7 @@ import type { Viewer } from "@/domain/authz"
 import type { PilotFile } from "@/domain/pilot"
 
 /**
- * Adds each pilot institute that is missing (in setup, focal person invited), then any of
+ * Adds each pilot institute that is missing (in setup, focal person as its admin), then any of
  * its programs that are missing. Safe to run again: nothing that exists is changed.
  */
 export async function seedPilot(

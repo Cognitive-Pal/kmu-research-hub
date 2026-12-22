@@ -78,10 +78,26 @@ export const addInstituteInput = z.object({
   code: codeSchema,
   status: z.enum(["constituent", "affiliated"]),
   city: z.string().trim().min(2, "Enter the city.").max(80),
-  focal: z.object({
-    name: z.string().trim().min(3, "Enter the focal person's name.").max(120),
-    email: z.email("Enter a valid email address.").max(254),
-  }),
+  focal: z
+    .object({
+      name: z.string().trim().min(3, "Enter the focal person's name.").max(120),
+      email: z.email("Enter a valid email address.").max(254),
+      /** A one-time password KMU hands over; the focal person replaces it at first sign-in. */
+      password: z
+        .string()
+        .min(8, "Use at least 8 characters.")
+        .max(128, "Use at most 128 characters."),
+    })
+    .refine(
+      (f) =>
+        ![f.email.toLowerCase(), f.name.toLowerCase()].includes(
+          f.password.toLowerCase()
+        ),
+      {
+        path: ["password"],
+        message: "Do not use their email or name as the password.",
+      }
+    ),
 })
 export type AddInstituteInput = z.infer<typeof addInstituteInput>
 

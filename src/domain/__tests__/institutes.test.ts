@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  addInstituteInput,
   formatRequestRef,
   instituteRequestInput,
   setupChecklist,
@@ -45,6 +46,24 @@ describe("institutes domain", () => {
         programs: [request.programs[0], request.programs[0]],
       }).success
     ).toBe(false)
+  })
+
+  it("needs a password of at least 8 characters for the focal person, not their email or name", () => {
+    const add = {
+      name: "Institute of Public Health and Social Sciences",
+      code: "IPHSS",
+      status: "constituent",
+      city: "Peshawar",
+      focal: { name: "Bilal Hussain", email: "bilal@example.com" },
+    }
+    const issue = (password: string) =>
+      addInstituteInput.safeParse({ ...add, focal: { ...add.focal, password } })
+        .error?.issues[0]
+    expect(issue("short")).toMatchObject({ path: ["focal", "password"] })
+    expect(issue("bilal@example.com")?.message).toBe(
+      "Do not use their email or name as the password."
+    )
+    expect(issue("Peshawar-2026")).toBeUndefined()
   })
 
   it("allows going live only when the required items are done", () => {

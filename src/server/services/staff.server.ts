@@ -541,6 +541,55 @@ export async function inviteAccount(
 }
 
 /**
+ * An institute admin whose password KMU chose and hands over in person, like a slip: no email.
+ * It works once; the person sets their own at first sign-in, before it expires.
+ */
+export async function addInstituteAdmin(
+  deps: Deps,
+  actor: Viewer,
+  input: {
+    instituteId: string
+    fullName: string
+    email: string
+    password: string
+  }
+): Promise<{ userId: string; slip: Slip }> {
+  requireRole(actor, "kmu_admin")
+  const [inst, rules] = await Promise.all([
+    instituteOf(deps, input.instituteId),
+    getRules(deps.db),
+  ])
+  const expires = new Date(Date.now() + rules.slipDays * DAY)
+  const email = input.email.trim().toLowerCase()
+  const userId = await createAccount(
+    deps,
+    {
+      fullName: input.fullName,
+      email,
+      password: input.password,
+      addedVia: "slip",
+      oneTimeExpiresAt: expires,
+    },
+    async (tx, id) => {
+      await addMembership(tx, {
+        userId: id,
+        role: "institute_admin",
+        instituteId: input.instituteId,
+      })
+      await writeAudit(tx, {
+        actorId: actor.userId,
+        action: "institute_admin.added",
+        subjectType: "profile",
+        subjectId: id,
+        instituteId: input.instituteId,
+      })
+    }
+  )
+  const who = { name: input.fullName, designation: "Institute admin", email }
+  return { userId, slip: slipFor(who, inst.code, input.password, expires) }
+}
+
+/**
  * Creates the limited account of a co-supervisor from outside KMU and emails the invitation.
  * `rows` links the account to the research in the same transaction. The caller checks who may do this.
  */

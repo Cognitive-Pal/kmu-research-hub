@@ -108,7 +108,7 @@ All of these live in `university_rules` and are changed only by the KMU admin. E
 
 ### 6.1 Institute joins
 
-- KMU adds a constituent institute: name, code, status, city, focal person (name, personal email). The institute is created in `setting_up` and the focal person gets an invitation email to become institute admin.
+- KMU adds a constituent institute: name, code, status, city, focal person (name, personal email, a one-time password KMU chooses). The institute is created in `setting_up` and the focal person's institute admin account is made at once, with no email. KMU gets a sign-in slip to hand over; the password works once, until the slip expires (`slipDays`), and the focal person chooses their own at first sign-in.
 - An institute asks to join: public form at `/institutes/request` with institute details, code, status, affiliation number, head of institute, focal person, programs, and an authorisation letter PDF signed by the head. The request is stored as an institute in `requested` with a reference such as `REQ-2026-0007`. KMU approves (→ `setting_up`, focal person invited), asks for changes (email with the note, the same link reopens the form), or declines (email with the reason).
 - Setup checklist before go-live. Required: institute profile, at least one program with a code, faculty added (at least one supervisor). Recommended: past theses imported. "Go live" stays disabled until the required items are done.
 

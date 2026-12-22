@@ -1,11 +1,11 @@
 /**
- * Adds the pilot institutes (IPMR, then PIC) with their programs and invites each focal person.
+ * Adds the pilot institutes (IPMR, then PIC) with their programs and makes each focal person
+ * its admin, with the one-time password from the file. Hand it over in person; no email is sent.
  * Safe to run again: it adds only what is missing.
  *   bun scripts/seed-pilot.ts --file pilot.json
  * The file follows `scripts/pilot.example.json`; keep the real one out of git. DATABASE_URL
  * picks the database and the auth calls go to Supabase Auth, as in
- * bootstrap-kmu-admin.ts. The invitation emails leave from the outbox within an hour,
- * when the Worker's cron drains it.
+ * bootstrap-kmu-admin.ts.
  */
 import { readFile } from "node:fs/promises"
 import { parseArgs } from "node:util"
@@ -53,7 +53,7 @@ try {
   )
   for (const r of result)
     console.info(
-      `${r.code}: ${r.added ? "added, focal person invited" : "already there"}; ` +
+      `${r.code}: ${r.added ? "added, focal person's account made" : "already there"}; ` +
         `new programs: ${r.newPrograms.join(", ") || "none"}`
     )
 } finally {

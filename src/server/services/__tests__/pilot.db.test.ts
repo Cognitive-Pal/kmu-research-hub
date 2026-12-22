@@ -25,7 +25,11 @@ const pilot: PilotFile = {
       code: "IPMR",
       status: "constituent",
       city: "Peshawar",
-      focal: { name: "Amna Khan", email: "amna@example.com" },
+      focal: {
+        name: "Amna Khan",
+        email: "amna@example.com",
+        password: "Ipmr-pilot-2026",
+      },
       programs: [
         {
           name: "Doctor of Physical Therapy",
@@ -39,7 +43,11 @@ const pilot: PilotFile = {
       code: "PIC",
       status: "constituent",
       city: "Peshawar",
-      focal: { name: "Imran Ali", email: "imran@example.com" },
+      focal: {
+        name: "Imran Ali",
+        email: "imran@example.com",
+        password: "Pic-pilot-2026",
+      },
       programs: [
         { name: "MS Cardiac Perfusion", code: "MSCP", level: "ms_mphil" },
       ],
@@ -62,7 +70,7 @@ beforeEach(async () => {
 })
 
 describe("seedPilot", () => {
-  it("adds each institute in setup with its programs and invites the focal person", async () => {
+  it("adds each institute in setup with its programs and its focal person as admin", async () => {
     await seedPilot(t.deps, kmu, pilot)
     const insts = await testDb().select().from(institutes)
     expect(insts.map((i) => [i.code, i.stage]).sort()).toEqual([

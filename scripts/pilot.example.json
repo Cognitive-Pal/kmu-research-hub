@@ -6,7 +6,11 @@
       "code": "IPMR",
       "status": "constituent",
       "city": "Peshawar",
-      "focal": { "name": "IPMR Focal Person", "email": "ipmr-focal@example.com" },
+      "focal": {
+        "name": "IPMR Focal Person",
+        "email": "ipmr-focal@example.com",
+        "password": "choose-a-one-time-password"
+      },
       "programs": [
         {
           "name": "Doctor of Physical Therapy",
@@ -25,7 +29,11 @@
       "code": "PIC",
       "status": "constituent",
       "city": "Peshawar",
-      "focal": { "name": "PIC Focal Person", "email": "pic-focal@example.com" },
+      "focal": {
+        "name": "PIC Focal Person",
+        "email": "pic-focal@example.com",
+        "password": "choose-another-one-time-password"
+      },
       "programs": [
         {
           "name": "MS Cardiac Perfusion",

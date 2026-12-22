@@ -7,7 +7,7 @@ The pilot starts at IPMR, then PIC. Tick each line before moving on. How-to deta
 - [ ] Production is set up (plan 07 task 5): Supabase Pro plan (no pausing, daily backups), Auth settings, Storage buckets, Hyperdrive, secrets, domain, Turnstile widget, `OPS_EMAIL`.
 - [ ] The first KMU admin has their sign-in slip, handed over in person.
 - [ ] Programs and their codes confirmed by KMU (spec open questions 3 and 6) and written into `pilot.json`.
-- [ ] `bun scripts/seed-pilot.ts --file pilot.json` run on production; the IPMR focal person accepted the invitation and finished the setup checklist.
+- [ ] `bun scripts/seed-pilot.ts --file pilot.json` run on production; the IPMR focal person signed in with their slip and finished the setup checklist.
 - [ ] Faculty list received from IPMR and imported; every supervisor has a slip or an invitation.
 - [ ] A sample of IPMR's archive imported and checked in the library: titles, years, supervisors, PDFs open.
 - [ ] Meaning layer calibrated with Prof. Sajida's 50 title pairs (`scripts/calibrate-meaning.ts`); the R1 and R2 limits on the rules page match the result, with a note.

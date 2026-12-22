@@ -13,7 +13,8 @@ import {
   updateInstitute,
 } from "../repos/institutes.server"
 import { profileIdByEmail } from "../repos/people.server"
-import { inviteAccount } from "./staff.server"
+import { addInstituteAdmin } from "./staff.server"
+import type { Slip } from "./staff.server"
 import type { Deps } from "../deps.server"
 import type { Stage } from "../repos/institutes.server"
 import type { Viewer } from "@/domain/authz"
@@ -48,7 +49,7 @@ export async function checkCodeAndFocal(
     })
 }
 
-/** KMU adds a constituent institute: it starts in setup and the focal person is invited as its admin. */
+/** KMU adds an institute: it starts in setup, and the focal person becomes its admin with the password KMU chose. */
 export async function addInstitute(
   deps: Deps,
   viewer: Viewer,
@@ -57,9 +58,9 @@ export async function addInstitute(
     code: string
     status: "constituent" | "affiliated"
     city: string
-    focal: { name: string; email: string }
+    focal: { name: string; email: string; password: string }
   }
-): Promise<{ instituteId: string }> {
+): Promise<{ instituteId: string; slip: Slip }> {
   requireRole(viewer, "kmu_admin")
   await checkCodeAndFocal(deps, input.code, input.focal.email)
   const instituteId = newId("ins")
@@ -88,13 +89,13 @@ export async function addInstitute(
       throw new AppError("CONFLICT", codeUsed(input.code))
     throw error
   }
-  await inviteAccount(deps, viewer, {
-    purpose: "institute_admin",
+  const { slip } = await addInstituteAdmin(deps, viewer, {
     instituteId,
     fullName: input.focal.name,
     email: input.focal.email,
+    password: input.focal.password,
   })
-  return { instituteId }
+  return { instituteId, slip }
 }
 
 export async function listInstitutes(

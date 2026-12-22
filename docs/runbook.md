@@ -74,7 +74,7 @@ Storage: two private buckets, `theses` (PDFs, letters, card photos; `STORAGE_BUC
 
 ## Pilot institutes
 
-`bun scripts/seed-pilot.ts --file pilot.json` adds IPMR and PIC in setup with their programs and invites each focal person. Copy `scripts/pilot.example.json`, fill in the confirmed programs and the focal people, and keep the real file out of git. Running it again adds only what is missing. The invitation emails leave within an hour, when the Worker's hourly cron drains the outbox.
+`bun scripts/seed-pilot.ts --file pilot.json` adds IPMR and PIC in setup with their programs and makes each focal person its institute admin, with the one-time password from the file. No email is sent: hand each focal person their sign-in details in person. Copy `scripts/pilot.example.json`, fill in the confirmed programs, the focal people and a one-time password for each, and keep the real file out of git. Running it again adds only what is missing. The same can be done one institute at a time from KMU → Institutes → Add institute, which shows a printable sign-in slip.
 
 ## Interest and skill catalogue
 

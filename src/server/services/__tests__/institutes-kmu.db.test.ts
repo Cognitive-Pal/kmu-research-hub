@@ -40,7 +40,11 @@ const iphss = {
   code: "IPHSS",
   status: "constituent",
   city: "Peshawar",
-  focal: { name: "Bilal Hussain", email: "bilal@example.com" },
+  focal: {
+    name: "Bilal Hussain",
+    email: "bilal@example.com",
+    password: "Peshawar-2026",
+  },
 } as const
 
 let t: ReturnType<typeof testDeps>
@@ -62,25 +66,40 @@ beforeEach(async () => {
 })
 
 describe("addInstitute", () => {
-  it("creates the institute in setup and invites the focal person as its admin", async () => {
-    const { instituteId } = await addInstitute(t.deps, kmu, iphss)
+  it("creates the institute in setup and the focal person's account with the password KMU chose", async () => {
+    const r = await addInstitute(t.deps, kmu, iphss)
     const [inst] = await testDb()
       .select()
       .from(institutes)
-      .where(eq(institutes.id, instituteId))
+      .where(eq(institutes.id, r.instituteId))
     expect(inst?.stage).toBe("setting_up")
     const ms = await testDb().select().from(memberships)
     expect(ms).toContainEqual(
-      expect.objectContaining({ role: "institute_admin", instituteId })
+      expect.objectContaining({
+        role: "institute_admin",
+        instituteId: r.instituteId,
+      })
     )
+    const [p] = await testDb()
+      .select()
+      .from(profiles)
+      .where(eq(profiles.email, "bilal@example.com"))
+    expect(t.auth.users.get(p!.id)?.password).toBe("Peshawar-2026")
+    // A one-time password: the focal person chooses their own at first sign-in.
+    expect(p).toMatchObject({ addedVia: "slip", mustChangePassword: true })
+    expect(p?.oneTimeExpiresAt).toBeInstanceOf(Date)
+    expect(r.slip).toMatchObject({
+      name: "Bilal Hussain",
+      designation: "Institute admin",
+      instituteCode: "IPHSS",
+      email: "bilal@example.com",
+      password: "Peshawar-2026",
+    })
     await drainPendingJobs(testDb(), t.deps.ports, {
       olderThanMs: 0,
       limit: 10,
     })
-    expect(t.mailer.outbox[0]).toMatchObject({
-      to: "bilal@example.com",
-      subject: "Set up IPHSS on Research Hub",
-    })
+    expect(t.mailer.outbox).toEqual([])
   })
 
   it("refuses a taken code, a taken focal email and anyone but the KMU admin", async () => {
@@ -88,7 +107,7 @@ describe("addInstitute", () => {
     await expect(
       addInstitute(t.deps, kmu, {
         ...iphss,
-        focal: { name: "C D", email: "c@example.com" },
+        focal: { ...iphss.focal, name: "C D", email: "c@example.com" },
       })
     ).rejects.toMatchObject({
       code: "CONFLICT",
