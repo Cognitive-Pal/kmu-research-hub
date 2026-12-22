@@ -29,7 +29,6 @@
     "db:studio": "drizzle-kit studio",
     "tokens": "bun scripts/build-tokens.ts",
     "cf-typegen": "wrangler types --env-file /dev/null",
-    "deploy:preview": "CLOUDFLARE_ENV=preview vite build && wrangler deploy",
     "deploy:production": "vite build && wrangler deploy"
   },
   "dependencies": {

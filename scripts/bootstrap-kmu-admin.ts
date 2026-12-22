@@ -1,7 +1,7 @@
 /**
  * Creates the first KMU admin and prints their sign-in slip once.
  *   bun scripts/bootstrap-kmu-admin.ts --name "Dr. Nadia Rehman" --email nadia@example.com [--another]
- * DATABASE_URL picks the database (the Supabase preview project's for the preview); auth
+ * DATABASE_URL picks the database (production's session pooler URL); auth
  * calls go to the Supabase project in SUPABASE_URL with its secret key.
  */
 import { parseArgs } from "node:util"

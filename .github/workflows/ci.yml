@@ -42,21 +42,3 @@ jobs:
       # The build writes the route tree the way the dev server does (the tsr CLI leaves out the Start footer).
       - name: Route tree is up to date
         run: git diff --exit-code src/routeTree.gen.ts
-
-  preview:
-    if: github.ref == 'refs/heads/main'
-    needs: test
-    runs-on: ubuntu-latest
-    environment: preview
-    concurrency: { group: deploy-preview, cancel-in-progress: false }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile
-      - name: Migrate the Supabase preview project
-        run: bun scripts/migrate.ts
-        env: { DATABASE_URL: "${{ secrets.PREVIEW_DATABASE_URL }}" }
-      - run: bun run deploy:preview
-        env:
-          CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}"
-          CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"

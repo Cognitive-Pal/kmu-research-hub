@@ -5,9 +5,9 @@ Research registry for Khyber Medical University. TanStack Start (React 19, SSR) 
 ## Commands
 
 - Setup: `cp .env.example .env`, fill in the values, then `bun install --frozen-lockfile && bun run db:up && bun run db:migrate`.
-- `.env` holds the Supabase preview project's auth keys and the preview R2 bucket keys; the app's data stays in local Postgres. The migrate scripts pass `--env-file=.env` so they only ever touch local Postgres. Supabase project setup is in `docs/runbook.md`.
+- There is one deployed environment: production. No preview. The app's local data stays in local Postgres. The migrate scripts pass `--env-file=.env` so they only ever touch local Postgres. Supabase project setup is in `docs/runbook.md`.
 - `bun run dev` serves the app on `:3000` inside the Workers runtime (Cloudflare Vite plugin). On Workers the DB comes from the `HYPERDRIVE` binding; locally that binding uses `localConnectionString` in `wrangler.jsonc` (the dev Postgres).
-- Deploy: `bun run deploy:preview` (Supabase preview project) and `bun run deploy:production`. The Cloudflare Vite plugin picks the wrangler environment at build time (`CLOUDFLARE_ENV=preview`), so never pass `--env` to `wrangler deploy`. `bun run check:bundle` builds and fails if server code or secrets reach the client or initial JS passes 200 KiB gzip. Worker entry is `src/server.ts` (`fetch`, `queue`, `scheduled`). Run `bun run cf-typegen` after changing bindings in `wrangler.jsonc`.
+- Deploy: `bun run deploy:production` (or the `deploy-production` workflow). `bun run check:bundle` builds and fails if server code or secrets reach the client or initial JS passes 200 KiB gzip. Worker entry is `src/server.ts` (`fetch`, `queue`, `scheduled`). Run `bun run cf-typegen` after changing bindings in `wrangler.jsonc`.
 - Every commit must pass: `bun run typecheck`, `bun run lint`, `bun run test`, `bun run test:db`.
 - Single unit test: `bunx vitest run path/to/file.test.ts`. Single DB test: `bunx vitest run --config vitest.db.config.ts path/to/x.db.test.ts` (run `bun run db:migrate:test` first).
 - E2E: `E2E_PASSWORD=... bun scripts/seed-e2e.ts` (same database as the app under test), then `E2E_BASE_URL=http://localhost:3000 bun run test:e2e`. Run single specs with `--no-deps` after one full run: each run of the setup project signs in four times, and sign-in is limited to 10 a minute per IP.

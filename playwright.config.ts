@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test"
 
 /**
- * Runs against E2E_BASE_URL (local dev server or the preview deployment) after
+ * Runs against E2E_BASE_URL (the local dev server; never production) after
  * `bun scripts/seed-e2e.ts` has prepared the E2E institute on the same database.
  */
 export default defineConfig({

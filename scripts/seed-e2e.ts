@@ -1,9 +1,8 @@
 /**
  * Prepares the E2E institute for the Playwright suite. Safe to run again before every run.
  *   E2E_PASSWORD=... bun scripts/seed-e2e.ts
- * DATABASE_URL picks the database (the Supabase preview project for preview runs, local Postgres for
- * local runs). It refuses to run when that host is PROD_DB_HOST. Accounts are made or reset
- * through the auth service account, with E2E_PASSWORD and no password change needed.
+ * DATABASE_URL picks the database (local Postgres). It refuses to run when that host is
+ * PROD_DB_HOST. Accounts are made or reset through the Supabase admin API, with E2E_PASSWORD and no password change needed.
  *
  * Earlier runs' research cannot be deleted (similarity checks are append-only), so it is set
  * to withdrawn: the students can start again and the supervisor's places are free.
@@ -309,7 +308,7 @@ try {
       }))
     )
     .onConflictDoNothing()
-  // They get no embeddings: preview has no cron to run the job, and the wording layer is enough.
+  // They get no embeddings: the wording layer is enough for the suite.
 
   console.info(
     `[seed-e2e] E2E institute ready on ${new URL(url).host}: 1 admin, 1 supervisor, ${E2E.students.length} students, ${ARCHIVE_TITLES.length} archive records.`

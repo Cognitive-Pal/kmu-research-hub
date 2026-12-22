@@ -1,12 +1,12 @@
 # Research Hub runbook
 
-How to run, repair and support the Research Hub in production. Commands run from the repo root with Bun. "Production" is the Supabase production project, the `theses` R2 bucket and the `kmu-research-hub` Worker; "preview" is the Supabase preview project, its own R2 bucket and the `kmu-research-hub-preview` Worker.
+How to run, repair and support the Research Hub in production. Commands run from the repo root with Bun. "Production" is the Supabase project `kmu-research-hub-prod` (`yexauwmrgywygyhhihhq`), the `theses` R2 bucket and the `kmu-research-hub` Worker. It is the only deployed environment: there is no preview.
 
 ## Deploy and roll back
 
-- **Preview:** every push to `main` runs the `ci` workflow, which tests, migrates the Supabase preview project and deploys preview. The `e2e` workflow then runs the Playwright suite against preview. By hand: `DATABASE_URL=<preview session pooler URL> bun scripts/migrate.ts && bun run deploy:preview`.
+- **CI:** every push to `main` runs the `ci` workflow (tests and bundle check). It deploys nothing. Run the Playwright suite locally (AGENTS.md).
 - **Production:** GitHub → Actions → `deploy-production` → Run workflow on `main`, type `DEPLOY`. It refuses a commit that `ci` has not passed, migrates production, then deploys.
-- **Roll back the Worker:** `bunx wrangler deployments list`, then `bunx wrangler rollback <version-id>` (preview: add `--env preview`). This rolls back code only, never the database.
+- **Roll back the Worker:** `bunx wrangler deployments list`, then `bunx wrangler rollback <version-id>`. This rolls back code only, never the database.
 - **Migrations are forward-only.** Make every change additive (expand), deploy, and remove the old column or table in a later release (contract), so the previous Worker version still works after a rollback.
 
 ## Migrations
@@ -16,7 +16,7 @@ How to run, repair and support the Research Hub in production. Commands run from
 
 ## Secrets
 
-Set Worker secrets with `bunx wrangler secret put <NAME>` (production) or `... --env preview`. GitHub secrets live in the `production` and `preview` environments.
+Set Worker secrets with `bunx wrangler secret put <NAME>`. GitHub secrets live in the `production` environment.
 
 | Secret                                       | Where                 | What rotating it does                                                                                                                                                    |
 | -------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -25,29 +25,29 @@ Set Worker secrets with `bunx wrangler secret put <NAME>` (production) or `... -
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Worker                | Cloudflare → R2 → Manage API tokens → a new token with Object Read & Write on that environment's `theses` bucket. Set both, deploy, then delete the old token.           |
 | `RESEND_API_KEY`                             | Worker, Supabase SMTP | Create a new sending-only key in Resend, set it in both places (Supabase: Authentication → Emails → SMTP Settings), then revoke the old one.                             |
 | `TURNSTILE_SECRET`                           | Worker                | Rotate in the Cloudflare dashboard (Turnstile → widget → Rotate secret), then set it.                                                                                    |
-| `PROD_DATABASE_URL`, `PREVIEW_DATABASE_URL`  | GitHub                | Reset the database password (Project Settings → Database), then update this and the Hyperdrive config: `bunx wrangler hyperdrive update <id> --connection-string=<url>`. |
+| `PROD_DATABASE_URL`                          | GitHub                | Reset the database password (Project Settings → Database), then update this and the Hyperdrive config: `bunx wrangler hyperdrive update <id> --connection-string=<url>`. |
 | `R2_BACKUP_KEY_ID`, `R2_BACKUP_SECRET`       | GitHub (`production`) | Used only by the backup workflow: an R2 token with Object Read & Write on the `backups` bucket. Rotate like the Worker's storage token.                                  |
 | `CLOUDFLARE_API_TOKEN`                       | GitHub                | Create a new token (Workers Scripts edit, Hyperdrive read), update it, then delete the old one.                                                                          |
 
-The Supabase project URL and publishable key are not secrets: both are vars in `wrangler.jsonc`. Projects: preview `gxupulmdvwfuanmcfogf`, production `yexauwmrgywygyhhihhq` (both `ap-south-1`, Postgres 17).
+The Supabase project URL and publishable key are not secrets: both are vars in `wrangler.jsonc`. Project: `yexauwmrgywygyhhihhq` (`ap-south-1`, Postgres 17).
 
 ## Set up a Supabase project
 
-Once per environment (preview and production), in the Supabase dashboard:
+Once, in the Supabase dashboard (links go straight to the production project):
 
 1. New project in the region closest to Pakistan (Mumbai, `ap-south-1`). Supabase runs Postgres 17 while local Postgres is 18, so keep migrations to features both have (checked on 2026-12-22: every migration and DB test passes on 17). Save the database password.
-2. **Turn off the Data API** (Project Settings → Data API). We never use it, and our tables have no row-level security; migration `0023` also revokes the `anon` and `authenticated` roles as a second guard.
-3. Authentication → Sign In / Providers → Email: on; **Confirm email: off** (accounts are made by admins or by the register form, spec D12). Turn off sign-ups from the client: the app makes accounts through the admin API.
-4. Authentication → URL Configuration: Site URL = the Worker's `APP_ORIGIN`; add `<APP_ORIGIN>/reset-password` to the redirect URLs.
-5. Authentication → Emails → "Reset password" template: link to `{{ .RedirectTo }}?token={{ .TokenHash }}`. The app verifies the token itself.
-6. Authentication → Emails → SMTP Settings: Resend (`smtp.resend.com`, user `resend`, password `RESEND_API_KEY`). Supabase's built-in mailer only reaches the project's own team, about two emails an hour.
-7. Hyperdrive: `bunx wrangler hyperdrive create kmu-<env> --connection-string=<session pooler URL, port 5432>` and put the id in `wrangler.jsonc`. The direct host is IPv6 only.
+2. **Turn off the Data API** ([Integrations → Data API](https://supabase.com/dashboard/project/yexauwmrgywygyhhihhq/integrations/data_api/overview)). We never use it, and our tables have no row-level security; migration `0023` also revokes the `anon` and `authenticated` roles as a second guard.
+3. [Authentication → Sign In / Providers](https://supabase.com/dashboard/project/yexauwmrgywygyhhihhq/auth/providers) → Email: on; **Confirm email: off** (accounts are made by admins or by the register form, spec D12). Turn off "Allow new users to sign up": the app makes accounts through the admin API, which ignores that switch.
+4. [Authentication → URL Configuration](https://supabase.com/dashboard/project/yexauwmrgywygyhhihhq/auth/url-configuration): Site URL = the Worker's `APP_ORIGIN`; add `<APP_ORIGIN>/reset-password` to the redirect URLs.
+5. [Authentication → Emails → Templates](https://supabase.com/dashboard/project/yexauwmrgywygyhhihhq/auth/templates) → "Reset password": link to `{{ .RedirectTo }}?token={{ .TokenHash }}`. The app verifies the token itself. In the same Emails section, under SMTP Settings, set Resend (`smtp.resend.com`, user `resend`, password `RESEND_API_KEY`); Supabase's built-in mailer only reaches the project's own team, about two emails an hour.
+6. Database password and URL: reset the password in [Database → Settings](https://supabase.com/dashboard/project/yexauwmrgywygyhhihhq/database/settings), then click **Connect** at the top of the project page ([direct link](https://supabase.com/dashboard/project/yexauwmrgywygyhhihhq?showConnect=true&method=session)) and copy the **Session pooler** string (port 5432). Secret key: [Settings → API Keys](https://supabase.com/dashboard/project/yexauwmrgywygyhhihhq/settings/api-keys) → "Publishable and secret API keys" tab → the `default` secret key (`sb_secret_...`).
+7. Hyperdrive: `bunx wrangler hyperdrive create kmu-prod --connection-string=<session pooler URL, port 5432>` and put the id in `wrangler.jsonc`. The direct host is IPv6 only.
 8. Migrate: `DATABASE_URL=<session pooler URL> bun scripts/migrate.ts`, then load tags and the first KMU admin (below).
 9. Worker secrets: `SUPABASE_SECRET_KEY`, the R2 keys, `TOKEN_PEPPER`, `TURNSTILE_SECRET`, `RESEND_API_KEY`. Put `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `wrangler.jsonc`.
 
-R2: one private bucket `theses` per environment, plus `backups` for production. `AWS_ENDPOINT_URL_S3` is `https://<account id>.r2.cloudflarestorage.com`, `AWS_REGION` is `auto`.
+R2: one private bucket `theses`, plus `backups`. `AWS_ENDPOINT_URL_S3` is `https://<account id>.r2.cloudflarestorage.com`, `AWS_REGION` is `auto`.
 
-**Free plan:** a project with no requests for 7 days is paused, which takes the environment down until someone restores it in the dashboard. The production cron runs hourly, which keeps it awake; preview has no cron and can pause. Move production to Pro before the pilot goes live (pilot checklist).
+**Free plan:** a project with no requests for 7 days is paused, which takes the environment down until someone restores it in the dashboard. The hourly cron keeps it awake. Move production to Pro before the pilot goes live (pilot checklist).
 
 ## Backups and restore
 
@@ -83,7 +83,7 @@ R2: one private bucket `theses` per environment, plus `backups` for production. 
 
 ## Interest and skill catalogue
 
-People pick research interests and skills from the `tags` table. Interests come from MeSH, skills from ESCO. Load them once per environment (local, Supabase preview, production), after the migration:
+People pick research interests and skills from the `tags` table. Interests come from MeSH, skills from ESCO. Load them once per environment (local and production), after the migration:
 
 ```bash
 DATABASE_URL=<unpooled URL> bun scripts/seed-tags.ts --mesh desc2026.xml --esco <folder>
@@ -119,7 +119,7 @@ DATABASE_URL=<unpooled URL> bun scripts/seed-tags.ts --mesh desc2026.xml --esco 
 
 ## Logs and dashboards
 
-- **Worker logs:** live with `bunx wrangler tail` (preview: `--env preview`); history in Cloudflare → Workers → `kmu-research-hub` → Logs (observability is on). Errors are logged with the `[error]` prefix.
+- **Worker logs:** live with `bunx wrangler tail`; history in Cloudflare → Workers → `kmu-research-hub` → Logs (observability is on). Errors are logged with the `[error]` prefix.
 - **Cloudflare:** Workers (errors, CPU time, requests), Queues (`kmu-jobs` backlog and the `kmu-jobs-dlq` dead-letter queue), Hyperdrive (connection errors), Turnstile (solve rate).
 - **Supabase:** production project Reports (database size against the 500 MB free cap, connections), Authentication → Logs (sign-ins, email delivery), and whether the project is paused.
 - **R2:** `theses` bucket size and operations (Cloudflare → R2).
