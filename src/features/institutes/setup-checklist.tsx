@@ -21,12 +21,6 @@ const STEPS: Record<
     link: { to: "/admin/programs" },
     action: "Add programs",
   },
-  faculty: {
-    title: "Faculty",
-    todo: "At least one faculty member registers on Research Hub and chooses your institute.",
-    link: { to: "/admin/supervisors" },
-    action: "See supervisors",
-  },
   archive: {
     title: "Past theses",
     todo: "The more you import, the more duplicates the check catches. You can do this after going live.",
@@ -37,8 +31,6 @@ const STEPS: Record<
 function doneNote(key: ChecklistKey, c: Setup["counts"]) {
   if (key === "programs")
     return `${c.activePrograms} ${c.activePrograms === 1 ? "program" : "programs"}`
-  if (key === "faculty")
-    return `${c.supervisors} ${c.supervisors === 1 ? "supervisor" : "supervisors"}`
   if (key === "archive") return `${c.archiveRecords} records`
   return "Confirmed"
 }

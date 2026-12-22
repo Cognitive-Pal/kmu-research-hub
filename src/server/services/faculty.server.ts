@@ -8,7 +8,7 @@ import { verifyHuman } from "../turnstile.server"
 import type { Deps } from "../deps.server"
 import type { FacultyRegisterInput } from "@/domain/faculty"
 
-/** Faculty may join an institute while it sets up: it needs one supervisor to go live. */
+/** Faculty may join an institute while it sets up, so students find supervisors on day one. */
 const OPEN_STAGES = ["setting_up", "live"] as const
 
 const PICK_INSTITUTE = "Choose your institute from the list."

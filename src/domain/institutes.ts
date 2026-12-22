@@ -164,7 +164,7 @@ export type SetupCounts = {
   supervisors: number
   archiveRecords: number
 }
-export type ChecklistKey = "profile" | "programs" | "faculty" | "archive"
+export type ChecklistKey = "profile" | "programs" | "archive"
 
 /** What an institute still needs before it can go live. Past theses are recommended, not required. */
 export function setupChecklist(c: SetupCounts) {
@@ -172,7 +172,6 @@ export function setupChecklist(c: SetupCounts) {
     [
       { key: "profile", done: c.profileComplete, required: true },
       { key: "programs", done: c.activePrograms > 0, required: true },
-      { key: "faculty", done: c.supervisors > 0, required: true },
       { key: "archive", done: c.archiveRecords > 0, required: false },
     ]
   return { items, canGoLive: items.every((i) => i.done || !i.required) }

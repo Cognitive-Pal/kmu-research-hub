@@ -85,8 +85,8 @@ export function AddInstituteDialog({
           title={`Give ${done.focal.name} their sign-in details`}
         >
           They sign in with {done.focal.email} and the password you chose, then
-          set up programs. The institute goes live once a faculty member has
-          registered.
+          set up programs and take the institute live. Faculty register
+          themselves.
         </Notice>
       </Dialog>
     )

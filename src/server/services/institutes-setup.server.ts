@@ -185,7 +185,7 @@ export async function goLive(
   if (!setup.checklist.canGoLive)
     throw new AppError(
       "CONFLICT",
-      "Finish the institute profile, programs and faculty first."
+      "Finish the institute profile and programs first."
     )
   const { code, name } = setup.institute
   const kmuAdmins = await activeRoleEmails(deps.db, "kmu_admin")

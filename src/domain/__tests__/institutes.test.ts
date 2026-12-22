@@ -73,13 +73,17 @@ describe("institutes domain", () => {
       supervisors: 0,
       archiveRecords: 0,
     }
-    expect(setupChecklist(c).canGoLive).toBe(false)
-    expect(setupChecklist({ ...c, supervisors: 5 }).canGoLive).toBe(true)
-    expect(
-      setupChecklist({ ...c, supervisors: 5 }).items.find(
-        (i) => i.key === "archive"
-      )
-    ).toEqual({ key: "archive", done: false, required: false })
+    // Faculty register themselves, so none are needed to go live.
+    expect(setupChecklist(c).canGoLive).toBe(true)
+    expect(setupChecklist({ ...c, activePrograms: 0 }).canGoLive).toBe(false)
+    expect(setupChecklist({ ...c, profileComplete: false }).canGoLive).toBe(
+      false
+    )
+    expect(setupChecklist(c).items.find((i) => i.key === "archive")).toEqual({
+      key: "archive",
+      done: false,
+      required: false,
+    })
   })
 
   it("rejects rules where the block limit is not above the warning", () => {
