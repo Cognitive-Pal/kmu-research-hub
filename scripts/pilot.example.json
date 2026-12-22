@@ -9,7 +9,7 @@
       "focal": {
         "name": "IPMR Focal Person",
         "email": "ipmr-focal@example.com",
-        "password": "choose-a-one-time-password"
+        "password": "choose-a-password"
       },
       "programs": [
         {
@@ -32,7 +32,7 @@
       "focal": {
         "name": "PIC Focal Person",
         "email": "pic-focal@example.com",
-        "password": "choose-another-one-time-password"
+        "password": "choose-another-password"
       },
       "programs": [
         {

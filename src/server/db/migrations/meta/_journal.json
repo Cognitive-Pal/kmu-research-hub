@@ -169,6 +169,13 @@
       "when": 1797932582602,
       "tag": "0023_supabase_no_data_api",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797952171447,
+      "tag": "0024_faculty_self_register",
+      "breakpoints": true
     }
   ]
 }

@@ -8,13 +8,10 @@ import {
   Select,
   TextInput,
 } from "@/components/rh"
-import { SignInSlip } from "@/components/app/sign-in-slip"
 import { addInstituteInput } from "@/domain/institutes"
 import { formError } from "@/lib/form-error"
 import { issuesByPath } from "@/lib/zod-issues"
-import { SlipActions } from "@/features/supervisors/slip-actions"
 import { useAddInstitute } from "./institutes.mutations"
-import type { SlipData } from "@/components/app/sign-in-slip"
 import type { AddInstituteInput } from "@/domain/institutes"
 
 const empty: AddInstituteInput = {
@@ -26,8 +23,8 @@ const empty: AddInstituteInput = {
 }
 
 /**
- * KMU adds one of its own institutes: no request. The focal person becomes its admin with a
- * one-time password KMU chooses here and hands over, as on a supervisor's sign-in slip.
+ * KMU adds one of its own institutes: no request. The focal person becomes its admin with the
+ * email and password KMU types here and hands over. No email is sent.
  */
 export function AddInstituteDialog({
   open,
@@ -39,11 +36,7 @@ export function AddInstituteDialog({
   const [form, setForm] = useState(empty)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState<string | null>(null)
-  const [done, setDone] = useState<{
-    name: string
-    code: string
-    slip: SlipData
-  } | null>(null)
+  const [done, setDone] = useState<AddInstituteInput | null>(null)
   const add = useAddInstitute()
 
   function close() {
@@ -61,8 +54,8 @@ export function AddInstituteDialog({
     if (!r.success) return setErrors(issuesByPath(r.error))
     setErrors({})
     try {
-      const { slip } = await add.mutateAsync(r.data)
-      setDone({ name: r.data.name, code: r.data.code, slip })
+      await add.mutateAsync(r.data)
+      setDone(r.data)
     } catch (err) {
       const { issues, notice } = formError(err)
       setErrors(issues)
@@ -77,16 +70,23 @@ export function AddInstituteDialog({
         onOpenChange={(o) => !o && close()}
         title={`${done.code} is added`}
         size="md"
-        actions={<SlipActions slips={[done.slip]} onDone={close} />}
+        actions={
+          <Button variant="primary" onClick={close}>
+            Done
+          </Button>
+        }
       >
         <div className="done-h">
           <Icon name="check-circle" />
           <b>{done.name} is setting up.</b>
         </div>
-        <SignInSlip slip={done.slip} />
-        <Notice tone="info" title="Hand this slip to the focal person">
-          {done.slip.name} signs in, chooses their own password, then sets up
-          programs and faculty. The institute goes live when that is done.
+        <Notice
+          tone="info"
+          title={`Give ${done.focal.name} their sign-in details`}
+        >
+          They sign in with {done.focal.email} and the password you chose, then
+          set up programs. The institute goes live once a faculty member has
+          registered.
         </Notice>
       </Dialog>
     )
@@ -201,10 +201,10 @@ export function AddInstituteDialog({
           </Field>
         </div>
         <Field
-          label="One-time password"
+          label="Password"
           htmlFor="focal.password"
           error={errors["focal.password"]}
-          hint="At least 8 characters. They choose their own the first time they sign in."
+          hint="At least 8 characters. This stays their password."
         >
           <TextInput
             mono
@@ -218,8 +218,8 @@ export function AddInstituteDialog({
         </Field>
         <p className="muted-s">
           {form.focal.name || "The focal person"} becomes the institute admin
-          and sets up programs and faculty. No email is sent: you get a sign-in
-          slip to hand over.
+          and sets up programs. No email is sent: give them the email and
+          password yourself.
         </p>
       </form>
     </Dialog>

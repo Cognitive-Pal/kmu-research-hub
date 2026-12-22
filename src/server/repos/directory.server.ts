@@ -83,7 +83,7 @@ export function peoplePage(
         name: profiles.fullName,
         email: profiles.email,
         mobile: profiles.mobile,
-        cnic: students.cnic,
+        cnic: profiles.cnic,
         enrollmentNo: students.enrollmentNo,
         registrationNo: students.registrationNo,
         institute: institutes.name,

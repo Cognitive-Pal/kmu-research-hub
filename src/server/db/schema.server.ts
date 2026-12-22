@@ -114,6 +114,8 @@ export const profiles = pgTable(
     fullName: text("full_name").notNull(),
     email: text("email").notNull(),
     mobile: text("mobile"),
+    /** CNIC or B-Form, 13 digits. One account per person across KMU, students and faculty alike. */
+    cnic: text("cnic"),
     /** Shown in the public people directory and open to messages. */
     listed: boolean("listed").notNull().default(true),
     /** Set while the person signs in with a one-time password from a slip. */
@@ -127,7 +129,11 @@ export const profiles = pgTable(
     createdAt: ts("created_at").notNull(),
     updatedAt: ts("updated_at").notNull(),
   },
-  (t) => [uniqueIndex("profiles_email_uq").on(sql`lower(${t.email})`)]
+  (t) => [
+    uniqueIndex("profiles_email_uq").on(sql`lower(${t.email})`),
+    // NULLs are distinct in Postgres, so accounts without a CNIC never collide.
+    uniqueIndex("profiles_cnic_uq").on(t.cnic),
+  ]
 )
 
 export const memberships = pgTable(
@@ -246,6 +252,8 @@ export const supervisors = pgTable(
     bio: text("bio"),
     placesPerSession: integer("places_per_session").notNull().default(8),
     profileCompletedAt: ts("profile_completed_at"),
+    /** When their institute admin first looked at the self-registered account; null shows it as new. */
+    adminSeenAt: ts("admin_seen_at"),
     deactivatedAt: ts("deactivated_at"),
     createdAt: ts("created_at").notNull(),
     updatedAt: ts("updated_at").notNull(),
@@ -268,8 +276,6 @@ export const students = pgTable(
     semester: integer("semester"),
     enrollmentNo: text("enrollment_no"),
     registrationNo: text("registration_no"),
-    /** CNIC or B-Form, 13 digits. One account per person, across all institutes. */
-    cnic: text("cnic"),
     batch: text("batch"),
     cardPhotoFileId: text("card_photo_file_id"),
     detailsCompletedAt: ts("details_completed_at"),
@@ -285,7 +291,6 @@ export const students = pgTable(
       t.instituteId,
       t.enrollmentNo
     ),
-    uniqueIndex("students_cnic_uq").on(t.cnic),
     index("students_other_inst_idx")
       .on(sql`lower(${t.otherInstituteName})`)
       .where(sql`${t.instituteId} is null`),

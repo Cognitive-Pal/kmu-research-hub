@@ -5,22 +5,14 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query"
 import { useState } from "react"
-import {
-  Button,
-  EmptyState,
-  Notice,
-  SearchBar,
-  SkelText,
-} from "@/components/rh"
+import { EmptyState, Notice, SearchBar, SkelText } from "@/components/rh"
 import { LoadError, PendingPage } from "@/components/app/route-states"
-import { AddSupervisorDialog } from "@/features/supervisors/add-supervisor-dialog"
-import { ImportFacultyDialog } from "@/features/supervisors/import-faculty-dialog"
 import { RowActionDialog } from "@/features/supervisors/row-action-dialog"
 import {
   SupervisorsTable,
   SupervisorsTableSkeleton,
-  isLate,
 } from "@/features/supervisors/supervisors-table"
+import { useMarkFacultySeen } from "@/features/supervisors/supervisors.mutations"
 import {
   adminInstituteQuery,
   supervisorsQuery,
@@ -37,31 +29,16 @@ export const Route = createFileRoute("/_app/admin/supervisors")({
   pendingComponent: SupervisorsPending,
 })
 
-function Head({
-  code,
-  onImport,
-  onAdd,
-}: {
-  code?: string
-  onImport?: () => void
-  onAdd?: () => void
-}) {
+function Head({ code }: { code?: string }) {
   return (
     <div className="rh-pagehead">
       <div className="rh-pagehead__txt">
         <h1>Supervisors</h1>
         <p>
-          Everyone students can choose as a supervisor at{" "}
-          {code ?? <SkelText>IPMR</SkelText>}.
+          Faculty who registered for {code ?? <SkelText>IPMR</SkelText>}.
+          Students can choose anyone active. Deactivate an account you do not
+          recognise.
         </p>
-      </div>
-      <div className="acc-head-actions">
-        <Button icon="upload" onClick={onImport}>
-          Import faculty list
-        </Button>
-        <Button variant="primary" icon="plus" onClick={onAdd}>
-          Add supervisor
-        </Button>
       </div>
     </div>
   )
@@ -101,27 +78,25 @@ function Supervisors() {
     ...supervisorsQuery(instituteId, search),
     placeholderData: keepPreviousData,
   })
-  const [dialog, setDialog] = useState<"add" | "import" | null>(null)
+  const markSeen = useMarkFacultySeen()
+  const fresh = rows.filter((r) => r.isNew).length
   const [rowAction, setRowAction] = useState<{
     action: RowAction
     row: SupervisorRow
   } | null>(null)
-  const openAdd = () => setDialog("add")
-  const openImport = () => setDialog("import")
 
   return (
     <>
-      <Head code={inst.code} onImport={openImport} onAdd={openAdd} />
-      {rows.filter(isLate).map((r) => (
+      <Head code={inst.code} />
+      {fresh ? (
         <Notice
-          key={r.userId}
-          tone="review"
-          title={`${r.name} has ${r.waitingRequests} student requests but has not signed in yet`}
+          tone="info"
+          title={`${fresh} new ${fresh === 1 ? "faculty member" : "faculty members"} to check`}
         >
-          Make a new sign-in slip, or remind them in person. Students see that
-          their request is still waiting.
+          Check each name, CNIC and mobile against your staff records, then mark
+          them checked. Deactivate anyone who is not on your faculty.
         </Notice>
-      ))}
+      ) : null}
       {rows.length || search ? (
         <>
           <div className="acc-tools">
@@ -146,6 +121,7 @@ function Supervisors() {
               <SupervisorsTable
                 rows={rows}
                 onAction={(action, row) => setRowAction({ action, row })}
+                onChecked={(row) => markSeen.mutate({ userId: row.userId })}
               />
             </div>
           ) : (
@@ -160,24 +136,9 @@ function Supervisors() {
         <EmptyState
           icon="users"
           title="No supervisors yet"
-          body="Add them one at a time or import the faculty list. Students can choose a supervisor as soon as they are added."
-          action={
-            <Button variant="primary" icon="plus" onClick={openAdd}>
-              Add supervisor
-            </Button>
-          }
+          body="Faculty register themselves on Research Hub and choose your institute. They show here at once, and students can choose them."
         />
       )}
-      <AddSupervisorDialog
-        open={dialog === "add"}
-        onOpenChange={(o) => setDialog(o ? "add" : null)}
-        institute={inst}
-      />
-      <ImportFacultyDialog
-        open={dialog === "import"}
-        onOpenChange={(o) => setDialog(o ? "import" : null)}
-        instituteId={instituteId}
-      />
       {rowAction && (
         <RowActionDialog {...rowAction} onClose={() => setRowAction(null)} />
       )}

@@ -3,7 +3,7 @@ import { Button, Notice, Panel, SkelText } from "@/components/rh"
 import { overviewQuery } from "./setup.queries"
 import type { Setup } from "./setup.queries"
 
-/** A live institute at a glance: research this year, requests left waiting, supervisors who never signed in. */
+/** A live institute at a glance: research this year, requests left waiting, new faculty to check. */
 export function InstituteOverview({ setup }: { setup: Setup }) {
   const inst = setup.institute
   const { data: o } = useSuspenseQuery(overviewQuery(inst.id))
@@ -28,20 +28,20 @@ export function InstituteOverview({ setup }: { setup: Setup }) {
           <span>Supervisors</span>
         </div>
       </div>
-      {o.silentSupervisors.map((s) => (
+      {o.newFaculty ? (
         <Notice
-          key={s.name}
-          tone="review"
-          title={`${s.name} has ${s.waiting} student ${s.waiting === 1 ? "request" : "requests"} but has not signed in yet`}
+          tone="info"
+          title={`${o.newFaculty} new ${o.newFaculty === 1 ? "faculty member" : "faculty members"} to check`}
           action={
             <Button size="sm" link={{ to: "/admin/supervisors" }}>
               Supervisors
             </Button>
           }
         >
-          Make a new sign-in slip, or remind them in person.
+          They registered themselves and students can already choose them.
+          Deactivate anyone who is not on your faculty.
         </Notice>
-      ))}
+      ) : null}
       <Panel title={`Requests waiting more than ${o.reminderDays} days`}>
         {o.staleRequests.length ? (
           <ul className="ov-list">

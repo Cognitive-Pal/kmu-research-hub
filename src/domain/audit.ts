@@ -4,6 +4,7 @@ export const AUDIT_ACTIONS: Record<string, string> = {
   "profile.directory_saved": "Directory profile saved",
   "student.details_saved": "Student details saved",
   "student.confirmed": "Student confirmed",
+  "supervisor.registered": "Faculty member registered",
   "supervisor.added_slip": "Supervisor added with a sign-in slip",
   "supervisor.added_invitation": "Supervisor added by email invitation",
   "supervisor.invitation_sent": "Supervisor invitation sent again",

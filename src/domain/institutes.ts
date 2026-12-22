@@ -82,7 +82,7 @@ export const addInstituteInput = z.object({
     .object({
       name: z.string().trim().min(3, "Enter the focal person's name.").max(120),
       email: z.email("Enter a valid email address.").max(254),
-      /** A one-time password KMU hands over; the focal person replaces it at first sign-in. */
+      /** The focal person's password, chosen by KMU and handed over in person. */
       password: z
         .string()
         .min(8, "Use at least 8 characters.")

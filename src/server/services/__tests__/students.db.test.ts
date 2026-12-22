@@ -160,7 +160,6 @@ describe("student registration", () => {
     expect(s).toMatchObject({
       enrollmentNo: "21-IPMR-0147",
       programId: "prg_IPMR",
-      cnic: "1730112345671",
     })
     expect(s?.detailsCompletedAt).toBeTruthy()
     const [m] = await testDb()
@@ -172,7 +171,7 @@ describe("student registration", () => {
       .select()
       .from(profiles)
       .where(eq(profiles.id, t.userId))
-    expect(p?.mobile).toBe("03124567890")
+    expect(p).toMatchObject({ mobile: "03124567890", cnic: "1730112345671" })
   })
 
   it("refuses an institute that is not live, or a program of another institute", async () => {

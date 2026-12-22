@@ -5,15 +5,10 @@ import { Button, Field, Notice, TextInput } from "@/components/rh"
 import { AuthLayout } from "@/components/app/auth-layout"
 import { PasswordInput } from "@/components/app/password-input"
 import { PasswordRules } from "@/components/app/password-rules"
-import { hasRole } from "@/domain/authz"
 import { homePathFor } from "@/domain/home"
 import { useSignOut } from "@/features/auth/auth.mutations"
 import { takeOneTimePassword } from "@/features/auth/one-time-password"
 import { firstSignInFn } from "@/features/onboarding/onboarding.functions"
-import {
-  SUPERVISOR_PITCH,
-  SupervisorTrack,
-} from "@/features/onboarding/supervisor-track"
 import { requireSignedIn } from "@/lib/guards"
 import { newPasswordIssue } from "@/domain/passwords"
 import { isAppError } from "@/lib/app-error"
@@ -47,7 +42,6 @@ function FirstSignIn() {
       : null
   )
   const [busy, setBusy] = useState(false)
-  const supervisor = hasRole(session, "supervisor")
   const pw = password.toLowerCase()
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -82,14 +76,7 @@ function FirstSignIn() {
   }
 
   return (
-    <AuthLayout
-      pitch={
-        supervisor ? SUPERVISOR_PITCH : "Every idea checked. Every thesis kept."
-      }
-      side={
-        supervisor ? <SupervisorTrack via="slip" current="password" /> : null
-      }
-    >
+    <AuthLayout pitch="Every idea checked. Every thesis kept.">
       <h1 className="auth-h">Choose your own password</h1>
       <p className="auth-sub">
         You signed in with the one-time password from your slip. Choose a

@@ -34,7 +34,7 @@ function Layout({ children }: { children: React.ReactNode }) {
   return (
     <AuthLayout
       pitch={SUPERVISOR_PITCH}
-      side={<SupervisorTrack via="invitation" current="profile" />}
+      side={<SupervisorTrack current="profile" />}
       wide
     >
       <h1 className="auth-h">Tell students about your work</h1>

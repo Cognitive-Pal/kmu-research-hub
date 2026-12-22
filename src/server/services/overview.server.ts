@@ -8,7 +8,7 @@ import type { Deps } from "../deps.server"
 import type { Stage } from "@/domain/research"
 import type { Viewer } from "@/domain/authz"
 
-/** What a live institute's admin watches: requests left waiting, silent supervisors, research this year. */
+/** What a live institute's admin watches: requests left waiting, faculty to check, research this year. */
 export async function instituteOverview(
   deps: Deps,
   viewer: Viewer,
@@ -31,9 +31,7 @@ export async function instituteOverview(
         days: daysBetween(r.createdAt, now),
       }))
       .filter((r) => r.days > rules.requestReminderDays),
-    silentSupervisors: staff
-      .filter((s) => !s.firstSignInAt && s.waitingRequests > 0)
-      .map((s) => ({ name: s.name, waiting: s.waitingRequests })),
+    newFaculty: staff.filter((s) => !s.adminSeenAt).length,
     byStage: Object.fromEntries(stages.map((s) => [s.stage, s.n])) as Partial<
       Record<Stage, number>
     >,

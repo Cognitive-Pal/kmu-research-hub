@@ -9,28 +9,26 @@ import {
   saveSupervisorProfile,
   supervisorProfile,
 } from "@/server/services/onboarding.server"
-import { addSupervisor } from "@/server/services/staff.server"
+import { registerFacultyAccount } from "@/server/services/faculty.server"
+import {
+  bootstrapKmuAdmin,
+  inviteAccount,
+} from "@/server/services/staff.server"
 import { viewerFor } from "@/server/viewer.server"
 import { testDeps } from "@/server/__tests__/helpers"
 import type { Viewer } from "@/domain/authz"
 
 afterAll(closeTestDb)
 
-const ipmrAdmin: Viewer = {
-  userId: "usr_admin_ipmr",
-  name: "Kashif Mehmood",
-  email: "kashif@example.com",
-  memberships: [{ role: "institute_admin", instituteId: "ins_ipmr" }],
+const kmuAdmin: Viewer = {
+  userId: "usr_kmu",
+  name: "Nadia Rehman",
+  email: "nadia@example.com",
+  memberships: [{ role: "kmu_admin", instituteId: null }],
   mustChangePassword: false,
   slipExpired: false,
 }
-const asma = {
-  instituteId: "ins_ipmr",
-  fullName: "Dr. Asma Qureshi",
-  designation: "Lecturer",
-  email: "asma@example.com",
-  access: "slip",
-} as const
+const asma = { fullName: "Dr. Asma Qureshi", email: "asma@example.com" }
 
 let t: ReturnType<typeof testDeps>
 
@@ -58,18 +56,23 @@ beforeEach(async () => {
   t = testDeps()
 })
 
-/** Adds a supervisor with a slip and signs in with it, as the person would. */
+/** A KMU admin made with a one-time password, signed in with it, as the person would. */
 async function slipSupervisor() {
-  const r = await addSupervisor(t.deps, ipmrAdmin, asma)
-  const user = await t.auth.port.signIn(asma.email, r.slip!.password)
-  return { ...r, viewer: await viewerFor(testDb(), user) }
+  const r = await bootstrapKmuAdmin(t.deps, asma)
+  const user = await t.auth.port.signIn(asma.email, r.password)
+  return {
+    userId: r.userId,
+    slip: { password: r.password },
+    viewer: await viewerFor(testDb(), user),
+  }
 }
 
-/** The token is only in the emailed link. */
+/** An institute admin invited by email. The token is only in the emailed link. */
 async function invitedSupervisor() {
-  const { userId } = await addSupervisor(t.deps, ipmrAdmin, {
+  const { userId } = await inviteAccount(t.deps, kmuAdmin, {
+    purpose: "institute_admin",
+    instituteId: "ins_ipmr",
     ...asma,
-    access: "invitation",
   })
   const { jobsOutbox } = await import("@/server/db/schema.server")
   const [job] = await testDb().select().from(jobsOutbox)
@@ -77,14 +80,33 @@ async function invitedSupervisor() {
   return { userId, token }
 }
 
+/** A faculty member who registered themselves. */
+async function registeredSupervisor() {
+  const { userId } = await registerFacultyAccount(
+    t.deps,
+    {
+      ...asma,
+      password: "walnut-harbour-ledger",
+      turnstileToken: "ok",
+      instituteId: "ins_ipmr",
+      designation: "Lecturer",
+      cnic: "17301-7654321-3",
+      mobile: "0333-9182736",
+    },
+    null
+  )
+  const user = (await t.auth.port.currentUser())!
+  return { userId, viewer: await viewerFor(testDb(), user) }
+}
+
 describe("completeFirstSignIn", () => {
   it("swaps the one-time password for the person's own and clears the flag", async () => {
     const s = await slipSupervisor()
     const r = await completeFirstSignIn(t.deps, s.viewer, {
-      currentPassword: s.slip!.password,
+      currentPassword: s.slip.password,
       newPassword: "shoulder-orchard-58",
     })
-    expect(r).toEqual({ to: "/onboarding/profile" })
+    expect(r).toEqual({ to: "/kmu" })
     expect(t.auth.users.get(s.userId)?.password).toBe("shoulder-orchard-58")
     const after = await viewerFor(testDb(), (await t.auth.port.currentUser())!)
     expect(after.mustChangePassword).toBe(false)
@@ -103,7 +125,7 @@ describe("completeFirstSignIn", () => {
     const viewer = await viewerFor(testDb(), (await t.auth.port.currentUser())!)
     await expect(
       completeFirstSignIn(t.deps, viewer, {
-        currentPassword: s.slip!.password,
+        currentPassword: s.slip.password,
         newPassword: "shoulder-orchard-58",
       })
     ).rejects.toMatchObject({
@@ -114,10 +136,10 @@ describe("completeFirstSignIn", () => {
 
   it("refuses the one-time password, the email or the name as the new password", async () => {
     const s = await slipSupervisor()
-    for (const newPassword of [s.slip!.password, asma.email, asma.fullName])
+    for (const newPassword of [s.slip.password, asma.email, asma.fullName])
       await expect(
         completeFirstSignIn(t.deps, s.viewer, {
-          currentPassword: s.slip!.password,
+          currentPassword: s.slip.password,
           newPassword,
         })
       ).rejects.toMatchObject({ code: "VALIDATION" })
@@ -130,14 +152,14 @@ describe("invitations", () => {
     expect(await invitationInfo(t.deps, token)).toEqual({
       name: "Dr. Asma Qureshi",
       email: "asma@example.com",
-      purpose: "supervisor",
+      purpose: "institute_admin",
       instituteCode: "IPMR",
     })
     const r = await acceptInvitation(t.deps, {
       token,
       newPassword: "lumbar-monsoon-2026",
     })
-    expect(r).toEqual({ to: "/onboarding/profile" })
+    expect(r).toEqual({ to: "/admin" })
     expect(t.auth.users.get(userId)?.password).toBe("lumbar-monsoon-2026")
     expect((await t.auth.port.currentUser())?.id).toBe(userId)
     expect(await invitationInfo(t.deps, token)).toBeNull()
@@ -166,7 +188,7 @@ describe("invitations", () => {
 
 describe("supervisor profile", () => {
   it("saves the profile and checks the places per session", async () => {
-    const s = await slipSupervisor()
+    const s = await registeredSupervisor()
     const input = {
       designation: "Assistant Professor",
       placesPerSession: 10,

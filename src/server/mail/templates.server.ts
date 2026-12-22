@@ -32,28 +32,6 @@ ${after.map(p).join("\n")}
   return { subject: m.subject, text, html }
 }
 
-export function supervisorInvitation(v: {
-  name: string
-  adminName: string
-  instituteCode: string
-  link: string
-  days: number
-}): Mail {
-  const code = v.instituteCode
-  return mail({
-    subject: "You are invited to supervise research on Research Hub",
-    paragraphs: [
-      `Assalam-o-Alaikum ${v.name},`,
-      `${v.adminName}, the ${code} admin, has added you as a supervisor on Research Hub. Students at ${code} can now choose you as their supervisor, and you accept or decline each request.`,
-    ],
-    button: { label: "Set your password", link: v.link },
-    after: [
-      `This link works for ${v.days} days. If it expires, ask the ${code} admin to send a new one.`,
-      `You received this because your email is on the ${code} faculty list. If you are not ${v.name}, ignore this email.`,
-    ],
-  })
-}
-
 /** Our own reset email: Supabase only makes the token, so its templates and SMTP stay unused. */
 export function passwordReset(v: { link: string }): Mail {
   return mail({

@@ -23,12 +23,18 @@ import {
 import type { Executor } from "../db/client.server"
 import type { ProgramLevel } from "@/domain/students"
 
+type InstituteStage = (typeof institutes.$inferSelect)["stage"]
+
 export async function getInstitute(ex: Executor, id: string) {
   const [i] = await ex.select().from(institutes).where(eq(institutes.id, id))
   return i
 }
 
-export function liveInstitutes(ex: Executor) {
+/** Institutes people can register for, A to Z by code. Students need live ones; faculty may join while setting up. */
+export function registrableInstitutes(
+  ex: Executor,
+  stages: Array<InstituteStage> = ["live"]
+) {
   return ex
     .select({
       id: institutes.id,
@@ -38,7 +44,7 @@ export function liveInstitutes(ex: Executor) {
       city: institutes.city,
     })
     .from(institutes)
-    .where(eq(institutes.stage, "live"))
+    .where(inArray(institutes.stage, stages))
     .orderBy(asc(institutes.code))
 }
 

@@ -74,7 +74,7 @@ Storage: two private buckets, `theses` (PDFs, letters, card photos; `STORAGE_BUC
 
 ## Pilot institutes
 
-`bun scripts/seed-pilot.ts --file pilot.json` adds IPMR and PIC in setup with their programs and makes each focal person its institute admin, with the one-time password from the file. No email is sent: hand each focal person their sign-in details in person. Copy `scripts/pilot.example.json`, fill in the confirmed programs, the focal people and a one-time password for each, and keep the real file out of git. Running it again adds only what is missing. The same can be done one institute at a time from KMU → Institutes → Add institute, which shows a printable sign-in slip.
+`bun scripts/seed-pilot.ts --file pilot.json` adds IPMR and PIC in setup with their programs and makes each focal person its institute admin, with the password from the file, which stays theirs. No email is sent: hand each focal person their sign-in details in person. Copy `scripts/pilot.example.json`, fill in the confirmed programs, the focal people and a password for each, and keep the real file out of git. Running it again adds only what is missing. The same can be done one institute at a time from KMU → Institutes → Add institute.
 
 ## Interest and skill catalogue
 
@@ -91,7 +91,8 @@ DATABASE_URL=<unpooled URL> bun scripts/seed-tags.ts --mesh desc2026.xml --esco 
 
 ## Support cases
 
-- **Supervisor lost or never used their slip:** institute admin → Supervisors → the row's **New slip**. The old one-time password stops working.
+- **Supervisor forgot their password:** they use **Forgot password** on the sign-in page. Faculty register themselves, so there are no slips to renew.
+- **Someone registered as faculty who is not on the faculty:** institute admin → Supervisors → the row's menu → **Deactivate**, with a reason.
 - **Invitation expired or never arrived:** Supervisors → **Resend** on the row. Check Resend's log for bounces first.
 - **Student mistyped their enrollment or registration number after a supervisor confirmed them:** there is no screen for this yet. The details lock at the first confirmation, so unlock them in the Supabase SQL editor and record why:
 

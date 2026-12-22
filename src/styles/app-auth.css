@@ -314,6 +314,9 @@
 .auth-steps {
   display: none;
 }
+.auth-as {
+  margin-bottom: 24px;
+}
 
 @media (max-width: 900px) {
   .g2,

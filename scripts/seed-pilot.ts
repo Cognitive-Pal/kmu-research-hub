@@ -1,6 +1,6 @@
 /**
  * Adds the pilot institutes (IPMR, then PIC) with their programs and makes each focal person
- * its admin, with the one-time password from the file. Hand it over in person; no email is sent.
+ * its admin, with the password from the file, which stays theirs. Hand it over in person; no email is sent.
  * Safe to run again: it adds only what is missing.
  *   bun scripts/seed-pilot.ts --file pilot.json
  * The file follows `scripts/pilot.example.json`; keep the real one out of git. DATABASE_URL

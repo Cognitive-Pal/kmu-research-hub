@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start"
 import { z } from "zod"
-import { importInput, supervisorInput } from "@/domain/staff"
 import { authedMiddleware } from "@/features/shared/middleware"
 import { validate } from "@/lib/validate"
 
@@ -29,46 +28,13 @@ export const supervisorsListFn = createServerFn({ method: "GET" })
     return supervisorsList(currentDeps(), context.viewer, data)
   })
 
-export const addSupervisorFn = createServerFn({ method: "POST" })
-  .middleware([authedMiddleware])
-  .validator(validate(supervisorInput))
-  .handler(async ({ data, context }) => {
-    const { currentDeps } = await import("@/server/deps.server")
-    const { addSupervisor } = await import("@/server/services/staff.server")
-    const { enforceRateLimit } = await import("@/server/rate-limit.server")
-    await enforceRateLimit("slip", context.viewer.userId)
-    return addSupervisor(currentDeps(), context.viewer, data)
-  })
-
-export const importFacultyFn = createServerFn({ method: "POST" })
-  .middleware([authedMiddleware])
-  .validator(validate(importInput))
-  .handler(async ({ data, context }) => {
-    const { currentDeps } = await import("@/server/deps.server")
-    const { importFaculty } = await import("@/server/services/staff.server")
-    const { enforceRateLimit } = await import("@/server/rate-limit.server")
-    await enforceRateLimit("slip", context.viewer.userId)
-    return importFaculty(currentDeps(), context.viewer, data)
-  })
-
-export const newSlipFn = createServerFn({ method: "POST" })
+export const markFacultySeenFn = createServerFn({ method: "POST" })
   .middleware([authedMiddleware])
   .validator(validate(person))
   .handler(async ({ data, context }) => {
     const { currentDeps } = await import("@/server/deps.server")
-    const { newSlip } = await import("@/server/services/staff.server")
-    const { enforceRateLimit } = await import("@/server/rate-limit.server")
-    await enforceRateLimit("slip", context.viewer.userId)
-    return newSlip(currentDeps(), context.viewer, data.userId)
-  })
-
-export const resendInvitationFn = createServerFn({ method: "POST" })
-  .middleware([authedMiddleware])
-  .validator(validate(person))
-  .handler(async ({ data, context }) => {
-    const { currentDeps } = await import("@/server/deps.server")
-    const { resendInvitation } = await import("@/server/services/staff.server")
-    await resendInvitation(currentDeps(), context.viewer, data.userId)
+    const { markFacultySeen } = await import("@/server/services/staff.server")
+    await markFacultySeen(currentDeps(), context.viewer, data.userId)
   })
 
 export const deactivateStaffFn = createServerFn({ method: "POST" })

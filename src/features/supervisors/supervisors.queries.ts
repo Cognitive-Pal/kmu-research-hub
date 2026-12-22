@@ -1,6 +1,5 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query"
 import { adminInstituteFn, supervisorsListFn } from "./supervisors.functions"
-import type { addSupervisorFn } from "./supervisors.functions"
 
 export const supervisorsKeys = {
   all: ["supervisors"] as const,
@@ -27,6 +26,3 @@ export const adminInstituteQuery = (instituteId: string) =>
 export type SupervisorRow = Awaited<
   ReturnType<typeof supervisorsListFn>
 >[number]
-export type Slip = NonNullable<
-  Awaited<ReturnType<typeof addSupervisorFn>>["slip"]
->

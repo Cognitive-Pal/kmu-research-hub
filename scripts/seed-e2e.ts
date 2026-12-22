@@ -221,7 +221,7 @@ try {
     "supervisor",
     E2E.instituteId
   )
-  // Supervisors added by earlier slip-flow runs would crowd the picker.
+  // Faculty registered by earlier faculty-register runs would crowd the picker.
   await db
     .update(supervisors)
     .set({ deactivatedAt: now })

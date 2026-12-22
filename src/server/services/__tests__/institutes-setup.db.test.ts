@@ -9,7 +9,7 @@ import {
   savePrograms,
   updateInstituteProfile,
 } from "@/server/services/institutes-setup.server"
-import { addSupervisor } from "@/server/services/staff.server"
+import { registerFacultyAccount } from "@/server/services/faculty.server"
 import {
   registerStudentAccount,
   registrationOptions,
@@ -82,6 +82,21 @@ const addBsn = () =>
       },
     ],
   })
+const addFaculty = () =>
+  registerFacultyAccount(
+    t.deps,
+    {
+      fullName: "Dr. Asma Qureshi",
+      email: "asma@example.com",
+      password: "walnut-harbour-ledger",
+      turnstileToken: "ok",
+      instituteId: "ins_ins",
+      designation: "Lecturer",
+      cnic: "17301-7654321-3",
+      mobile: "0333-9182736",
+    },
+    null
+  )
 
 describe("institute setup", () => {
   it("ticks the checklist as the profile, programs and a supervisor are added, then goes live", async () => {
@@ -104,13 +119,7 @@ describe("institute setup", () => {
       code: "CONFLICT",
     })
 
-    await addSupervisor(t.deps, insAdmin, {
-      instituteId: "ins_ins",
-      fullName: "Dr. Asma Qureshi",
-      designation: "Lecturer",
-      email: "asma@example.com",
-      access: "slip",
-    })
+    await addFaculty()
     expect(
       (await getSetup(t.deps, insAdmin, "ins_ins")).checklist.canGoLive
     ).toBe(true)
@@ -155,13 +164,7 @@ describe("institute setup", () => {
 
     await confirmProfile()
     await addBsn()
-    await addSupervisor(t.deps, insAdmin, {
-      instituteId: "ins_ins",
-      fullName: "Dr. Asma Qureshi",
-      designation: "Lecturer",
-      email: "asma@example.com",
-      access: "slip",
-    })
+    await addFaculty()
     await goLive(t.deps, kmu, "ins_ins")
     const options = await registrationOptions(t.deps)
     expect(options.institutes.map((i) => i.code)).toContain("INS")
@@ -190,13 +193,7 @@ describe("institute setup", () => {
       .where(eq(memberships.userId, userId))
     await confirmProfile()
     await addBsn()
-    await addSupervisor(t.deps, insAdmin, {
-      instituteId: "ins_ins",
-      fullName: "Dr. Asma Qureshi",
-      designation: "Lecturer",
-      email: "asma@example.com",
-      access: "slip",
-    })
+    await addFaculty()
     await goLive(t.deps, insAdmin, "ins_ins")
     await drainPendingJobs(testDb(), t.deps.ports, {
       olderThanMs: 0,

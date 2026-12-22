@@ -1,11 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import {
-  addSupervisorFn,
   deactivateStaffFn,
-  importFacultyFn,
-  newSlipFn,
+  markFacultySeenFn,
   reactivateStaffFn,
-  resendInvitationFn,
 } from "./supervisors.functions"
 import { supervisorsKeys } from "./supervisors.queries"
 
@@ -20,9 +17,6 @@ function useSupervisorChange<TInput, TResult>(
   })
 }
 
-export const useAddSupervisor = () => useSupervisorChange(addSupervisorFn)
-export const useImportFaculty = () => useSupervisorChange(importFacultyFn)
-export const useNewSlip = () => useSupervisorChange(newSlipFn)
-export const useResendInvitation = () => useSupervisorChange(resendInvitationFn)
+export const useMarkFacultySeen = () => useSupervisorChange(markFacultySeenFn)
 export const useDeactivateStaff = () => useSupervisorChange(deactivateStaffFn)
 export const useReactivateStaff = () => useSupervisorChange(reactivateStaffFn)

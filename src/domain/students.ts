@@ -29,11 +29,7 @@ export const formatCnic = (d: string) =>
 
 export const accountInput = z
   .object({
-    fullName: z
-      .string()
-      .trim()
-      .min(2, "Enter your full name as on your student card.")
-      .max(120),
+    fullName: z.string().trim().min(2, "Enter your full name.").max(120),
     email: z.email("Enter a valid email address.").max(254),
     password: z.string().min(8, "Use at least 8 characters.").max(128),
   })

@@ -14,7 +14,6 @@ import {
 } from "../repos/institutes.server"
 import { profileIdByEmail } from "../repos/people.server"
 import { addInstituteAdmin } from "./staff.server"
-import type { Slip } from "./staff.server"
 import type { Deps } from "../deps.server"
 import type { Stage } from "../repos/institutes.server"
 import type { Viewer } from "@/domain/authz"
@@ -60,7 +59,7 @@ export async function addInstitute(
     city: string
     focal: { name: string; email: string; password: string }
   }
-): Promise<{ instituteId: string; slip: Slip }> {
+): Promise<{ instituteId: string }> {
   requireRole(viewer, "kmu_admin")
   await checkCodeAndFocal(deps, input.code, input.focal.email)
   const instituteId = newId("ins")
@@ -89,13 +88,13 @@ export async function addInstitute(
       throw new AppError("CONFLICT", codeUsed(input.code))
     throw error
   }
-  const { slip } = await addInstituteAdmin(deps, viewer, {
+  await addInstituteAdmin(deps, viewer, {
     instituteId,
     fullName: input.focal.name,
     email: input.focal.email,
     password: input.focal.password,
   })
-  return { instituteId, slip }
+  return { instituteId }
 }
 
 export async function listInstitutes(

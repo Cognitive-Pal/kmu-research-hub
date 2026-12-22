@@ -15,10 +15,6 @@ import { PasswordInput } from "@/components/app/password-input"
 import { PasswordRules } from "@/components/app/password-rules"
 import { acceptInvitationFn } from "@/features/onboarding/onboarding.functions"
 import { invitationQuery } from "@/features/onboarding/onboarding.queries"
-import {
-  SUPERVISOR_PITCH,
-  SupervisorTrack,
-} from "@/features/onboarding/supervisor-track"
 import { newPasswordIssue } from "@/domain/passwords"
 import { isAppError } from "@/lib/app-error"
 
@@ -45,9 +41,7 @@ function InvitePending() {
           <Field
             label="Email"
             hint={
-              <SkelText>
-                From the IPMR faculty list. Ask the admin to change it.
-              </SkelText>
+              <SkelText>Ask the person who invited you to change it.</SkelText>
             }
           >
             <TextInput readOnly />
@@ -101,7 +95,6 @@ function Invite() {
       </AuthLayout>
     )
 
-  const supervisor = invite.purpose === "supervisor"
   const pw = password.toLowerCase()
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -126,16 +119,7 @@ function Invite() {
   }
 
   return (
-    <AuthLayout
-      pitch={
-        supervisor ? SUPERVISOR_PITCH : "Every idea checked. Every thesis kept."
-      }
-      side={
-        supervisor ? (
-          <SupervisorTrack via="invitation" current="password" />
-        ) : null
-      }
-    >
+    <AuthLayout pitch="Every idea checked. Every thesis kept.">
       <h1 className="auth-h">Welcome, {invite.name}</h1>
       <p className="auth-sub">
         Choose a password to finish setting up your account.
@@ -144,11 +128,7 @@ function Invite() {
         <Field
           label="Email"
           htmlFor="email"
-          hint={
-            invite.instituteCode
-              ? `From the ${invite.instituteCode} faculty list. Ask the admin to change it.`
-              : "Ask the person who invited you to change it."
-          }
+          hint="Ask the person who invited you to change it."
         >
           <TextInput
             id="email"

@@ -1,6 +1,5 @@
 import { requireRole } from "@/domain/authz"
-import { daysBetween, formatListDate } from "@/domain/dates"
-import { accountState, facultyRow } from "@/domain/staff"
+import { formatListDate } from "@/domain/dates"
 import { normaliseMobile } from "@/domain/students"
 import { AppError, isAppError } from "@/lib/app-error"
 import {
@@ -13,30 +12,23 @@ import { enqueueJob } from "../jobs/jobs.server"
 import {
   adminInvitation,
   outsideCoSupervisorInvitation,
-  supervisorInvitation,
 } from "../mail/templates.server"
 import { writeAudit } from "../repos/audit.server"
 import { getInstitute } from "../repos/institutes.server"
-import {
-  insertInvitation,
-  revokeOpenInvitations,
-} from "../repos/invitations.server"
+import { insertInvitation } from "../repos/invitations.server"
 import {
   addMembership,
-  clearOneTimePassword,
-  getProfile,
   hasActiveRole,
   hasOtherActiveMembership,
   insertProfile,
   profileIdByEmail,
   setMembershipStatus,
-  setOneTimePassword,
 } from "../repos/people.server"
 import { getRules } from "../repos/rules.server"
 import {
   getSupervisor,
-  insertSupervisor,
   listSupervisors,
+  markSeenByAdmin,
   updateSupervisor,
 } from "../repos/staff.server"
 import type { Tx } from "../db/client.server"
@@ -44,17 +36,6 @@ import type { Deps } from "../deps.server"
 import type { InvitationPurpose } from "../repos/invitations.server"
 import type { Mail } from "../mail/templates.server"
 import type { Viewer } from "@/domain/authz"
-import type { Access, ImportInput, SupervisorInput } from "@/domain/staff"
-
-export type Slip = {
-  name: string
-  designation: string
-  instituteCode: string
-  signInAt: string
-  email: string
-  password: string
-  expiresOn: string
-}
 
 const DAY = 86_400_000
 const EMAIL_TAKEN =
@@ -150,160 +131,10 @@ async function sendInvitation(
   })
 }
 
-const slipFor = (
-  p: { name: string; designation: string; email: string },
-  instituteCode: string,
-  password: string,
-  expires: Date
-): Slip => ({
-  ...p,
-  instituteCode,
-  signInAt: new URL(appEnv().APP_ORIGIN).host,
-  password,
-  expiresOn: formatListDate(expires),
-})
-
 async function instituteOf(deps: Deps, instituteId: string) {
   const inst = await getInstitute(deps.db, instituteId)
   if (!inst) throw new AppError("NOT_FOUND", "Institute not found.")
   return inst
-}
-
-type Person = {
-  fullName: string
-  email: string
-  designation: string
-  mobile?: string
-}
-
-async function createSupervisor(
-  deps: Deps,
-  viewer: Viewer,
-  inst: { id: string; code: string },
-  p: Person,
-  access: Access
-): Promise<{ userId: string; slip?: Slip }> {
-  const rules = await getRules(deps.db)
-  const email = p.email.trim().toLowerCase()
-  const password = access === "slip" ? oneTimePassword() : unusablePassword()
-  const expires = new Date(Date.now() + rules.slipDays * DAY)
-  const userId = await createAccount(
-    deps,
-    {
-      fullName: p.fullName,
-      email,
-      password,
-      mobile: p.mobile,
-      addedVia: access,
-      oneTimeExpiresAt: access === "slip" ? expires : undefined,
-    },
-    async (tx, id) => {
-      await addMembership(tx, {
-        userId: id,
-        role: "supervisor",
-        instituteId: inst.id,
-      })
-      await insertSupervisor(tx, {
-        userId: id,
-        instituteId: inst.id,
-        designation: p.designation,
-      })
-      if (access === "invitation")
-        await sendInvitation(
-          tx,
-          {
-            userId: id,
-            email,
-            purpose: "supervisor",
-            instituteId: inst.id,
-            createdBy: viewer.userId,
-            days: rules.supervisorInviteDays,
-          },
-          (link) =>
-            supervisorInvitation({
-              name: p.fullName,
-              adminName: viewer.name,
-              instituteCode: inst.code,
-              link,
-              days: rules.supervisorInviteDays,
-            })
-        )
-      await writeAudit(tx, {
-        actorId: viewer.userId,
-        action: `supervisor.added_${access}`,
-        subjectType: "profile",
-        subjectId: id,
-        instituteId: inst.id,
-      })
-    }
-  )
-  if (access === "invitation") return { userId }
-  const who = { name: p.fullName, designation: p.designation, email }
-  return { userId, slip: slipFor(who, inst.code, password, expires) }
-}
-
-export async function addSupervisor(
-  deps: Deps,
-  viewer: Viewer,
-  input: SupervisorInput
-): Promise<{ userId: string; slip?: Slip }> {
-  requireRole(viewer, "institute_admin", input.instituteId)
-  const inst = await instituteOf(deps, input.instituteId)
-  return createSupervisor(deps, viewer, inst, input, input.access)
-}
-
-/** Adds each valid row on its own, so one bad row never stops the rest. */
-export async function importFaculty(
-  deps: Deps,
-  viewer: Viewer,
-  input: ImportInput
-): Promise<{
-  added: number
-  skipped: Array<{ email: string; reason: string }>
-  slips: Array<Slip>
-}> {
-  requireRole(viewer, "institute_admin", input.instituteId)
-  const inst = await instituteOf(deps, input.instituteId)
-  const seen = new Set<string>()
-  const skipped: Array<{ email: string; reason: string }> = []
-  const slips: Array<Slip> = []
-  let added = 0
-  for (const raw of input.rows) {
-    const skip = (reason: string) => skipped.push({ email: raw.email, reason })
-    const row = facultyRow.safeParse(raw)
-    if (!row.success) {
-      skip(row.error.issues[0]?.message ?? "Row is not valid")
-      continue
-    }
-    if (seen.has(row.data.email)) {
-      skip("Listed twice in the file")
-      continue
-    }
-    seen.add(row.data.email)
-    try {
-      const r = await createSupervisor(
-        deps,
-        viewer,
-        inst,
-        row.data,
-        input.access
-      )
-      added++
-      if (r.slip) slips.push(r.slip)
-    } catch (error) {
-      if (isAppError(error) && error.code === "CONFLICT")
-        skip(
-          error.message === EMAIL_TAKEN
-            ? "Already on Research Hub"
-            : error.message
-        )
-      else {
-        console.error("[staff] import row failed:", error)
-        skip("Could not be added. Try again.")
-      }
-    }
-  }
-  return { added, skipped, slips }
 }
 
 /** The supervisor, after checking the viewer administers their institute. */
@@ -311,92 +142,7 @@ async function supervisorFor(deps: Deps, viewer: Viewer, userId: string) {
   const s = await getSupervisor(deps.db, userId)
   if (!s) throw new AppError("NOT_FOUND", "Supervisor not found.")
   requireRole(viewer, "institute_admin", s.instituteId)
-  const p = await getProfile(deps.db, userId)
-  if (!p) throw new AppError("NOT_FOUND", "Supervisor not found.")
-  return { s, p }
-}
-
-const REACTIVATE_FIRST = "Reactivate this supervisor first."
-
-/** A new one-time password. The old one, and any waiting invitation, stop working at once. */
-export async function newSlip(
-  deps: Deps,
-  viewer: Viewer,
-  userId: string
-): Promise<Slip> {
-  const { s, p } = await supervisorFor(deps, viewer, userId)
-  if (s.deactivatedAt) throw new AppError("CONFLICT", REACTIVATE_FIRST)
-  const [inst, rules] = await Promise.all([
-    instituteOf(deps, s.instituteId),
-    getRules(deps.db),
-  ])
-  const password = oneTimePassword()
-  const expires = new Date(Date.now() + rules.slipDays * DAY)
-  await deps.ports.auth.admin.setUserPassword(userId, password)
-  await deps.ports.auth.admin.revokeSessions(userId)
-  await deps.db.transaction(async (tx) => {
-    await setOneTimePassword(tx, userId, expires)
-    await revokeOpenInvitations(tx, userId)
-    await writeAudit(tx, {
-      actorId: viewer.userId,
-      action: "supervisor.slip_renewed",
-      subjectType: "profile",
-      subjectId: userId,
-      instituteId: s.instituteId,
-    })
-  })
-  const who = { name: p.fullName, designation: s.designation, email: p.email }
-  return slipFor(who, inst.code, password, expires)
-}
-
-/** A fresh invitation link. Cancels the old link and any slip password. */
-export async function resendInvitation(
-  deps: Deps,
-  viewer: Viewer,
-  userId: string
-): Promise<void> {
-  const { s, p } = await supervisorFor(deps, viewer, userId)
-  if (s.deactivatedAt) throw new AppError("CONFLICT", REACTIVATE_FIRST)
-  if (p.firstSignInAt && !p.mustChangePassword)
-    throw new AppError(
-      "CONFLICT",
-      "This supervisor has already chosen a password. They can use “Forgot password” on the sign-in page."
-    )
-  const [inst, rules] = await Promise.all([
-    instituteOf(deps, s.instituteId),
-    getRules(deps.db),
-  ])
-  await deps.ports.auth.admin.setUserPassword(userId, unusablePassword())
-  await deps.db.transaction(async (tx) => {
-    await clearOneTimePassword(tx, userId)
-    await revokeOpenInvitations(tx, userId)
-    await sendInvitation(
-      tx,
-      {
-        userId,
-        email: p.email,
-        purpose: "supervisor",
-        instituteId: s.instituteId,
-        createdBy: viewer.userId,
-        days: rules.supervisorInviteDays,
-      },
-      (link) =>
-        supervisorInvitation({
-          name: p.fullName,
-          adminName: viewer.name,
-          instituteCode: inst.code,
-          link,
-          days: rules.supervisorInviteDays,
-        })
-    )
-    await writeAudit(tx, {
-      actorId: viewer.userId,
-      action: "supervisor.invitation_sent",
-      subjectType: "profile",
-      subjectId: userId,
-      instituteId: s.instituteId,
-    })
-  })
+  return s
 }
 
 /** Students can no longer choose them; they cannot sign in unless they hold another role. */
@@ -406,12 +152,11 @@ export async function deactivateStaff(
   userId: string,
   reason: string
 ): Promise<void> {
-  const { s } = await supervisorFor(deps, viewer, userId)
+  const s = await supervisorFor(deps, viewer, userId)
   const m = { userId, role: "supervisor", instituteId: s.instituteId } as const
   const otherRole = await deps.db.transaction(async (tx) => {
     await setMembershipStatus(tx, m, "deactivated")
     await updateSupervisor(tx, userId, { deactivatedAt: new Date() })
-    await revokeOpenInvitations(tx, userId)
     await writeAudit(tx, {
       actorId: viewer.userId,
       action: "supervisor.deactivated",
@@ -432,7 +177,7 @@ export async function reactivateStaff(
   viewer: Viewer,
   userId: string
 ): Promise<void> {
-  const { s } = await supervisorFor(deps, viewer, userId)
+  const s = await supervisorFor(deps, viewer, userId)
   const m = { userId, role: "supervisor", instituteId: s.instituteId } as const
   await deps.db.transaction(async (tx) => {
     await setMembershipStatus(tx, m, "active")
@@ -448,6 +193,7 @@ export async function reactivateStaff(
   await deps.ports.auth.admin.unbanUser(userId)
 }
 
+/** Faculty of one institute, newest registrations first among those the admin has not checked. */
 export async function supervisorsList(
   deps: Deps,
   viewer: Viewer,
@@ -455,30 +201,28 @@ export async function supervisorsList(
 ) {
   requireRole(viewer, "institute_admin", input.instituteId)
   const rows = await listSupervisors(deps.db, input.instituteId, input.search)
-  const now = new Date()
   return rows.map((r) => ({
     userId: r.userId,
     name: r.name,
-    email: r.email,
     designation: r.designation,
-    addedVia: r.addedVia,
-    account: accountState(
-      {
-        deactivated: Boolean(r.deactivatedAt),
-        mustChangePassword: r.mustChangePassword,
-        firstSignInAt: r.firstSignInAt,
-        invitationExpiresAt: r.invitationExpiresAt,
-      },
-      now
-    ),
+    cnic: r.cnic,
+    mobile: r.mobile,
+    registeredAt: r.createdAt,
+    isNew: !r.adminSeenAt,
+    active: !r.deactivatedAt,
     lastSignInAt: r.lastSignInAt,
-    slipMadeAt: r.slipMadeAt,
-    invitationExpiresAt: r.invitationExpiresAt,
     waitingRequests: r.waitingRequests,
-    oldestWaitingDays: r.oldestWaitingAt
-      ? daysBetween(r.oldestWaitingAt, now)
-      : null,
   }))
+}
+
+/** The admin has checked this self-registered account; it stops showing as new. */
+export async function markFacultySeen(
+  deps: Deps,
+  viewer: Viewer,
+  userId: string
+): Promise<void> {
+  const s = await supervisorFor(deps, viewer, userId)
+  if (!s.adminSeenAt) await markSeenByAdmin(deps.db, userId)
 }
 
 /** Invites an institute admin (a focal person) or another KMU admin by email. KMU admins only. */
@@ -541,8 +285,8 @@ export async function inviteAccount(
 }
 
 /**
- * An institute admin whose password KMU chose and hands over in person, like a slip: no email.
- * It works once; the person sets their own at first sign-in, before it expires.
+ * An institute admin (the focal person) whose password KMU chooses and hands over in person.
+ * The password is theirs to keep: no email, no forced change.
  */
 export async function addInstituteAdmin(
   deps: Deps,
@@ -553,22 +297,16 @@ export async function addInstituteAdmin(
     email: string
     password: string
   }
-): Promise<{ userId: string; slip: Slip }> {
+): Promise<{ userId: string }> {
   requireRole(actor, "kmu_admin")
-  const [inst, rules] = await Promise.all([
-    instituteOf(deps, input.instituteId),
-    getRules(deps.db),
-  ])
-  const expires = new Date(Date.now() + rules.slipDays * DAY)
-  const email = input.email.trim().toLowerCase()
+  await instituteOf(deps, input.instituteId)
   const userId = await createAccount(
     deps,
     {
       fullName: input.fullName,
-      email,
+      email: input.email.trim().toLowerCase(),
       password: input.password,
       addedVia: "slip",
-      oneTimeExpiresAt: expires,
     },
     async (tx, id) => {
       await addMembership(tx, {
@@ -585,8 +323,7 @@ export async function addInstituteAdmin(
       })
     }
   )
-  const who = { name: input.fullName, designation: "Institute admin", email }
-  return { userId, slip: slipFor(who, inst.code, input.password, expires) }
+  return { userId }
 }
 
 /**

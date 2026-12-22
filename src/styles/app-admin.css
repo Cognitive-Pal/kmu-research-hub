@@ -47,11 +47,6 @@
   gap: 16px;
 }
 
-.acc-head-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 .acc-tools {
   display: flex;
   align-items: center;
@@ -69,18 +64,6 @@
 .acc-t td {
   vertical-align: middle;
 }
-.acc-t .how {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--ink-muted);
-  white-space: nowrap;
-}
-.acc-t .how .rh-icon {
-  width: 15px;
-  height: 15px;
-}
 .acc-t .sub {
   display: block;
   font-size: 12px;
@@ -88,13 +71,12 @@
   margin-top: 3px;
   white-space: nowrap;
 }
+.acc-t .tnum {
+  font-variant-numeric: tabular-nums;
+}
 .acc-t .wait {
   font-variant-numeric: tabular-nums;
   font-size: 13.5px;
-}
-.acc-t .wait--late {
-  color: var(--review);
-  font-weight: 600;
 }
 .acc-t .act {
   display: flex;
@@ -235,61 +217,6 @@ label.drop:focus-within {
   opacity: 0;
 }
 
-.slip {
-  border: 1.5px dashed var(--line-strong);
-  border-radius: var(--radius-md);
-  padding: 20px 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  background: var(--surface);
-}
-.slip__top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
-}
-.slip__top > span {
-  font-size: 12px;
-  color: var(--ink-muted);
-  text-align: right;
-  line-height: 17px;
-}
-.slip dl {
-  display: grid;
-  grid-template-columns: 132px minmax(0, 1fr);
-  gap: 10px 16px;
-  margin: 0;
-  font-size: 14px;
-  line-height: 20px;
-  align-items: baseline;
-}
-.slip dt {
-  color: var(--ink-muted);
-}
-.slip dd {
-  margin: 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.slip .otp {
-  font-family: var(--font-mono);
-  font-size: 22px;
-  line-height: 28px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-}
-.slip__foot {
-  font-size: 12.5px;
-  line-height: 18px;
-  color: var(--ink-muted);
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-
 .row-menu-pos {
   z-index: 60;
 }
@@ -377,13 +304,6 @@ label.drop:focus-within {
   }
   .choice {
     grid-template-columns: 1fr;
-  }
-  .slip dl {
-    grid-template-columns: 1fr;
-    gap: 2px;
-  }
-  .slip dd + dt {
-    margin-top: 8px;
   }
 }
 

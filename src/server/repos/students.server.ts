@@ -54,17 +54,3 @@ export async function enrollmentTaken(
     .limit(1)
   return Boolean(r)
 }
-
-/** Whether another account already holds this CNIC or B-Form number. */
-export async function cnicTaken(
-  ex: Executor,
-  cnic: string,
-  userId: string
-): Promise<boolean> {
-  const [r] = await ex
-    .select({ id: students.userId })
-    .from(students)
-    .where(and(eq(students.cnic, cnic), ne(students.userId, userId)))
-    .limit(1)
-  return Boolean(r)
-}

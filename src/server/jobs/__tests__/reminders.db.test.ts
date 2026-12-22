@@ -100,18 +100,18 @@ describe("institute overview", () => {
     { role: "institute_admin", instituteId: "ins_ipmr" },
   ])
 
-  it("shows old requests, silent supervisors and research by stage", async () => {
+  it("shows old requests, faculty to check and research by stage", async () => {
     const t = await requestAged(8)
     const o = await instituteOverview(t.deps, kashif, "ins_ipmr")
     expect(o.staleRequests).toEqual([
       { studentName: "usr_ayesha", supervisorName: "usr_farah", days: 8 },
     ])
-    expect(o.silentSupervisors).toEqual([{ name: "usr_farah", waiting: 1 }])
+    expect(o.newFaculty).toBe(1)
     expect(o.byStage).toMatchObject({ awaiting_supervisor: 1 })
     const [row] = await supervisorsList(t.deps, kashif, {
       instituteId: "ins_ipmr",
     })
-    expect(row).toMatchObject({ waitingRequests: 1, oldestWaitingDays: 8 })
+    expect(row).toMatchObject({ waitingRequests: 1, isNew: true })
   })
 
   it("refuses another institute's admin", async () => {

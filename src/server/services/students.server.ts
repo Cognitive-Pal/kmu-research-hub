@@ -11,19 +11,19 @@ import {
   activePrograms,
   getInstitute,
   getProgram,
-  liveInstitutes,
+  registrableInstitutes,
 } from "../repos/institutes.server"
 import { getOwnFile } from "../repos/files.server"
 import {
   addMembership,
+  cnicTaken,
   getProfile,
   insertProfile,
   setMembershipInstitute,
-  setProfileMobile,
+  setProfileIdentity,
 } from "../repos/people.server"
 import { writeAudit } from "../repos/audit.server"
 import {
-  cnicTaken,
   enrollmentTaken,
   getStudent,
   insertStudentShell,
@@ -147,13 +147,15 @@ export async function saveAcademicDetails(
         semester: input.semester,
         enrollmentNo,
         registrationNo: input.registrationNo.replace(/\s+/g, "").toUpperCase(),
-        cnic,
         batch: input.batch,
         cardPhotoFileId: input.cardPhotoFileId ?? s.cardPhotoFileId,
         detailsCompletedAt: s.detailsCompletedAt ?? new Date(),
       })
       await setMembershipInstitute(tx, viewer.userId, "student", instituteId)
-      await setProfileMobile(tx, viewer.userId, normaliseMobile(input.mobile)!)
+      await setProfileIdentity(tx, viewer.userId, {
+        mobile: normaliseMobile(input.mobile)!,
+        cnic,
+      })
       await writeAudit(tx, {
         actorId: viewer.userId,
         action: "student.details_saved",
@@ -167,7 +169,7 @@ export async function saveAcademicDetails(
   } catch (error) {
     // Two people saving the same number at once: the unique index decides.
     if (pgCode(error) === "23505")
-      throw pgConstraint(error) === "students_cnic_uq"
+      throw pgConstraint(error) === "profiles_cnic_uq"
         ? new AppError("CONFLICT", CNIC_TAKEN, { cnic: CNIC_TAKEN })
         : new AppError("CONFLICT", TAKEN, { enrollmentNo: TAKEN })
     throw error
@@ -176,7 +178,7 @@ export async function saveAcademicDetails(
 
 /** Live institutes and their programs, for the registration lists. Public. */
 export async function registrationOptions(deps: Deps) {
-  const list = await liveInstitutes(deps.db)
+  const list = await registrableInstitutes(deps.db)
   const progs = await activePrograms(
     deps.db,
     list.map((i) => i.id)
@@ -203,7 +205,7 @@ export async function myAcademicDetails(deps: Deps, viewer: Viewer) {
     enrollmentNo: s.enrollmentNo ?? "",
     registrationNo: s.registrationNo ?? "",
     mobile: p?.mobile ? formatMobile(p.mobile) : "",
-    cnic: s.cnic ? formatCnic(s.cnic) : "",
+    cnic: p?.cnic ? formatCnic(p.cnic) : "",
     batch: s.batch ?? "",
     cardPhotoFileId: s.cardPhotoFileId ?? undefined,
   }

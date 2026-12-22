@@ -1,11 +1,5 @@
-import { and, asc, eq, ilike, isNull, or, sql } from "drizzle-orm"
-import {
-  auditLog,
-  invitations,
-  profiles,
-  supervisionRequests,
-  supervisors,
-} from "../db/schema.server"
+import { and, asc, eq, ilike, or, sql } from "drizzle-orm"
+import { profiles, supervisionRequests, supervisors } from "../db/schema.server"
 import type { Executor } from "../db/client.server"
 
 export type SupervisorRow = typeof supervisors.$inferSelect
@@ -53,12 +47,15 @@ export async function updateSupervisor(
     .where(eq(supervisors.userId, userId))
 }
 
-/** Raw subqueries skip Drizzle's column mapping; nulls never reach a decoder. */
-const toDate = (v: string | Date): Date | null => new Date(v)
+export async function markSeenByAdmin(ex: Executor, userId: string) {
+  const at = new Date()
+  await ex
+    .update(supervisors)
+    .set({ adminSeenAt: at, updatedAt: at })
+    .where(eq(supervisors.userId, userId))
+}
 
-const SLIP_ACTIONS = ["supervisor.added_slip", "supervisor.slip_renewed"]
-
-/** Supervisors of one institute with what the admin list needs to work out each account's state. */
+/** Supervisors of one institute for the admin's faculty list: ones not yet checked first, then A to Z. */
 export function listSupervisors(
   ex: Executor,
   instituteId: string,
@@ -70,37 +67,18 @@ export function listSupervisors(
     .select({
       userId: supervisors.userId,
       name: profiles.fullName,
-      email: profiles.email,
       designation: supervisors.designation,
-      addedVia: profiles.addedVia,
-      mustChangePassword: profiles.mustChangePassword,
-      firstSignInAt: profiles.firstSignInAt,
-      lastSignInAt: profiles.lastSignInAt,
+      cnic: profiles.cnic,
+      mobile: profiles.mobile,
+      createdAt: supervisors.createdAt,
+      adminSeenAt: supervisors.adminSeenAt,
       deactivatedAt: supervisors.deactivatedAt,
-      invitationExpiresAt: sql<Date | null>`(
-        select max(${invitations.expiresAt}) from ${invitations}
-        where ${invitations.userId} = ${supervisors.userId}
-          and ${isNull(invitations.usedAt)} and ${isNull(invitations.revokedAt)}
-      )`.mapWith(toDate),
-      // Slips are never stored; the audit log records when each was made.
-      slipMadeAt: sql<Date | null>`(
-        select max(${auditLog.createdAt}) from ${auditLog}
-        where ${auditLog.subjectType} = 'profile' and ${auditLog.subjectId} = ${supervisors.userId}
-          and ${auditLog.action} in (${sql.join(
-            SLIP_ACTIONS.map((a) => sql`${a}`),
-            sql`, `
-          )})
-      )`.mapWith(toDate),
+      lastSignInAt: profiles.lastSignInAt,
       waitingRequests: sql<number>`(
         select count(*)::int from ${supervisionRequests}
         where ${supervisionRequests.supervisorId} = ${supervisors.userId}
           and ${supervisionRequests.status} = 'pending'
       )`,
-      oldestWaitingAt: sql<Date | null>`(
-        select min(${supervisionRequests.createdAt}) from ${supervisionRequests}
-        where ${supervisionRequests.supervisorId} = ${supervisors.userId}
-          and ${supervisionRequests.status} = 'pending'
-      )`.mapWith(toDate),
     })
     .from(supervisors)
     .innerJoin(profiles, eq(profiles.id, supervisors.userId))
@@ -112,5 +90,8 @@ export function listSupervisors(
           : undefined
       )
     )
-    .orderBy(asc(profiles.fullName))
+    .orderBy(
+      sql`${supervisors.adminSeenAt} is not null`,
+      asc(profiles.fullName)
+    )
 }

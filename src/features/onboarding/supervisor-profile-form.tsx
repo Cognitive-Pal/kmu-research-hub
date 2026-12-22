@@ -101,7 +101,7 @@ export function SupervisorProfileForm({
           <Field
             label="Designation"
             htmlFor="designation"
-            hint={`Institute: ${saved.instituteCode}, from the faculty list.`}
+            hint={`Institute: ${saved.instituteCode}.`}
             error={errors.designation}
           >
             <Select
@@ -193,10 +193,7 @@ export function SupervisorProfileSkeleton({
   return (
     <div className="prof">
       <div className="prof-form rh-skel-controls">
-        <Field
-          label="Designation"
-          hint={<SkelText>Institute: IPMR, from the faculty list.</SkelText>}
-        >
+        <Field label="Designation" hint={<SkelText>Institute: IPMR.</SkelText>}>
           <Select options={[]} value="" />
         </Field>
         <DirectoryFields

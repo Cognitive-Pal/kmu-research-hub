@@ -1,33 +1,16 @@
 import { useState } from "react"
 import { Button, Dialog, Field, Notice, TextArea } from "@/components/rh"
-import { SignInSlip } from "@/components/app/sign-in-slip"
 import { isAppError } from "@/lib/app-error"
 import { submitOnCtrlEnter } from "@/lib/on-enter"
-import { SlipActions } from "./slip-actions"
-import {
-  useDeactivateStaff,
-  useNewSlip,
-  useReactivateStaff,
-  useResendInvitation,
-} from "./supervisors.mutations"
+import { useDeactivateStaff, useReactivateStaff } from "./supervisors.mutations"
 import type { RowAction } from "./supervisors-table"
-import type { Slip, SupervisorRow } from "./supervisors.queries"
+import type { SupervisorRow } from "./supervisors.queries"
 import type { FormEvent } from "react"
 
 const COPY: Record<
   RowAction,
   { title: (n: string) => string; body: string; go: string }
 > = {
-  new_slip: {
-    title: (n) => `New sign-in slip for ${n}`,
-    body: "The old one-time password and any invitation link stop working at once. They choose their own password the first time they sign in.",
-    go: "Make new slip",
-  },
-  invite: {
-    title: (n) => `Send an invitation email to ${n}`,
-    body: "They get a link to set their own password. Any sign-in slip or earlier link stops working at once.",
-    go: "Send invitation",
-  },
   deactivate: {
     title: (n) => `Deactivate ${n}`,
     body: "Students can no longer choose them, and they cannot sign in unless they hold another role. You can reactivate them later.",
@@ -40,7 +23,7 @@ const COPY: Record<
   },
 }
 
-/** Confirms one action on a supervisor's row, runs it, and shows the new slip when there is one. */
+/** Confirms deactivating or reactivating a supervisor, then runs it. */
 export function RowActionDialog({
   action,
   row,
@@ -53,11 +36,7 @@ export function RowActionDialog({
   const [reason, setReason] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [reasonError, setReasonError] = useState<string | null>(null)
-  const [slip, setSlip] = useState<Slip | null>(null)
-  const [sent, setSent] = useState(false)
   const mutations = {
-    new_slip: useNewSlip(),
-    invite: useResendInvitation(),
     deactivate: useDeactivateStaff(),
     reactivate: useReactivateStaff(),
   }
@@ -70,13 +49,10 @@ export function RowActionDialog({
     setReasonError(null)
     try {
       const userId = row.userId
-      if (action === "new_slip")
-        return setSlip(await mutations.new_slip.mutateAsync({ userId }))
       if (action === "deactivate")
         await mutations.deactivate.mutateAsync({ userId, reason })
-      else await mutations[action].mutateAsync({ userId })
-      if (action === "invite") setSent(true)
-      else onClose()
+      else await mutations.reactivate.mutateAsync({ userId })
+      onClose()
     } catch (err) {
       if (isAppError(err) && err.issues.reason)
         return setReasonError(err.issues.reason)
@@ -87,36 +63,6 @@ export function RowActionDialog({
   }
 
   const props = { open: true, onOpenChange: (o: boolean) => !o && onClose() }
-  if (slip)
-    return (
-      <Dialog
-        {...props}
-        size="md"
-        title={`New slip for ${row.name}`}
-        actions={<SlipActions slips={[slip]} onDone={onClose} />}
-      >
-        <SignInSlip slip={slip} />
-        <Notice tone="info" title="This password is shown only now">
-          The old password has stopped working.
-        </Notice>
-      </Dialog>
-    )
-  if (sent)
-    return (
-      <Dialog
-        {...props}
-        title="Invitation sent"
-        actions={
-          <Button variant="primary" onClick={onClose}>
-            Done
-          </Button>
-        }
-      >
-        <Notice tone="success" title={`Invitation sent to ${row.email}`}>
-          If the link expires, send a new one from their row.
-        </Notice>
-      </Dialog>
-    )
   return (
     <Dialog
       {...props}

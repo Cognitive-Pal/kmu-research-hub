@@ -85,15 +85,10 @@ describe("addInstitute", () => {
       .from(profiles)
       .where(eq(profiles.email, "bilal@example.com"))
     expect(t.auth.users.get(p!.id)?.password).toBe("Peshawar-2026")
-    // A one-time password: the focal person chooses their own at first sign-in.
-    expect(p).toMatchObject({ addedVia: "slip", mustChangePassword: true })
-    expect(p?.oneTimeExpiresAt).toBeInstanceOf(Date)
-    expect(r.slip).toMatchObject({
-      name: "Bilal Hussain",
-      designation: "Institute admin",
-      instituteCode: "IPHSS",
-      email: "bilal@example.com",
-      password: "Peshawar-2026",
+    // The password stays theirs: no forced change, no expiry.
+    expect(p).toMatchObject({
+      mustChangePassword: false,
+      oneTimeExpiresAt: null,
     })
     await drainPendingJobs(testDb(), t.deps.ports, {
       olderThanMs: 0,

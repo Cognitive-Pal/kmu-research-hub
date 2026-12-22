@@ -30,6 +30,7 @@ import { Route as OnboardingProfileRouteImport } from './routes/onboarding/profi
 import { Route as RegisterIndexRouteImport } from './routes/register/index'
 import { Route as RegisterAcademicRouteImport } from './routes/register/academic'
 import { Route as RegisterDoneRouteImport } from './routes/register/done'
+import { Route as RegisterFacultyRouteImport } from './routes/register/faculty'
 import { Route as ResearchCodeRouteImport } from './routes/research.$code'
 import { Route as AppStudentHomeRouteImport } from './routes/_app/_student/home'
 import { Route as AppStudentInvitationsRouteImport } from './routes/_app/_student/invitations'
@@ -167,6 +168,11 @@ const RegisterAcademicRoute = RegisterAcademicRouteImport.update({
 const RegisterDoneRoute = RegisterDoneRouteImport.update({
   id: '/register/done',
   path: '/register/done',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterFacultyRoute = RegisterFacultyRouteImport.update({
+  id: '/register/faculty',
+  path: '/register/faculty',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResearchCodeRoute = ResearchCodeRouteImport.update({
@@ -365,6 +371,7 @@ export interface FileRoutesByFullPath {
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
+  '/register/faculty': typeof RegisterFacultyRoute
   '/research/$code': typeof ResearchCodeRoute
   '/register/': typeof RegisterIndexRoute
   '/home': typeof AppStudentHomeRoute
@@ -417,6 +424,7 @@ export interface FileRoutesByTo {
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
+  '/register/faculty': typeof RegisterFacultyRoute
   '/research/$code': typeof ResearchCodeRoute
   '/register': typeof RegisterIndexRoute
   '/home': typeof AppStudentHomeRoute
@@ -476,6 +484,7 @@ export interface FileRoutesById {
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
+  '/register/faculty': typeof RegisterFacultyRoute
   '/research/$code': typeof ResearchCodeRoute
   '/register/': typeof RegisterIndexRoute
   '/_app/_student/home': typeof AppStudentHomeRoute
@@ -534,6 +543,7 @@ export interface FileRouteTypes {
     | '/onboarding/profile'
     | '/register/academic'
     | '/register/done'
+    | '/register/faculty'
     | '/research/$code'
     | '/register/'
     | '/home'
@@ -586,6 +596,7 @@ export interface FileRouteTypes {
     | '/onboarding/profile'
     | '/register/academic'
     | '/register/done'
+    | '/register/faculty'
     | '/research/$code'
     | '/register'
     | '/home'
@@ -644,6 +655,7 @@ export interface FileRouteTypes {
     | '/onboarding/profile'
     | '/register/academic'
     | '/register/done'
+    | '/register/faculty'
     | '/research/$code'
     | '/register/'
     | '/_app/_student/home'
@@ -698,6 +710,7 @@ export interface RootRouteChildren {
   OnboardingProfileRoute: typeof OnboardingProfileRoute
   RegisterAcademicRoute: typeof RegisterAcademicRoute
   RegisterDoneRoute: typeof RegisterDoneRoute
+  RegisterFacultyRoute: typeof RegisterFacultyRoute
   ResearchCodeRoute: typeof ResearchCodeRoute
   RegisterIndexRoute: typeof RegisterIndexRoute
   ApiFilesKindRoute: typeof ApiFilesKindRoute
@@ -853,6 +866,13 @@ declare module '@tanstack/react-router' {
       path: '/register/done'
       fullPath: '/register/done'
       preLoaderRoute: typeof RegisterDoneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register/faculty': {
+      id: '/register/faculty'
+      path: '/register/faculty'
+      fullPath: '/register/faculty'
+      preLoaderRoute: typeof RegisterFacultyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/research/$code': {
@@ -1246,6 +1266,7 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingProfileRoute: OnboardingProfileRoute,
   RegisterAcademicRoute: RegisterAcademicRoute,
   RegisterDoneRoute: RegisterDoneRoute,
+  RegisterFacultyRoute: RegisterFacultyRoute,
   ResearchCodeRoute: ResearchCodeRoute,
   RegisterIndexRoute: RegisterIndexRoute,
   ApiFilesKindRoute: ApiFilesKindRoute,

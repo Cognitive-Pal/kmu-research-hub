@@ -12,6 +12,7 @@ import {
   turnstileSiteKeyQuery,
 } from "@/features/auth/auth.queries"
 import { registerFn } from "@/features/registration/registration.functions"
+import { RegisterAs } from "@/features/registration/register-as"
 import {
   REGISTER_PITCH,
   RegistrationSteps,
@@ -90,10 +91,11 @@ function RegisterAccount() {
 
   return (
     <AuthLayout pitch={REGISTER_PITCH} side={<RegistrationTrack current={0} />}>
+      <RegisterAs current="student" />
       <RegistrationSteps current={0} />
       <h1 className="auth-h">Create your student account</h1>
       <p className="auth-sub">
-        Supervisors and admins get their account from their institute instead.
+        Institute admins get their account from KMU instead.
       </p>
       {notice && <Notice tone="blocked">{notice}</Notice>}
       <form onSubmit={onSubmit} className="auth-form" noValidate>

@@ -83,6 +83,7 @@ export async function insertProfile(
     email: string
     addedVia: AddedVia
     mobile?: string | null
+    cnic?: string | null
     mustChangePassword?: boolean
     oneTimeExpiresAt?: Date | null
   }
@@ -94,15 +95,30 @@ export async function insertProfile(
     .onConflictDoNothing()
 }
 
-export async function setProfileMobile(
+/** Mobile and CNIC, as digits only. */
+export async function setProfileIdentity(
   ex: Executor,
   userId: string,
-  mobile: string
+  identity: { mobile: string; cnic: string }
 ) {
   await ex
     .update(profiles)
-    .set({ mobile, updatedAt: new Date() })
+    .set({ ...identity, updatedAt: new Date() })
     .where(eq(profiles.id, userId))
+}
+
+/** Whether another account, student or faculty, already holds this CNIC or B-Form number. */
+export async function cnicTaken(
+  ex: Executor,
+  cnic: string,
+  userId: string
+): Promise<boolean> {
+  const [r] = await ex
+    .select({ id: profiles.id })
+    .from(profiles)
+    .where(and(eq(profiles.cnic, cnic), ne(profiles.id, userId)))
+    .limit(1)
+  return Boolean(r)
 }
 
 /** Adds an active membership; does nothing if the same one exists. */

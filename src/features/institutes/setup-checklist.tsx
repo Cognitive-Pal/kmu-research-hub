@@ -23,9 +23,9 @@ const STEPS: Record<
   },
   faculty: {
     title: "Faculty",
-    todo: "Add supervisors one by one or import the faculty list.",
+    todo: "At least one faculty member registers on Research Hub and chooses your institute.",
     link: { to: "/admin/supervisors" },
-    action: "Add supervisors",
+    action: "See supervisors",
   },
   archive: {
     title: "Past theses",
