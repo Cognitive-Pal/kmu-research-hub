@@ -108,4 +108,11 @@ describe("escoHealthSkills", () => {
       },
     ])
   })
+  // ESCO v1.2.1's skills_en.csv lists some skills twice, word for word.
+  it("keeps a skill listed twice in the file once", () => {
+    const twice = [...skills, skills[0]!]
+    expect(
+      escoHealthSkills({ skills: twice, relations, occupations, research })
+    ).toHaveLength(2)
+  })
 })

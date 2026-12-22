@@ -53,7 +53,8 @@ export function escoHealthSkills(input: {
     ...input.research.map((r) => r.conceptUri),
   ])
   return input.skills
-    .filter((s) => wanted.has(s.conceptUri) && s.preferredLabel)
+    // Deleting on first use keeps a skill the file lists twice only once.
+    .filter((s) => s.preferredLabel && wanted.delete(s.conceptUri))
     .map((s) => ({
       kind: "skill" as const,
       name: capitalise(s.preferredLabel!.trim()),
