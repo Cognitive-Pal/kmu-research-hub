@@ -1,0 +1,106 @@
+import { useState } from "react"
+import { Button, Dialog, Notice } from "@/components/rh"
+import { editInstituteInput } from "@/domain/institutes"
+import { formError } from "@/lib/form-error"
+import { issuesByPath } from "@/lib/zod-issues"
+import { InstituteFields } from "./institute-fields"
+import { useEditInstitute } from "./institutes.mutations"
+import type { InstituteForm } from "./institute-fields"
+import type { RequestDetails } from "./institutes.queries"
+
+type Admin = RequestDetails["admins"][number]
+
+/**
+ * KMU corrects an institute and its focal person's sign-in details. A new password takes
+ * effect at once and is handed over in person; leaving it blank keeps the current one.
+ */
+export function EditInstituteDialog({
+  institute,
+  admin,
+  open,
+  onOpenChange,
+}: {
+  institute: RequestDetails["institute"]
+  admin: Admin | undefined
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const saved: InstituteForm = {
+    name: institute.name,
+    code: institute.code,
+    status: institute.status,
+    city: institute.city,
+    focal: { name: admin?.name ?? "", email: admin?.email ?? "", password: "" },
+  }
+  const [form, setForm] = useState(saved)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [notice, setNotice] = useState<string | null>(null)
+  const edit = useEditInstitute()
+
+  function close() {
+    onOpenChange(false)
+    setForm(saved)
+    setErrors({})
+    setNotice(null)
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setNotice(null)
+    const { focal, ...rest } = form
+    const r = editInstituteInput.safeParse({
+      ...rest,
+      instituteId: institute.id,
+      focal: admin ? { ...focal, userId: admin.userId } : undefined,
+    })
+    if (!r.success) return setErrors(issuesByPath(r.error))
+    setErrors({})
+    try {
+      await edit.mutateAsync(r.data)
+      close()
+    } catch (err) {
+      const failed = formError(err)
+      setErrors(failed.issues)
+      setNotice(failed.notice)
+    }
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => !o && close()}
+      title={`Edit ${institute.code}`}
+      size="md"
+      actions={
+        <>
+          <Button onClick={close}>Cancel</Button>
+          <Button
+            variant="primary"
+            type="submit"
+            form="edit-institute"
+            loading={edit.isPending}
+          >
+            Save changes
+          </Button>
+        </>
+      }
+    >
+      <form
+        id="edit-institute"
+        className="dialog-form"
+        onSubmit={submit}
+        noValidate
+      >
+        {notice && <Notice tone="blocked">{notice}</Notice>}
+        <InstituteFields
+          form={form}
+          onChange={setForm}
+          errors={errors}
+          withFocal={Boolean(admin)}
+          passwordLabel="New password"
+          passwordHint="Leave blank to keep their password. A new one works at once and signs them out."
+        />
+      </form>
+    </Dialog>
+  )
+}

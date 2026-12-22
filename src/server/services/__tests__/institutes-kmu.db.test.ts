@@ -16,6 +16,7 @@ import {
   reactivateInstitute,
   suspendInstitute,
 } from "@/server/services/institutes.server"
+import { editInstitute } from "@/server/services/institutes-edit.server"
 import { requestDetails } from "@/server/services/institutes-requests.server"
 import { testDeps } from "@/server/__tests__/helpers"
 import type { Viewer } from "@/domain/authz"
@@ -122,7 +123,7 @@ describe("requestDetails", () => {
   it("names the invited admin of an institute KMU added, until they sign in", async () => {
     const { instituteId } = await addInstitute(t.deps, kmu, iphss)
     const d = await requestDetails(t.deps, kmu, instituteId)
-    expect(d.admins).toEqual([
+    expect(d.admins).toMatchObject([
       { name: "Bilal Hussain", email: "bilal@example.com", joined: false },
     ])
     await testDb()
@@ -235,5 +236,95 @@ describe("suspendInstitute", () => {
     expect(await stage()).toBe("suspended")
     await reactivateInstitute(t.deps, kmu, instituteId)
     expect(await stage()).toBe("setting_up")
+  })
+})
+
+describe("editInstitute", () => {
+  const edit = async (
+    overrides: { focal?: Record<string, string | undefined> } & Record<
+      string,
+      unknown
+    > = {}
+  ) => {
+    const { instituteId } = await addInstitute(t.deps, kmu, iphss)
+    const [admin] = (await requestDetails(t.deps, kmu, instituteId)).admins
+    const input = {
+      instituteId,
+      name: "Institute of Public Health",
+      code: "IPH",
+      status: "affiliated" as const,
+      city: "Mardan",
+      ...overrides,
+      focal: {
+        userId: admin!.userId,
+        name: "Bilal Khan",
+        email: "bilal.khan@example.com",
+        ...overrides.focal,
+      },
+    }
+    return { instituteId, userId: admin!.userId, input }
+  }
+
+  it("changes the institute, the focal person's name and email, and sets a new password", async () => {
+    const { instituteId, userId, input } = await edit({
+      focal: { password: "Mardan-new-2026" },
+    })
+    await editInstitute(t.deps, kmu, input)
+
+    const [inst] = await testDb()
+      .select()
+      .from(institutes)
+      .where(eq(institutes.id, instituteId))
+    expect(inst).toMatchObject({
+      name: "Institute of Public Health",
+      code: "IPH",
+      status: "affiliated",
+      city: "Mardan",
+    })
+    const [p] = await testDb()
+      .select()
+      .from(profiles)
+      .where(eq(profiles.id, userId))
+    expect(p).toMatchObject({
+      fullName: "Bilal Khan",
+      email: "bilal.khan@example.com",
+    })
+    expect(t.auth.users.get(userId)).toMatchObject({
+      name: "Bilal Khan",
+      email: "bilal.khan@example.com",
+      password: "Mardan-new-2026",
+    })
+  })
+
+  it("keeps the password when none is given", async () => {
+    const { userId, input } = await edit()
+    await editInstitute(t.deps, kmu, input)
+    expect(t.auth.users.get(userId)?.password).toBe("Peshawar-2026")
+  })
+
+  it("refuses an email another account holds", async () => {
+    await addInstitute(t.deps, kmu, {
+      ...iphss,
+      code: "OTHER",
+      focal: { ...iphss.focal, email: "taken@example.com" },
+    })
+    const { input } = await edit({ focal: { email: "taken@example.com" } })
+    await expect(editInstitute(t.deps, kmu, input)).rejects.toMatchObject({
+      code: "CONFLICT",
+      issues: { "focal.email": expect.any(String) },
+    })
+  })
+
+  it("refuses someone who is not that institute's admin, and anyone but KMU", async () => {
+    const { input } = await edit()
+    await expect(
+      editInstitute(t.deps, kmu, {
+        ...input,
+        focal: { ...input.focal, userId: "usr_nobody" },
+      })
+    ).rejects.toMatchObject({ code: "NOT_FOUND" })
+    await expect(editInstitute(t.deps, someAdmin, input)).rejects.toMatchObject(
+      { code: "FORBIDDEN" }
+    )
   })
 })

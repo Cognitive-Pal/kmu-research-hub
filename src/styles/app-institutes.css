@@ -330,6 +330,11 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 .two-col {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;

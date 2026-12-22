@@ -26,6 +26,11 @@ export interface AuthPort {
     /** The auth user id for this email, or null. */
     findUserId: (email: string) => Promise<string | null>
     setUserPassword: (userId: string, newPassword: string) => Promise<void>
+    /** New name and sign-in email; the email counts as confirmed. CONFLICT when another account has it. */
+    updateUser: (
+      userId: string,
+      input: { name: string; email: string }
+    ) => Promise<void>
     banUser: (userId: string, reason: string) => Promise<void>
     unbanUser: (userId: string) => Promise<void>
     revokeSessions: (userId: string) => Promise<void>

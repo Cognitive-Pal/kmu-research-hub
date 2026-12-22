@@ -18,6 +18,7 @@ export const AUDIT_ACTIONS: Record<string, string> = {
   "member.cross_institute_approved": "Member from another institute approved",
   "member.cross_institute_refused": "Member from another institute refused",
   "institute_admin.invited": "Institute admin invited",
+  "institute_admin.updated": "Institute admin details changed",
   "institute_admin.added": "Institute admin added",
   "kmu_admin.invited": "KMU admin invited",
   "institute.requested": "Institute requested",

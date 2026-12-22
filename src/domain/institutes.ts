@@ -101,6 +101,42 @@ export const addInstituteInput = z.object({
 })
 export type AddInstituteInput = z.infer<typeof addInstituteInput>
 
+/** KMU edits an institute it added or approved, and its focal person. A blank password keeps the current one. */
+export const editInstituteInput = z.object({
+  instituteId: z.string().min(1).max(64),
+  name: addInstituteInput.shape.name,
+  code: codeSchema,
+  status: addInstituteInput.shape.status,
+  city: addInstituteInput.shape.city,
+  focal: z
+    .object({
+      userId: z.string().min(1).max(64),
+      name: z.string().trim().min(3, "Enter the focal person's name.").max(120),
+      email: z.email("Enter a valid email address.").max(254),
+      password: z
+        .string()
+        .max(128, "Use at most 128 characters.")
+        .optional()
+        .transform((v) => v || undefined)
+        .refine((v) => v === undefined || v.length >= 8, {
+          message: "Use at least 8 characters.",
+        }),
+    })
+    .refine(
+      (f) =>
+        !f.password ||
+        ![f.email.toLowerCase(), f.name.toLowerCase()].includes(
+          f.password.toLowerCase()
+        ),
+      {
+        path: ["password"],
+        message: "Do not use their email or name as the password.",
+      }
+    )
+    .optional(),
+})
+export type EditInstituteInput = z.input<typeof editInstituteInput>
+
 /** The institute admin (or KMU) confirms the profile. The code may change only until it locks. */
 export const profileInput = z.object({
   instituteId: z.string().min(1).max(64),

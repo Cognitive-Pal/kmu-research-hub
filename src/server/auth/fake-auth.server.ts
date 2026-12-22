@@ -71,6 +71,16 @@ export function fakeAuth() {
       async setUserPassword(userId, password) {
         userById(userId).password = password
       },
+      async updateUser(userId, { name, email }) {
+        const u = userById(userId)
+        const other = byEmail(email)
+        if (other && other.id !== userId)
+          throw new AppError(
+            "CONFLICT",
+            "An account with this email already exists."
+          )
+        Object.assign(u, { name, email })
+      },
       async banUser(userId) {
         userById(userId).banned = true
       },

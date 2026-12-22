@@ -107,6 +107,17 @@ export async function setProfileIdentity(
     .where(eq(profiles.id, userId))
 }
 
+export async function setProfileNameEmail(
+  ex: Executor,
+  userId: string,
+  p: { fullName: string; email: string }
+) {
+  await ex
+    .update(profiles)
+    .set({ ...p, updatedAt: new Date() })
+    .where(eq(profiles.id, userId))
+}
+
 /** Whether another account, student or faculty, already holds this CNIC or B-Form number. */
 export async function cnicTaken(
   ex: Executor,
@@ -270,6 +281,7 @@ export async function activeRoleEmails(
 export function instituteAdmins(ex: Executor, instituteId: string) {
   return ex
     .select({
+      userId: profiles.id,
       name: profiles.fullName,
       email: profiles.email,
       joined: sql<boolean>`${profiles.firstSignInAt} is not null`,

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
+import { useState } from "react"
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { Button, Icon, Panel, SkelFill, SkelText } from "@/components/rh"
 import { PendingPage } from "@/components/app/route-states"
@@ -8,6 +9,7 @@ import {
   InstituteAdmins,
   InstituteAdminsPending,
 } from "@/features/institutes/institute-admins"
+import { EditInstituteDialog } from "@/features/institutes/edit-institute-dialog"
 import { ReviewDecision } from "@/features/institutes/review-decision"
 import { StageChip } from "@/features/institutes/stage-chip"
 import { SuspendActions } from "@/features/institutes/suspend-actions"
@@ -135,6 +137,7 @@ function InstituteReview() {
   const { data } = useSuspenseQuery(requestDetailsQuery(id))
   const { institute: inst, request: d, checks, letter } = data
   const isRequest = inst.stage === "requested"
+  const [editing, setEditing] = useState(false)
   const sub = [
     inst.requestRef && `Request ${inst.requestRef}`,
     `${isRequest ? "sent" : "added"} ${formatListDate(inst.createdAt)}`,
@@ -150,8 +153,24 @@ function InstituteReview() {
           <h1>{inst.name}</h1>
           <p>{sub}</p>
         </div>
-        <StageChip stage={inst.stage} />
+        <div className="head-actions">
+          <StageChip stage={inst.stage} />
+          {isRequest ? null : (
+            <Button icon="edit" onClick={() => setEditing(true)}>
+              Edit
+            </Button>
+          )}
+        </div>
       </div>
+      {isRequest ? null : (
+        <EditInstituteDialog
+          key={`${inst.code}-${data.admins[0]?.email ?? ""}`}
+          institute={inst}
+          admin={data.admins[0]}
+          open={editing}
+          onOpenChange={setEditing}
+        />
+      )}
       <div className="two-col">
         <div className="stack">
           <Panel title="Institute">

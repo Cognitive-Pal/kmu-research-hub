@@ -189,6 +189,13 @@ export function supabaseAuth(cfg: SupabaseAuthConfig): AuthPort {
       async setUserPassword(userId, newPassword) {
         await update(userId, { password: newPassword })
       },
+      async updateUser(userId, { name, email }) {
+        await update(userId, {
+          email,
+          email_confirm: true,
+          user_metadata: { name },
+        })
+      },
       async banUser(userId) {
         // The reason is kept in our audit log, which is where admins read it.
         await endSessionsOf(userId)

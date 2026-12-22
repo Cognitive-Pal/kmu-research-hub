@@ -1,16 +1,9 @@
 import { useState } from "react"
-import {
-  Button,
-  Dialog,
-  Field,
-  Icon,
-  Notice,
-  Select,
-  TextInput,
-} from "@/components/rh"
+import { Button, Dialog, Icon, Notice } from "@/components/rh"
 import { addInstituteInput } from "@/domain/institutes"
 import { formError } from "@/lib/form-error"
 import { issuesByPath } from "@/lib/zod-issues"
+import { InstituteFields } from "./institute-fields"
 import { useAddInstitute } from "./institutes.mutations"
 import type { AddInstituteInput } from "@/domain/institutes"
 
@@ -91,19 +84,6 @@ export function AddInstituteDialog({
       </Dialog>
     )
 
-  const input = (
-    path: string,
-    value: string,
-    put: (x: string) => AddInstituteInput
-  ) => ({
-    id: path,
-    value,
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
-      setForm(put(e.target.value)),
-    invalid: !!errors[path],
-    "aria-describedby": errors[path] ? `${path}-err` : undefined,
-  })
-
   return (
     <Dialog
       open={open}
@@ -131,91 +111,13 @@ export function AddInstituteDialog({
         noValidate
       >
         {notice && <Notice tone="blocked">{notice}</Notice>}
-        <Field label="Institute name" htmlFor="name" error={errors.name}>
-          <TextInput
-            {...input("name", form.name, (name) => ({ ...form, name }))}
-          />
-        </Field>
-        <div className="g2">
-          <Field
-            label="Short code"
-            htmlFor="code"
-            error={errors.code}
-            hint="2 to 8 capital letters or digits."
-          >
-            <TextInput
-              mono
-              {...input("code", form.code, (code) => ({
-                ...form,
-                code: code.toUpperCase(),
-              }))}
-            />
-          </Field>
-          <Field label="Status" htmlFor="status">
-            <Select
-              id="status"
-              value={form.status}
-              onValueChange={(v) =>
-                setForm({
-                  ...form,
-                  status: v as AddInstituteInput["status"],
-                })
-              }
-              options={[
-                { value: "constituent", label: "Constituent" },
-                { value: "affiliated", label: "Affiliated" },
-              ]}
-            />
-          </Field>
-        </div>
-        <Field label="City" htmlFor="city" error={errors.city}>
-          <TextInput
-            {...input("city", form.city, (city) => ({ ...form, city }))}
-          />
-        </Field>
-        <div className="g2">
-          <Field
-            label="Focal person"
-            htmlFor="focal.name"
-            error={errors["focal.name"]}
-          >
-            <TextInput
-              {...input("focal.name", form.focal.name, (name) => ({
-                ...form,
-                focal: { ...form.focal, name },
-              }))}
-            />
-          </Field>
-          <Field
-            label="Email"
-            htmlFor="focal.email"
-            error={errors["focal.email"]}
-          >
-            <TextInput
-              type="email"
-              {...input("focal.email", form.focal.email, (email) => ({
-                ...form,
-                focal: { ...form.focal, email },
-              }))}
-            />
-          </Field>
-        </div>
-        <Field
-          label="Password"
-          htmlFor="focal.password"
-          error={errors["focal.password"]}
-          hint="At least 8 characters. This stays their password."
-        >
-          <TextInput
-            mono
-            autoComplete="off"
-            spellCheck={false}
-            {...input("focal.password", form.focal.password, (password) => ({
-              ...form,
-              focal: { ...form.focal, password },
-            }))}
-          />
-        </Field>
+        <InstituteFields
+          form={form}
+          onChange={setForm}
+          errors={errors}
+          passwordLabel="Password"
+          passwordHint="At least 8 characters. This stays their password."
+        />
         <p className="muted-s">
           {form.focal.name || "The focal person"} becomes the institute admin
           and sets up programs. No email is sent: give them the email and

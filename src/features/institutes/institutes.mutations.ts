@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import {
   addInstituteFn,
+  editInstituteFn,
   reactivateInstituteFn,
   resubmitInstituteRequestFn,
   reviewRequestFn,
@@ -21,6 +22,7 @@ function useInstituteChange<TInput, TResult>(
 }
 
 export const useAddInstitute = () => useInstituteChange(addInstituteFn)
+export const useEditInstitute = () => useInstituteChange(editInstituteFn)
 export const useReviewRequest = () => useInstituteChange(reviewRequestFn)
 export const useSuspendInstitute = () => useInstituteChange(suspendInstituteFn)
 export const useReactivateInstitute = () =>

@@ -3,6 +3,7 @@ import { z } from "zod"
 import {
   STAGES,
   addInstituteInput,
+  editInstituteInput,
   instituteRequestInput,
   reviewInput,
 } from "@/domain/institutes"
@@ -77,6 +78,16 @@ export const addInstituteFn = createServerFn({ method: "POST" })
     const { currentDeps } = await import("@/server/deps.server")
     const { addInstitute } = await import("@/server/services/institutes.server")
     return addInstitute(currentDeps(), context.viewer, data)
+  })
+
+export const editInstituteFn = createServerFn({ method: "POST" })
+  .middleware([authedMiddleware])
+  .validator(validate(editInstituteInput))
+  .handler(async ({ data, context }) => {
+    const { currentDeps } = await import("@/server/deps.server")
+    const { editInstitute } =
+      await import("@/server/services/institutes-edit.server")
+    await editInstitute(currentDeps(), context.viewer, data)
   })
 
 export const requestDetailsFn = createServerFn({ method: "GET" })
