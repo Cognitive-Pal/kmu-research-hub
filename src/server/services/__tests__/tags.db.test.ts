@@ -80,8 +80,8 @@ describe("directory profile", () => {
   it("saves interests, skills and the switch, then reads them back", async () => {
     const { deps } = testDeps()
     await saveDirectoryProfile(deps, student, {
-      interestIds: ["tag_stroke"],
-      skillIds: ["tag_spss"],
+      interests: ["stroke"],
+      skills: ["SPSS"],
       listed: false,
     })
     expect(await myDirectoryProfile(deps, student)).toEqual({
@@ -92,27 +92,41 @@ describe("directory profile", () => {
   })
   it("replaces earlier picks", async () => {
     const { deps } = testDeps()
-    const save = (interestIds: Array<string>) =>
+    const save = (interests: Array<string>) =>
       saveDirectoryProfile(deps, student, {
-        interestIds,
-        skillIds: ["tag_spss"],
+        interests,
+        skills: ["SPSS"],
         listed: true,
       })
-    await save(["tag_stroke"])
-    await save(["tag_stroke_rehab"])
+    await save(["Stroke"])
+    await save(["Stroke Rehabilitation"])
     const p = await myDirectoryProfile(deps, student)
     expect(p.interests.map((t) => t.id)).toEqual(["tag_stroke_rehab"])
   })
-  it("refuses a retired tag, a tag of the wrong kind or an unknown id", async () => {
+  it("adds a typed name to the catalogue once, as a KMU tag of that kind", async () => {
     const { deps } = testDeps()
-    for (const interestIds of [["tag_old"], ["tag_spss"], ["tag_nope"]])
-      await expect(
-        saveDirectoryProfile(deps, student, {
-          interestIds,
-          skillIds: ["tag_spss"],
-          listed: true,
-        })
-      ).rejects.toMatchObject({ code: "VALIDATION" })
+    const save = (viewer: typeof student, interest: string) =>
+      saveDirectoryProfile(deps, viewer, {
+        interests: [interest],
+        skills: ["Stroke"],
+        listed: true,
+      })
+    await save(student, "Gut Microbiome")
+    await save(supervisor, "gut microbiome")
+    const [a, b] = await Promise.all([
+      myDirectoryProfile(deps, student),
+      myDirectoryProfile(deps, supervisor),
+    ])
+    expect(a.interests).toEqual(b.interests)
+    expect(a.interests[0]?.name).toBe("Gut Microbiome")
+    // "Stroke" was only an interest, so as a skill it is a new tag.
+    expect(a.skills[0]?.id).not.toBe("tag_stroke")
+    const list = await adminListTags(deps, kmu, {
+      kind: "interest",
+      q: "microbiome",
+      page: 1,
+    })
+    expect(list.rows).toMatchObject([{ source: "kmu", people: 2 }])
   })
   it("keeps a retired tag the person already has and shows it as retired", async () => {
     const { deps } = testDeps()
@@ -121,12 +135,14 @@ describe("directory profile", () => {
     expect(p.interests).toEqual([
       { id: "tag_old", name: "Old Topic", retired: true },
     ])
-    // Saving again with the retired tag still on is allowed: it was already theirs.
     await saveDirectoryProfile(deps, student, {
-      interestIds: ["tag_old"],
-      skillIds: ["tag_spss"],
+      interests: ["Old Topic"],
+      skills: ["SPSS"],
       listed: true,
     })
+    expect((await myDirectoryProfile(deps, student)).interests).toEqual(
+      p.interests
+    )
   })
   it("is only for students and supervisors", async () => {
     const { deps } = testDeps()

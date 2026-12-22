@@ -18,7 +18,7 @@ export type TagPickerProps = {
   "aria-describedby"?: string
 }
 
-/** Pick from a stored list: chips like KeywordInput, but no free text. */
+/** Chips like KeywordInput, with suggestions from a stored list. Typed text becomes a chip with no id. */
 export function TagPicker({
   id,
   value,
@@ -32,7 +32,8 @@ export function TagPicker({
   const [q, setQ] = useState("")
   /** null until a search has answered. */
   const [found, setFound] = useState<Array<Tag> | "failed" | null>(null)
-  const [active, setActive] = useState(0)
+  /** -1 while no suggestion is chosen with the arrow keys: Enter then adds the typed text. */
+  const [active, setActive] = useState(-1)
 
   useEffect(() => {
     setFound(null)
@@ -42,7 +43,7 @@ export function TagPicker({
     const show = (result: Array<Tag> | "failed") => {
       if (stale) return
       setFound(result)
-      setActive(0)
+      setActive(-1)
     }
     const timer = setTimeout(() => {
       search(term).then(show, () => show("failed"))
@@ -53,29 +54,39 @@ export function TagPicker({
     }
   }, [q, search])
 
-  const picked = new Set(value.map((t) => t.id))
+  const key = (t: Tag) => t.name.toLowerCase()
+  const picked = new Set(value.map(key))
   const options = Array.isArray(found)
-    ? found.filter((t) => !picked.has(t.id))
+    ? found.filter((t) => !picked.has(key(t)))
     : []
   const optionId = (t: Tag) => `${listId}-${t.id}`
 
   const add = (t: Tag) => {
-    onChange([...value, t])
+    if (!picked.has(key(t))) onChange([...value, t])
     setQ("")
+  }
+
+  /** The typed text, spelled as the catalogue spells it when it is already there. */
+  function addTyped() {
+    const name = q.trim().replace(/\s+/g, " ")
+    if (name.length < MIN_CHARS) return setQ("")
+    const same = options.find((t) => key(t) === name.toLowerCase())
+    add(same ?? { id: "", name })
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     // Enter while typing a tag must never submit the form around the picker.
     if (e.key === "Enter" && q.trim()) {
       e.preventDefault()
-      const option = options.at(active)
+      const option = options[active]
       if (option) add(option)
+      else addTyped()
       return
     }
     if (!options.length) return
     if (e.key === "ArrowDown")
       setActive(Math.min(active + 1, options.length - 1))
-    else if (e.key === "ArrowUp") setActive(Math.max(active - 1, 0))
+    else if (e.key === "ArrowUp") setActive(Math.max(active - 1, -1))
     else if (e.key === "Escape") setFound(null)
     else return
     e.preventDefault()
@@ -86,14 +97,14 @@ export function TagPicker({
       {value.map((t) => (
         <span
           className="rh-tag"
-          key={t.id}
+          key={key(t)}
           data-retired={t.retired || undefined}
         >
           {t.name}
           <button
             type="button"
             aria-label={`Remove ${t.name}`}
-            onClick={() => onChange(value.filter((x) => x.id !== t.id))}
+            onClick={() => onChange(value.filter((x) => key(x) !== key(t)))}
           >
             <Icon name="x" />
           </button>
@@ -113,13 +124,11 @@ export function TagPicker({
         aria-describedby={describedBy}
         value={q}
         placeholder={
-          value.length
-            ? "Add another"
-            : (placeholder ?? "Type to search the list")
+          value.length ? "Add another" : (placeholder ?? "Type and press Enter")
         }
         onChange={(e) => setQ(e.target.value)}
-        // Typed text is not a pick, so it does not stay behind looking like one.
-        onBlur={() => setQ("")}
+        // Leaving the field keeps what was typed, so it is not lost on Continue.
+        onBlur={addTyped}
         onKeyDown={onKeyDown}
       />
       {options.length ? (
@@ -144,7 +153,7 @@ export function TagPicker({
         <p className="rh-tagpick__pop rh-tagpick__note" role="status">
           {found === "failed"
             ? "Could not search. Check your connection and type again."
-            : "No other match in the list. Try another word."}
+            : `Press Enter to add “${q.trim()}”.`}
         </p>
       ) : null}
     </div>

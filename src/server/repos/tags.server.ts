@@ -36,18 +36,36 @@ export function searchTags(
     .limit(limit)
 }
 
-export function liveTagsByIds(
+/**
+ * Ids for typed names of one kind, matched in any case, retired tags included.
+ * A name not in the catalogue yet becomes a KMU tag.
+ */
+export async function tagIdsForNames(
   ex: Executor,
   kind: TagKind,
-  ids: Array<string>
-): Promise<Array<Tag>> {
-  if (!ids.length) return Promise.resolve([])
-  return ex
-    .select({ id: tags.id, name: tags.name })
-    .from(tags)
-    .where(
-      and(eq(tags.kind, kind), isNull(tags.retiredAt), inArray(tags.id, ids))
+  names: Array<string>
+): Promise<Array<string>> {
+  if (!names.length) return []
+  const at = new Date()
+  await ex
+    .insert(tags)
+    .values(
+      names.map((name) => ({
+        id: newId("tag"),
+        kind,
+        name,
+        source: "kmu" as const,
+        createdAt: at,
+        updatedAt: at,
+      }))
     )
+    .onConflictDoNothing()
+  const lower = names.map((n) => n.toLowerCase())
+  const rows = await ex
+    .select({ id: tags.id })
+    .from(tags)
+    .where(and(eq(tags.kind, kind), inArray(sql`lower(${tags.name})`, lower)))
+  return rows.map((r) => r.id)
 }
 
 /** Names for tag ids of any kind, retired ones included, to label chosen filters. */

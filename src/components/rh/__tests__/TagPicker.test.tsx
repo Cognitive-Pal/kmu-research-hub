@@ -43,7 +43,7 @@ describe("TagPicker", () => {
     )
     type("str")
     await waitFor(() =>
-      expect(screen.getByRole("status").textContent).toContain("No other match")
+      expect(screen.getByRole("status").textContent).toContain("Press Enter")
     )
     expect(screen.queryByRole("option")).toBeNull()
   })
@@ -56,6 +56,7 @@ describe("TagPicker", () => {
     type("str")
     await screen.findByRole("option", { name: "Stroke" })
     fireEvent.keyDown(input, { key: "ArrowDown" })
+    fireEvent.keyDown(input, { key: "ArrowDown" })
     expect(input.getAttribute("aria-activedescendant")).toBe(
       screen.getByRole("option", { name: "Stroke Rehabilitation" }).id
     )
@@ -63,20 +64,49 @@ describe("TagPicker", () => {
     expect(onChange).toHaveBeenLastCalledWith([strokeRehab])
   })
 
-  it("does not submit the form when Enter is pressed before the list opens", () => {
+  it("adds typed text with Enter, without submitting the form", () => {
+    const onChange = vi.fn()
     render(
       <TagPicker
         id="i"
         value={[]}
-        onChange={() => {}}
+        onChange={onChange}
         search={() => Promise.resolve([])}
       />
     )
-    type("str")
+    type("  Gut   microbiome ")
     // fireEvent returns false when the default action was prevented.
     expect(
       fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" })
     ).toBe(false)
+    expect(onChange).toHaveBeenLastCalledWith([
+      { id: "", name: "Gut microbiome" },
+    ])
+  })
+
+  it("uses the list's spelling when the typed text is already there", async () => {
+    const onChange = vi.fn()
+    const search = vi.fn(() => Promise.resolve([stroke, strokeRehab]))
+    render(<TagPicker id="i" value={[]} onChange={onChange} search={search} />)
+    type("stroke")
+    await screen.findByRole("option", { name: "Stroke" })
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" })
+    expect(onChange).toHaveBeenLastCalledWith([stroke])
+  })
+
+  it("keeps typed text when the field loses focus", () => {
+    const onChange = vi.fn()
+    render(
+      <TagPicker
+        id="i"
+        value={[]}
+        onChange={onChange}
+        search={() => Promise.resolve([])}
+      />
+    )
+    type("Endoscopy")
+    fireEvent.blur(screen.getByRole("combobox"))
+    expect(onChange).toHaveBeenLastCalledWith([{ id: "", name: "Endoscopy" }])
   })
 
   it("says so when the search fails", async () => {

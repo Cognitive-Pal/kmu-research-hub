@@ -4,17 +4,26 @@ export const TAG_KINDS = ["interest", "skill"] as const
 export type TagKind = (typeof TAG_KINDS)[number]
 export type Tag = { id: string; name: string }
 
-const ids = (message: string) =>
+const tagName = z
+  .string()
+  .trim()
+  .min(2, "Use 2 to 120 characters.")
+  .max(120, "Use 2 to 120 characters.")
+
+/** Typed names: a name already in the catalogue (any case) counts once. */
+const names = (message: string) =>
   z
-    .array(z.string().min(1).max(64))
+    .array(tagName)
     .min(1, message)
     .max(500)
-    .transform((list) => [...new Set(list)])
+    .transform((list) => [
+      ...new Map(list.map((n) => [n.toLowerCase(), n])).values(),
+    ])
 
 /** Interests, skills and the directory switch: saved together wherever they appear. */
 export const directoryProfileInput = z.object({
-  interestIds: ids("Pick at least one research interest."),
-  skillIds: ids("Pick at least one skill."),
+  interests: names("Add at least one research interest."),
+  skills: names("Add at least one skill."),
   listed: z.boolean(),
 })
 export type DirectoryProfileInput = z.infer<typeof directoryProfileInput>
@@ -24,12 +33,6 @@ export const tagSearchInput = z.object({
   kind: z.enum(TAG_KINDS),
   q: z.string().trim().max(80),
 })
-
-const tagName = z
-  .string()
-  .trim()
-  .min(2, "Use 2 to 120 characters.")
-  .max(120, "Use 2 to 120 characters.")
 
 export const tagAddInput = z.object({ kind: z.enum(TAG_KINDS), name: tagName })
 export const tagRenameInput = z.object({

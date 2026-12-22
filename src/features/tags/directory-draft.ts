@@ -1,7 +1,7 @@
 import { directoryProfileInput } from "@/domain/tags"
 import type { DirectoryProfileInput, Tag } from "@/domain/tags"
 
-/** Interests, skills and the directory switch while they are being picked. */
+/** Interests, skills and the directory switch while they are being typed. A typed name has no id yet. */
 export type DirectoryDraft = {
   interests: Array<Tag>
   skills: Array<Tag>
@@ -21,8 +21,8 @@ export function checkDirectoryDraft(
   | { ok: true; input: DirectoryProfileInput }
   | { ok: false; issues: Record<string, string> } {
   const r = directoryProfileInput.safeParse({
-    interestIds: d.interests.map((t) => t.id),
-    skillIds: d.skills.map((t) => t.id),
+    interests: d.interests.map((t) => t.name),
+    skills: d.skills.map((t) => t.name),
     listed: d.listed,
   })
   if (r.success) return { ok: true, input: r.data }
@@ -31,14 +31,14 @@ export function checkDirectoryDraft(
   return { ok: false, issues }
 }
 
-/** Drops the error of a picker whose picks changed and keeps every other error. */
+/** Drops the error of a picker whose chips changed and keeps every other error. */
 export function clearDirectoryErrors(
   errors: Record<string, string>,
   prev: DirectoryDraft,
   next: DirectoryDraft
 ): Record<string, string> {
   const left = { ...errors }
-  if (prev.interests !== next.interests) delete left.interestIds
-  if (prev.skills !== next.skills) delete left.skillIds
+  if (prev.interests !== next.interests) delete left.interests
+  if (prev.skills !== next.skills) delete left.skills
   return left
 }

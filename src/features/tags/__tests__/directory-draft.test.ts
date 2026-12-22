@@ -12,31 +12,31 @@ describe("checkDirectoryDraft", () => {
     expect(checkDirectoryDraft(emptyDirectoryDraft)).toEqual({
       ok: false,
       issues: {
-        interestIds: "Pick at least one research interest.",
-        skillIds: "Pick at least one skill.",
+        interests: "Add at least one research interest.",
+        skills: "Add at least one skill.",
       },
     })
   })
 
-  it("sends ids only", () => {
+  it("sends names, typed ones included", () => {
     const r = checkDirectoryDraft({
       interests: [stroke],
-      skills: [{ id: "tag_b", name: "SPSS" }],
+      skills: [{ id: "", name: "Endoscopy" }],
       listed: true,
     })
     expect(r).toEqual({
       ok: true,
-      input: { interestIds: ["tag_a"], skillIds: ["tag_b"], listed: true },
+      input: { interests: ["Stroke"], skills: ["Endoscopy"], listed: true },
     })
   })
 })
 
 describe("clearDirectoryErrors", () => {
   it("drops only the error of the picker that changed", () => {
-    const errors = { interestIds: "a", skillIds: "b", mobile: "c" }
+    const errors = { interests: "a", skills: "b", mobile: "c" }
     const next = { ...emptyDirectoryDraft, interests: [stroke] }
     expect(clearDirectoryErrors(errors, emptyDirectoryDraft, next)).toEqual({
-      skillIds: "b",
+      skills: "b",
       mobile: "c",
     })
   })

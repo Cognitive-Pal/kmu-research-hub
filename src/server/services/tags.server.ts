@@ -8,13 +8,13 @@ import {
   hasBothKinds,
   insertTag,
   listTags,
-  liveTagsByIds,
   personTagList,
   renameTag,
   replacePersonTags,
   searchTags,
   setListed,
   setTagRetired,
+  tagIdsForNames,
 } from "../repos/tags.server"
 import { getProfile } from "../repos/people.server"
 import type { Deps } from "../deps.server"
@@ -54,40 +54,16 @@ export async function myDirectoryProfile(deps: Deps, viewer: Viewer) {
   }
 }
 
-/** Every id must be a live tag of the right kind, or one the person already holds (a retired tag stays until removed). */
-async function checkIds(
-  deps: Deps,
-  userId: string,
-  kind: TagKind,
-  ids: Array<string>
-) {
-  const held = new Set(
-    (await personTagList(deps.db, userId))
-      .filter((t) => t.kind === kind)
-      .map((t) => t.id)
-  )
-  const live = new Set(
-    (await liveTagsByIds(deps.db, kind, ids)).map((t) => t.id)
-  )
-  if (ids.some((id) => !live.has(id) && !held.has(id))) {
-    const field = kind === "interest" ? "interestIds" : "skillIds"
-    const message = "Pick from the list."
-    throw new AppError("VALIDATION", message, { [field]: message })
-  }
-}
-
 export async function saveDirectoryProfile(
   deps: Deps,
   viewer: Viewer,
   input: DirectoryProfileInput
 ) {
   requireRole(viewer, ["student", "supervisor"])
-  await checkIds(deps, viewer.userId, "interest", input.interestIds)
-  await checkIds(deps, viewer.userId, "skill", input.skillIds)
   await deps.db.transaction(async (tx) => {
     await replacePersonTags(tx, viewer.userId, [
-      ...input.interestIds,
-      ...input.skillIds,
+      ...(await tagIdsForNames(tx, "interest", input.interests)),
+      ...(await tagIdsForNames(tx, "skill", input.skills)),
     ])
     await setListed(tx, viewer.userId, input.listed)
     await writeAudit(tx, {
@@ -96,8 +72,8 @@ export async function saveDirectoryProfile(
       subjectType: "profile",
       subjectId: viewer.userId,
       data: {
-        interests: input.interestIds.length,
-        skills: input.skillIds.length,
+        interests: input.interests.length,
+        skills: input.skills.length,
         listed: input.listed,
       },
     })

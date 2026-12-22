@@ -33,17 +33,17 @@ export function DirectoryFields({
       <Field
         label="Research interests"
         htmlFor="interests"
-        hint="Topics you want to work on. Type and pick from the list."
-        error={errors.interestIds}
+        hint="Topics you want to work on. Type your own or pick a suggestion."
+        error={errors.interests}
       >
         <TagPicker
           id="interests"
           value={value.interests}
           onChange={(interests) => onChange({ ...value, interests })}
           search={searchInterests}
-          invalid={!!errors.interestIds}
+          invalid={!!errors.interests}
           aria-describedby={
-            errors.interestIds ? "interests-err" : "interests-hint"
+            errors.interests ? "interests-err" : "interests-hint"
           }
         />
       </Field>
@@ -51,15 +51,15 @@ export function DirectoryFields({
         label="Skills"
         htmlFor="skills"
         hint="Methods and abilities you bring, such as a lab technique or a statistics tool."
-        error={errors.skillIds}
+        error={errors.skills}
       >
         <TagPicker
           id="skills"
           value={value.skills}
           onChange={(skills) => onChange({ ...value, skills })}
           search={searchSkills}
-          invalid={!!errors.skillIds}
-          aria-describedby={errors.skillIds ? "skills-err" : "skills-hint"}
+          invalid={!!errors.skills}
+          aria-describedby={errors.skills ? "skills-err" : "skills-hint"}
         />
       </Field>
       {showListed ? (
