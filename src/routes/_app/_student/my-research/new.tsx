@@ -59,13 +59,13 @@ function NewResearch() {
   return (
     <>
       <Head />
-      {data.canSubmit ? (
+      {data.blocker === null ? (
         <ResearchEditor
           mode="new"
           supervisors={data.supervisors}
           rules={data.rules}
         />
-      ) : (
+      ) : data.blocker === "details" ? (
         <Notice
           tone="review"
           title="Add your academic details first"
@@ -77,6 +77,19 @@ function NewResearch() {
         >
           Research Hub takes research from students of institutes that have
           joined. You can still test a title.
+        </Notice>
+      ) : (
+        <Notice
+          tone="review"
+          title="Your institute has not joined Research Hub yet"
+          action={
+            <Button size="sm" link={{ to: "/register/academic" }}>
+              Check details
+            </Button>
+          }
+        >
+          You can send research once your institute joins. If it already has,
+          pick it in your academic details. You can still test a title.
         </Notice>
       )}
     </>

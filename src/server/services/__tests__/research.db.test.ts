@@ -14,9 +14,11 @@ import {
   programs,
   research,
   researchEvents,
+  students,
   supervisionRequests,
 } from "@/server/db/schema.server"
 import {
+  newResearchOptions,
   saveDraft,
   sendToSupervisor,
   supervisorOptions,
@@ -105,6 +107,27 @@ describe("drafts and sending", () => {
     await expect(
       sendToSupervisor(t.deps, hamza, { researchId, supervisorId: "usr_farah" })
     ).rejects.toMatchObject({ code: "FORBIDDEN" })
+  })
+
+  it("says why a student cannot send yet: missing details or an institute that has not joined", async () => {
+    const t = testDeps()
+    expect((await newResearchOptions(t.deps, ayesha)).blocker).toBeNull()
+
+    await seedStudent(testDb(), "usr_hamza", { detailsDone: false })
+    const hamza = viewerFor("usr_hamza", [
+      { role: "student", instituteId: null },
+    ])
+    expect((await newResearchOptions(t.deps, hamza)).blocker).toBe("details")
+
+    // Details saved with an institute outside Research Hub ("Other").
+    await testDb()
+      .update(students)
+      .set({
+        instituteId: null,
+        otherInstituteName: "Nowshera Medical College",
+      })
+      .where(eq(students.userId, "usr_ayesha"))
+    expect((await newResearchOptions(t.deps, ayesha)).blocker).toBe("institute")
   })
 
   it("refuses a supervisor whose places are full", async () => {

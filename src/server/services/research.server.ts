@@ -488,7 +488,12 @@ export async function newResearchOptions(deps: Deps, viewer: Viewer) {
   ])
   return {
     activeResearchId: active?.id ?? null,
-    canSubmit: Boolean(s?.detailsCompletedAt && s.instituteId),
+    // Why the student cannot send yet: no academic details, or an institute outside Research Hub.
+    blocker: !s?.detailsCompletedAt
+      ? ("details" as const)
+      : !s.instituteId
+        ? ("institute" as const)
+        : null,
     supervisors,
     rules: pickClientRules(rules),
   }
