@@ -1,16 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
-import { institutesQuery } from "@/features/institutes/institutes.queries"
 import { PendingPage } from "@/components/app/route-states"
 import { AuditLogSkeleton, AuditLogView } from "@/features/ops/audit-log-view"
-import { auditLogQuery } from "@/features/ops/ops.queries"
+import { auditInstitutesQuery, auditLogQuery } from "@/features/ops/ops.queries"
 
 export const Route = createFileRoute("/_app/kmu/audit")({
   staticData: { crumbs: ["Operations", "Audit log"] },
   loader: ({ context }) =>
     Promise.all([
       context.queryClient.ensureInfiniteQueryData(auditLogQuery({})),
-      context.queryClient.ensureQueryData(institutesQuery()),
+      context.queryClient.ensureQueryData(auditInstitutesQuery),
     ]),
   head: () => ({ meta: [{ title: "Audit log · Research Hub" }] }),
   component: KmuAudit,
@@ -23,11 +22,11 @@ export const Route = createFileRoute("/_app/kmu/audit")({
 })
 
 function KmuAudit() {
-  const { data } = useQuery(institutesQuery())
+  const { data } = useQuery(auditInstitutesQuery)
   return (
     <>
       <Head />
-      <AuditLogView institutes={data?.institutes ?? []} />
+      <AuditLogView institutes={data ?? []} />
     </>
   )
 }

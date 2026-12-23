@@ -2,6 +2,7 @@ import { hasRole, instituteIdsFor, requireRole } from "@/domain/authz"
 import { AppError } from "@/lib/app-error"
 import { requeueJob } from "../jobs/jobs.server"
 import { listAudit, writeAudit } from "../repos/audit.server"
+import { instituteNamesAndCodes } from "../repos/institutes.server"
 import { listFailedJobs, resetAttempts } from "../repos/jobs.server"
 import type { Viewer } from "@/domain/authz"
 import type { Deps } from "../deps.server"
@@ -79,4 +80,10 @@ export async function retryJob(deps: Deps, viewer: Viewer, jobId: string) {
     })
   })
   requeueJob(jobId)
+}
+
+/** Every institute by code, for the KMU audit log's institute filter. */
+export async function auditInstitutes(deps: Deps, viewer: Viewer) {
+  requireRole(viewer, "kmu_admin")
+  return instituteNamesAndCodes(deps.db)
 }

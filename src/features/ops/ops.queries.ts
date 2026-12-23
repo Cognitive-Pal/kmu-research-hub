@@ -1,5 +1,5 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query"
-import { auditLogFn, failedJobsFn } from "./ops.functions"
+import { auditInstitutesFn, auditLogFn, failedJobsFn } from "./ops.functions"
 
 export type AuditFilters = {
   instituteId?: string
@@ -10,6 +10,7 @@ export type AuditFilters = {
 export const opsKeys = {
   audit: (f: AuditFilters) => ["ops", "audit", f] as const,
   failedJobs: ["ops", "failed-jobs"] as const,
+  institutes: ["ops", "institutes"] as const,
 }
 
 /** 50 rows a page; "Show older" fetches the next page with the cursor. */
@@ -25,6 +26,11 @@ export const auditLogQuery = (f: AuditFilters) =>
 export const failedJobsQuery = queryOptions({
   queryKey: opsKeys.failedJobs,
   queryFn: () => failedJobsFn(),
+})
+
+export const auditInstitutesQuery = queryOptions({
+  queryKey: opsKeys.institutes,
+  queryFn: () => auditInstitutesFn(),
 })
 
 export type AuditRow = Awaited<ReturnType<typeof auditLogFn>>["rows"][number]

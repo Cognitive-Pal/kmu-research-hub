@@ -19,7 +19,9 @@ import {
 import { editInstitute } from "@/server/services/institutes-edit.server"
 import { requestDetails } from "@/server/services/institutes-requests.server"
 import { testDeps } from "@/server/__tests__/helpers"
+import { INSTITUTE_PAGE_SIZE } from "@/domain/institutes"
 import type { Viewer } from "@/domain/authz"
+import type { InstituteListInput } from "@/domain/institutes"
 
 afterAll(closeTestDb)
 
@@ -49,6 +51,8 @@ const iphss = {
 } as const
 
 let t: ReturnType<typeof testDeps>
+const list = (f: Partial<InstituteListInput> = {}, viewer = kmu) =>
+  listInstitutes(t.deps, viewer, { stage: "all", q: "", page: 1, ...f })
 beforeEach(async () => {
   await resetTestDb([
     "research",
@@ -125,7 +129,7 @@ describe("addInstitute without a focal person", () => {
     const { instituteId } = await addInstitute(t.deps, kmu, bare)
     expect((await requestDetails(t.deps, kmu, instituteId)).admins).toEqual([])
     expect(await testDb().select().from(profiles)).toEqual([])
-    const r = await listInstitutes(t.deps, kmu, { stage: "all" })
+    const r = await list()
     expect(r.institutes[0]).toMatchObject({ code: "IPHSS", admins: 0 })
   })
 })
@@ -206,7 +210,7 @@ describe("listInstitutes", () => {
           createdAt: at,
           updatedAt: at,
         })
-    const r = await listInstitutes(t.deps, kmu, { stage: "all" })
+    const r = await list()
     expect(r.counts).toMatchObject({ setting_up: 1, live: 0, requested: 0 })
     expect(r.institutes[0]).toMatchObject({
       code: "AAA",
@@ -218,16 +222,48 @@ describe("listInstitutes", () => {
       admins: 1,
     })
     expect(r.unlistedRequests[0]).toMatchObject({ students: 2 })
-    expect(
-      (await listInstitutes(t.deps, kmu, { stage: "live" })).institutes
-    ).toHaveLength(0)
-    expect(
-      (await listInstitutes(t.deps, kmu, { stage: "all", search: "alph" }))
-        .institutes
-    ).toHaveLength(1)
-    await expect(
-      listInstitutes(t.deps, someAdmin, { stage: "all" })
-    ).rejects.toMatchObject({ code: "FORBIDDEN" })
+    expect((await list({ stage: "live" })).institutes).toHaveLength(0)
+    expect((await list({ q: "alph" })).institutes).toHaveLength(1)
+    await expect(list({}, someAdmin)).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    })
+  })
+})
+
+describe("listInstitutes paging and search", () => {
+  beforeEach(async () => {
+    const { focal: _, ...bare } = iphss
+    for (let i = 1; i <= INSTITUTE_PAGE_SIZE + 2; i++)
+      await addInstitute(t.deps, kmu, {
+        ...bare,
+        name: `College ${String(i).padStart(2, "0")} of Nursing`,
+        code: `C${i}`,
+        city: i === 1 ? "Abbottabad" : "Peshawar",
+      })
+  })
+
+  it("returns one page at a time with the total and how many lack an admin", async () => {
+    const first = await list()
+    expect(first.institutes).toHaveLength(INSTITUTE_PAGE_SIZE)
+    expect(first.institutes[0]?.code).toBe("C1")
+    expect(first.total).toBe(INSTITUTE_PAGE_SIZE + 2)
+    expect(first.withoutAdmin).toBe(INSTITUTE_PAGE_SIZE + 2)
+    const second = await list({ page: 2 })
+    expect(second.institutes.map((r) => r.code)).toEqual([
+      `C${INSTITUTE_PAGE_SIZE + 1}`,
+      `C${INSTITUTE_PAGE_SIZE + 2}`,
+    ])
+  })
+
+  it("matches every word against the name, code or city", async () => {
+    const byCity = await list({ q: "abbott" })
+    expect(byCity.institutes.map((r) => r.code)).toEqual(["C1"])
+    expect(byCity.total).toBe(1)
+    expect((await list({ q: "nursing 03" })).institutes).toHaveLength(1)
+    expect((await list({ q: "c12" })).institutes.map((r) => r.code)).toEqual([
+      "C12",
+    ])
+    expect((await list({ q: "100%" })).total).toBe(0)
   })
 })
 

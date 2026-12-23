@@ -39,3 +39,11 @@ export const retryJobFn = createServerFn({ method: "POST" })
     const { retryJob } = await import("@/server/services/ops.server")
     await retryJob(currentDeps(), context.viewer, data.jobId)
   })
+
+export const auditInstitutesFn = createServerFn({ method: "GET" })
+  .middleware([authedMiddleware])
+  .handler(async ({ context }) => {
+    const { currentDeps } = await import("@/server/deps.server")
+    const { auditInstitutes } = await import("@/server/services/ops.server")
+    return auditInstitutes(currentDeps(), context.viewer)
+  })

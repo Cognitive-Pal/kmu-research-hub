@@ -13,6 +13,7 @@ import {
   sql,
 } from "drizzle-orm"
 import { newId } from "@/domain/ids"
+import { INSTITUTE_PAGE_SIZE } from "@/domain/institutes"
 import {
   institutes,
   memberships,
@@ -20,6 +21,7 @@ import {
   research,
   students,
 } from "../db/schema.server"
+import { escapeLike } from "./tags.server"
 import type { Executor } from "../db/client.server"
 import type { ProgramLevel } from "@/domain/students"
 
@@ -124,51 +126,91 @@ export async function instituteIdByCode(
   return i?.id
 }
 
+/** At most this many search words count, so a pasted paragraph stays one cheap query. */
+const SEARCH_WORDS = 8
+
+/** Every word of `q` must appear in the name, code or city. */
+function listFilter(f: { stage?: Stage; q: string }) {
+  const words = f.q.split(/\s+/).filter(Boolean).slice(0, SEARCH_WORDS)
+  return and(
+    f.stage ? eq(institutes.stage, f.stage) : undefined,
+    ...words.map((w) => {
+      const like = `%${escapeLike(w)}%`
+      return or(
+        ilike(institutes.name, like),
+        ilike(institutes.code, like),
+        ilike(institutes.city, like)
+      )
+    })
+  )
+}
+
+const activeAdmins = sql<number>`(select count(*)::int from ${memberships} m
+  where m.institute_id = ${institutes}.id and m.role = 'institute_admin' and m.status = 'active')`
+
 /**
- * Every institute with its live numbers; `research` counts approved and completed titles.
- * The subqueries name `${institutes}.id` in full: Drizzle drops the table from a bare column here.
+ * One page of the KMU admin's institute list, requests to review first, with live numbers;
+ * `research` counts approved and completed titles. The subqueries name `${institutes}.id`
+ * in full: Drizzle drops the table from a bare column here.
  */
 export function institutesWithCounts(
   ex: Executor,
-  f: { stage?: Stage; search?: string }
+  f: { stage?: Stage; q: string; page: number }
 ) {
-  const like = f.search ? `%${f.search}%` : undefined
-  return (
-    ex
-      .select({
-        id: institutes.id,
-        name: institutes.name,
-        code: institutes.code,
-        status: institutes.status,
-        city: institutes.city,
-        stage: institutes.stage,
-        requestRef: institutes.requestRef,
-        createdAt: institutes.createdAt,
-        programs: sql<number>`(select count(*)::int from ${programs} p
+  return ex
+    .select({
+      id: institutes.id,
+      name: institutes.name,
+      code: institutes.code,
+      status: institutes.status,
+      city: institutes.city,
+      stage: institutes.stage,
+      requestRef: institutes.requestRef,
+      createdAt: institutes.createdAt,
+      programs: sql<number>`(select count(*)::int from ${programs} p
         where p.institute_id = ${institutes}.id and p.active)`,
-        supervisors: sql<number>`(select count(*)::int from ${memberships} m
+      supervisors: sql<number>`(select count(*)::int from ${memberships} m
         where m.institute_id = ${institutes}.id and m.role = 'supervisor' and m.status = 'active')`,
-        students: sql<number>`(select count(*)::int from ${students} s
+      students: sql<number>`(select count(*)::int from ${students} s
         where s.institute_id = ${institutes}.id and s.details_completed_at is not null)`,
-        research: sql<number>`(select count(*)::int from ${research} r
+      research: sql<number>`(select count(*)::int from ${research} r
         where r.institute_id = ${institutes}.id and r.stage in ('title_approved', 'completed'))`,
-        admins: sql<number>`(select count(*)::int from ${memberships} m
-        where m.institute_id = ${institutes}.id and m.role = 'institute_admin' and m.status = 'active')`,
-      })
-      .from(institutes)
-      .where(
-        and(
-          f.stage ? eq(institutes.stage, f.stage) : undefined,
-          like
-            ? or(ilike(institutes.name, like), ilike(institutes.code, like))
-            : undefined
-        )
-      )
-      // Requests to review first.
-      .orderBy(
-        sql`${institutes.stage} = 'requested' desc`,
-        asc(institutes.name)
-      )
+      admins: activeAdmins,
+    })
+    .from(institutes)
+    .where(listFilter(f))
+    .orderBy(
+      sql`${institutes.stage} = 'requested' desc`,
+      asc(institutes.name),
+      asc(institutes.id)
+    )
+    .limit(INSTITUTE_PAGE_SIZE)
+    .offset((f.page - 1) * INSTITUTE_PAGE_SIZE)
+}
+
+/**
+ * How many institutes match the list's filter, and how many of those lack an admin.
+ * Requests and declined institutes never have one, as in `needsAdmin` in institutes-table.tsx.
+ */
+export async function instituteListTotals(
+  ex: Executor,
+  f: { stage?: Stage; q: string }
+) {
+  const [row] = await ex
+    .select({
+      total: count(),
+      withoutAdmin: sql<number>`(count(*) filter (where ${institutes.stage} not in ('requested', 'declined') and ${activeAdmins} = 0))::int`,
+    })
+    .from(institutes)
+    .where(listFilter(f))
+  return row ?? { total: 0, withoutAdmin: 0 }
+}
+
+/** Students who finished their details at a listed institute. */
+export function registeredStudents(ex: Executor) {
+  return ex.$count(
+    students,
+    and(isNotNull(students.instituteId), isNotNull(students.detailsCompletedAt))
   )
 }
 
@@ -216,6 +258,7 @@ export function instituteNamesAndCodes(ex: Executor) {
       city: institutes.city,
     })
     .from(institutes)
+    .orderBy(asc(institutes.code))
 }
 
 export async function instituteByRef(ex: Executor, ref: string) {

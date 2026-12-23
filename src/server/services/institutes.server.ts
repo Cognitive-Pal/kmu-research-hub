@@ -7,7 +7,9 @@ import {
   codeTaken,
   getInstitute,
   insertInstitute,
+  instituteListTotals,
   institutesWithCounts,
+  registeredStudents,
   stageCounts,
   unlistedInstitutes,
   updateInstitute,
@@ -17,6 +19,7 @@ import { addInstituteAdmin } from "./staff.server"
 import type { Deps } from "../deps.server"
 import type { Stage } from "../repos/institutes.server"
 import type { Viewer } from "@/domain/authz"
+import type { InstituteListInput } from "@/domain/institutes"
 
 export const codeUsed = (code: string) =>
   `The code ${code} is already used by another institute.`
@@ -104,16 +107,18 @@ export async function addInstitute(
 export async function listInstitutes(
   deps: Deps,
   viewer: Viewer,
-  f: { stage?: Stage | "all"; search?: string }
+  f: InstituteListInput
 ) {
   requireRole(viewer, "kmu_admin")
-  const stage = f.stage === "all" ? undefined : f.stage
-  const [rows, counts, unlistedRequests] = await Promise.all([
-    institutesWithCounts(deps.db, { stage, search: f.search?.trim() }),
+  const filter = { stage: f.stage === "all" ? undefined : f.stage, q: f.q }
+  const [rows, totals, counts, students, unlistedRequests] = await Promise.all([
+    institutesWithCounts(deps.db, { ...filter, page: f.page }),
+    instituteListTotals(deps.db, filter),
     stageCounts(deps.db),
+    registeredStudents(deps.db),
     unlistedInstitutes(deps.db),
   ])
-  return { institutes: rows, counts, unlistedRequests }
+  return { institutes: rows, ...totals, counts, students, unlistedRequests }
 }
 
 /** Suspended institutes leave registration and cannot submit; their records stay in the library. */

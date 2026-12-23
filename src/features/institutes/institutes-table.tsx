@@ -17,7 +17,7 @@ const COLUMNS = [
 const count = (n: number) => (n ? n.toLocaleString("en-GB") : "–")
 
 /** Requests and declined institutes never have an admin, so only the others can be missing one. */
-export const needsAdmin = (r: Pick<InstituteListRow, "stage" | "admins">) =>
+const needsAdmin = (r: Pick<InstituteListRow, "stage" | "admins">) =>
   r.admins === 0 && r.stage !== "requested" && r.stage !== "declined"
 
 export function NoAdminChip() {

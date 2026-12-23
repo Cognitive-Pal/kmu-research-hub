@@ -184,6 +184,16 @@ export const STAGES = [
 ] as const
 export type Stage = (typeof STAGES)[number]
 
+export const INSTITUTE_PAGE_SIZE = 25
+
+/** The KMU admin's institute list: also its URL search params. */
+export const instituteListInput = z.object({
+  stage: z.enum([...STAGES, "all"]).default("all"),
+  q: z.string().trim().max(120).default(""),
+  page: z.number().int().min(1).max(1000).default(1),
+})
+export type InstituteListInput = z.infer<typeof instituteListInput>
+
 export type ProgramInput = z.infer<typeof programInput>
 
 /** What `institutes.request` holds: the request form's extra fields, review state and setup flags. */

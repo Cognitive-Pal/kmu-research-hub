@@ -4,22 +4,23 @@ import {
   requestDetailsFn,
   requestForChangesFn,
 } from "./institutes.functions"
-import type { Stage } from "@/domain/institutes"
+import type { z } from "zod"
+import type { Stage, instituteListInput } from "@/domain/institutes"
 
 export type StageFilter = Stage | "all"
+/** The institute list's URL state. Without `stage` it shows all institutes. */
+export type InstituteListState = z.input<typeof instituteListInput>
 
 export const institutesKeys = {
   all: ["institutes"] as const,
-  list: (stage: StageFilter, search: string) =>
-    ["institutes", "list", stage, search] as const,
+  list: (state: InstituteListState) => ["institutes", "list", state] as const,
   request: (id: string) => ["institutes", "request", id] as const,
 }
 
-export const institutesQuery = (stage: StageFilter = "all", search = "") =>
+export const institutesQuery = (state: InstituteListState = {}) =>
   queryOptions({
-    queryKey: institutesKeys.list(stage, search),
-    queryFn: () =>
-      listInstitutesFn({ data: { stage, search: search || undefined } }),
+    queryKey: institutesKeys.list(state),
+    queryFn: () => listInstitutesFn({ data: state }),
     placeholderData: keepPreviousData,
   })
 

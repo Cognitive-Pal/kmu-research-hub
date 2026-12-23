@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import { closeTestDb, resetTestDb, testDb } from "@/server/db/test-db.server"
-import { auditLog, jobsOutbox } from "@/server/db/schema.server"
+import { auditLog, institutes, jobsOutbox } from "@/server/db/schema.server"
 import { drainPendingJobs, registerJobHandler } from "@/server/jobs/jobs.server"
 import {
+  auditInstitutes,
   failedJobs,
   auditLog as listAudit,
   retryJob,
@@ -156,5 +157,32 @@ describe("failed jobs", () => {
       .where(eq(jobsOutbox.id, "job_1"))
     expect(done!.doneAt).toBeInstanceOf(Date)
     expect(await failedJobs(t.deps, kmu)).toEqual([])
+  })
+})
+
+describe("audit institutes", () => {
+  it("lists every institute by code for KMU admins only", async () => {
+    const at = new Date()
+    for (const [id, code] of [
+      ["ins_pic", "PIC"],
+      ["ins_ipmr", "IPMR"],
+    ] as const)
+      await testDb().insert(institutes).values({
+        id,
+        code,
+        name: code,
+        status: "constituent",
+        city: "Peshawar",
+        stage: "live",
+        createdAt: at,
+        updatedAt: at,
+      })
+    expect((await auditInstitutes(t.deps, kmu)).map((i) => i.code)).toEqual([
+      "IPMR",
+      "PIC",
+    ])
+    await expect(auditInstitutes(t.deps, ipmrAdmin)).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    })
   })
 })

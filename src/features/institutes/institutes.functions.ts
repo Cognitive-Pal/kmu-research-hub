@@ -1,9 +1,9 @@
 import { createServerFn } from "@tanstack/react-start"
 import { z } from "zod"
 import {
-  STAGES,
   addInstituteInput,
   editInstituteInput,
+  instituteListInput,
   instituteRequestInput,
   reviewInput,
 } from "@/domain/institutes"
@@ -56,14 +56,7 @@ export const resubmitInstituteRequestFn = createServerFn({ method: "POST" })
 
 export const listInstitutesFn = createServerFn({ method: "GET" })
   .middleware([authedMiddleware])
-  .validator(
-    validate(
-      z.object({
-        stage: z.enum([...STAGES, "all"]).optional(),
-        search: z.string().max(120).optional(),
-      })
-    )
-  )
+  .validator(validate(instituteListInput))
   .handler(async ({ data, context }) => {
     const { currentDeps } = await import("@/server/deps.server")
     const { listInstitutes } =
