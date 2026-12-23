@@ -213,10 +213,36 @@ describe("searchLibrary", () => {
       r.facets.program.find((f) => f.value === code)?.count
     expect(count(dpt, "MSPT")).toBe(count(all, "MSPT"))
     expect(dpt.total).toBe(count(all, "DPT"))
-    expect(dpt.facets.institute.find((f) => f.value === "PIC")).toBeUndefined()
+    expect(dpt.facets.institute.find((f) => f.value === "PIC")?.count).toBe(0)
     expect(
       all.facets.program.find((f) => f.value === "Diploma in Sports Physio")
     ).toMatchObject({ label: "Diploma in Sports Physio", count: 1 })
+  })
+
+  it("offers every institute, program and year range, even with no records", async () => {
+    await seedInstitute(testDb(), {
+      id: "ins_amc",
+      code: "AMC",
+      stage: "setting_up",
+    })
+    await seedInstitute(testDb(), {
+      id: "ins_req",
+      code: "REQ",
+      stage: "requested",
+    })
+    const none = await searchLibrary(deps, { q: "no such words anywhere" })
+    expect(none.facets.institute.map((f) => [f.value, f.count])).toEqual(
+      expect.arrayContaining([
+        ["AMC", 0],
+        ["IPMR", 0],
+        ["PIC", 0],
+      ])
+    )
+    expect(none.facets.institute.some((f) => f.value === "REQ")).toBe(false)
+    expect(none.facets.program.find((f) => f.value === "DPT")?.count).toBe(0)
+    expect(none.facets.year.length).toBeGreaterThan(3)
+    expect(none.facets.year.every((y) => y.count === 0)).toBe(true)
+    expect(none.facets.supervisor.length).toBeGreaterThan(0)
   })
 
   it("filters by year buckets and PDFs", async () => {

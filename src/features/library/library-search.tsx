@@ -39,11 +39,11 @@ const SORTS: Array<{ value: LibrarySort; label: string }> = [
   { value: "oldest", label: "Oldest first" },
   { value: "title", label: "Title A to Z" },
 ]
-const FACETS: Array<{ key: ListKey; title: string }> = [
-  { key: "program", title: "Program" },
-  { key: "year", title: "Year" },
-  { key: "supervisor", title: "Supervisor" },
-  { key: "institute", title: "Institute" },
+const FACETS: Array<{ key: ListKey; title: string; empty: string }> = [
+  { key: "program", title: "Program", empty: "No programs yet." },
+  { key: "year", title: "Year", empty: "No years yet." },
+  { key: "supervisor", title: "Supervisor", empty: "No supervisors yet." },
+  { key: "institute", title: "Institute", empty: "No institutes yet." },
 ]
 const INTRO =
   "Research at KMU institutes, verified once a supervisor approves the title. Check what has already been studied before you choose a topic."
@@ -101,37 +101,31 @@ export function LibrarySearch({
 
   const facets = (
     <>
-      {FACETS.map(({ key, title }) =>
-        result.facets[key].length ? (
-          <FacetGroup
-            key={key}
-            title={title}
-            limit={key === "year" ? 8 : 5}
-            options={result.facets[key].map((f) => ({
-              label: f.label,
-              count: f.count,
-              checked: (search[key] ?? []).includes(f.value),
-            }))}
-            onChange={(label, on) => {
-              const f = result.facets[key].find((x) => x.label === label)
-              if (f) toggle(key, f.value, on)
-            }}
-          />
-        ) : null
-      )}
-      {result.facets.hasPdf ? (
+      {FACETS.map(({ key, title, empty }) => (
         <FacetGroup
-          title="Availability"
-          options={[
-            {
-              label: "Has thesis PDF",
-              count: result.facets.hasPdf,
-              checked: !!search.hasPdf,
-            },
-          ]}
-          onChange={(_, on) => set({ hasPdf: on || undefined })}
+          key={key}
+          title={title}
+          empty={empty}
+          limit={key === "year" ? 8 : 5}
+          options={result.facets[key].map((f) => ({
+            ...f,
+            checked: (search[key] ?? []).includes(f.value),
+          }))}
+          onChange={(value, on) => toggle(key, value, on)}
         />
-      ) : null}
+      ))}
+      <FacetGroup
+        title="Availability"
+        options={[
+          {
+            value: "pdf",
+            label: "Has thesis PDF",
+            count: result.facets.hasPdf,
+            checked: !!search.hasPdf,
+          },
+        ]}
+        onChange={(_, on) => set({ hasPdf: on || undefined })}
+      />
     </>
   )
 

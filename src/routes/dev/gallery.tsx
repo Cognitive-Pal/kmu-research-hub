@@ -244,12 +244,12 @@ function Gallery() {
         <FacetGroup
           title="Program"
           options={[
-            { label: "DPT", count: 812, checked: true },
-            { label: "MS Physical Therapy", count: 214 },
-            { label: "MS Speech Therapy", count: 96 },
-            { label: "BS Nursing", count: 88 },
-            { label: "MPhil Public Health", count: 41 },
-            { label: "PhD Rehabilitation", count: 12 },
+            { value: "DPT", label: "DPT", count: 812, checked: true },
+            { value: "MSPT", label: "MS Physical Therapy", count: 214 },
+            { value: "MSST", label: "MS Speech Therapy", count: 96 },
+            { value: "BSN", label: "BS Nursing", count: 88 },
+            { value: "MPH", label: "MPhil Public Health", count: 41 },
+            { value: "PHD", label: "PhD Rehabilitation", count: 0 },
           ]}
         />
         <JourneyTrack

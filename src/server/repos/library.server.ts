@@ -1,11 +1,13 @@
 import {
   and,
+  asc,
   desc,
   eq,
   inArray,
   isNotNull,
   isNull,
   ne,
+  notInArray,
   or,
   sql,
 } from "drizzle-orm"
@@ -200,6 +202,36 @@ export function facetCounts(
     .groupBy(key)
     .orderBy(desc(sql`count(*)`), sql`2`)
     .limit(50)
+}
+
+/**
+ * Every value each library filter can take, whatever the records: institutes that joined or
+ * are joining, program codes in use, active supervisors. The filters never depend on the data.
+ */
+export async function filterOptions(ex: Executor) {
+  const [institute, program, supervisor] = await Promise.all([
+    ex
+      .select({ value: institutes.code, label: institutes.name })
+      .from(institutes)
+      .where(notInArray(institutes.stage, ["requested", "declined"]))
+      .orderBy(asc(institutes.name)),
+    ex
+      .select({
+        value: programs.code,
+        label: sql<string>`min(${programs.name})`,
+      })
+      .from(programs)
+      .where(eq(programs.active, true))
+      .groupBy(programs.code)
+      .orderBy(sql`2`),
+    ex
+      .selectDistinct({ value: profiles.fullName, label: profiles.fullName })
+      .from(supervisors)
+      .innerJoin(profiles, eq(profiles.id, supervisors.userId))
+      .where(isNull(supervisors.deactivatedAt))
+      .orderBy(profiles.fullName),
+  ])
+  return { institute, program, supervisor }
 }
 
 /** One count per year range, in the order given. */

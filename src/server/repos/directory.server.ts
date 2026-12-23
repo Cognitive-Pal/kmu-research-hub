@@ -9,6 +9,7 @@ import {
   sql,
 } from "drizzle-orm"
 import { PEOPLE_PAGE_SIZE, PEOPLE_TABS } from "@/domain/directory"
+import { OPEN_STAGES } from "@/domain/institute-choice"
 import {
   institutes,
   personTags,
@@ -144,6 +145,15 @@ export function tagFacet(ex: Executor, q: PeopleQuery, kind: TagKind) {
     .groupBy(tags.id, tags.name)
     .orderBy(sql`count(*) desc`, asc(tags.name))
     .limit(FACET_LIMIT)
+}
+
+/** Every institute people can belong to, for the institute filter whatever the results. */
+export function instituteOptions(ex: Executor) {
+  return ex
+    .select({ value: institutes.code, label: institutes.name })
+    .from(institutes)
+    .where(inArray(institutes.stage, [...OPEN_STAGES]))
+    .orderBy(asc(institutes.name))
 }
 
 export function instituteFacet(ex: Executor, q: PeopleQuery) {

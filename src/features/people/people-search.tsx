@@ -1,4 +1,5 @@
-import { useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
+import { useMemo, useState } from "react"
 import {
   Button,
   Dialog,
@@ -12,23 +13,42 @@ import {
 } from "@/components/rh"
 import { PEOPLE_PAGE_SIZE } from "@/domain/directory"
 import { pageList } from "@/domain/library"
+import { tagSearchQuery } from "@/features/tags/tags.queries"
 import { PeopleHero } from "./people-hero"
 import { MessageDialog } from "./message-dialog"
 import { PersonCard } from "./person-card"
 import type { PersonCard as Card, PeopleTab } from "@/domain/directory"
+import type { TagKind } from "@/domain/tags"
 import type { PeopleResult, PeopleSearchState } from "./people.queries"
 
 type FilterKey = "interest" | "skill" | "institute"
 
-const FILTERS: Array<{ key: FilterKey; title: string }> = [
-  { key: "interest", title: "Research interests" },
-  { key: "skill", title: "Skills" },
-  { key: "institute", title: "Institute" },
+const FILTERS: Array<{ key: FilterKey; title: string; empty: string }> = [
+  {
+    key: "interest",
+    title: "Research interests",
+    empty: "Search the catalogue above.",
+  },
+  { key: "skill", title: "Skills", empty: "Search the catalogue above." },
+  { key: "institute", title: "Institute", empty: "No institutes yet." },
 ]
 const TABS: Array<{ id: PeopleTab; label: string }> = [
   { id: "students", label: "Students" },
   { id: "supervisors", label: "Supervisors" },
 ]
+/** Searches the whole tag catalogue, so any interest or skill can be a filter. */
+function useFindTags() {
+  const qc = useQueryClient()
+  return useMemo(() => {
+    const find = (kind: TagKind) => async (q: string) =>
+      (await qc.fetchQuery(tagSearchQuery(kind, q))).map((t) => ({
+        value: t.id,
+        label: t.name,
+      }))
+    return { interest: find("interest"), skill: find("skill") }
+  }, [qc])
+}
+
 const people = (n: number) =>
   `${n.toLocaleString("en-US")} ${n === 1 ? "person" : "people"}`
 
@@ -51,6 +71,7 @@ export function PeopleSearch({
   onChange: (next: PeopleSearchState) => void
 }) {
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const findTags = useFindTags()
   const [writingTo, setWritingTo] = useState<Card | null>(null)
   const set = (patch: PeopleSearchState) =>
     onChange({ ...search, page: undefined, ...patch })
@@ -74,24 +95,26 @@ export function PeopleSearch({
     }))
   )
 
-  const facets = FILTERS.map(({ key, title }) =>
-    result.facets[key].length ? (
-      <FacetGroup
-        key={key}
-        title={title}
-        limit={8}
-        options={result.facets[key].map((f) => ({
-          label: f.label,
-          count: f.count,
-          checked: (search[key] ?? []).includes(f.value),
-        }))}
-        onChange={(label, on) => {
-          const f = result.facets[key].find((x) => x.label === label)
-          if (f) toggle(key, f.value, on)
-        }}
-      />
-    ) : null
-  )
+  const facets = FILTERS.map(({ key, title, empty }) => (
+    <FacetGroup
+      key={key}
+      title={title}
+      empty={empty}
+      limit={8}
+      findMore={key === "institute" ? undefined : findTags[key]}
+      options={[
+        // A chosen tag stays on the list even when no one on this page holds it.
+        ...(search[key] ?? [])
+          .filter((v) => !result.facets[key].some((f) => f.value === v))
+          .map((value) => ({ value, label: labelOf(key, value), count: 0 })),
+        ...result.facets[key],
+      ].map((f) => ({
+        ...f,
+        checked: (search[key] ?? []).includes(f.value),
+      }))}
+      onChange={(value, on) => toggle(key, value, on)}
+    />
+  ))
 
   const { page, total } = result
   const last = Math.max(1, Math.ceil(total / PEOPLE_PAGE_SIZE))

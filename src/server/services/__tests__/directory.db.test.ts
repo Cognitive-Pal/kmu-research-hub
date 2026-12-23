@@ -137,6 +137,15 @@ describe("searchDirectory", () => {
     expect(r.facets.institute).toEqual([
       { value: "IPMR", label: "IPMR institute", count: 3 },
       { value: "PIC", label: "PIC institute", count: 1 },
+      { value: "NEW", label: "NEW institute", count: 0 },
+    ])
+  })
+
+  it("offers every open institute as a filter, even with nobody listed", async () => {
+    const r = await search({ tab: "supervisors", q: "nobody by this name" })
+    expect(r.facets.institute.map((f) => [f.value, f.count])).toEqual([
+      ["IPMR", 0],
+      ["NEW", 0],
     ])
   })
 

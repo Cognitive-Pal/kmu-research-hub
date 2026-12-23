@@ -1,6 +1,8 @@
 import { toPersonCard } from "@/domain/directory"
+import { withCounts } from "@/domain/facets"
 import {
   instituteFacet,
+  instituteOptions,
   peopleCount,
   peoplePage,
   tagFacet,
@@ -11,7 +13,7 @@ import type { Deps } from "../deps.server"
 
 /** Public. Returns cards only: private fields stop here. */
 export async function searchDirectory({ db }: Deps, q: PeopleQuery) {
-  const [rows, total, interest, skill, institute, chosenTags] =
+  const [rows, total, interest, skill, institute, chosenTags, institutes] =
     await Promise.all([
       peoplePage(db, q),
       peopleCount(db, q),
@@ -19,12 +21,17 @@ export async function searchDirectory({ db }: Deps, q: PeopleQuery) {
       tagFacet(db, q, "skill"),
       instituteFacet(db, q),
       tagsByIds(db, [...(q.interest ?? []), ...(q.skill ?? [])]),
+      instituteOptions(db),
     ])
   return {
     people: rows.map(toPersonCard),
     total,
     page: q.page ?? 1,
-    facets: { interest, skill, institute },
+    facets: {
+      interest,
+      skill,
+      institute: withCounts(institutes, institute),
+    },
     /** Names for the chosen filters, which may be missing from the facets. */
     chosenTags,
   }

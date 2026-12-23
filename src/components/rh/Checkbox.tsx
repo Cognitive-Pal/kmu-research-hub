@@ -9,6 +9,7 @@ export type CheckboxProps = {
   checked?: boolean
   defaultChecked?: boolean
   onChange?: (checked: boolean) => void
+  disabled?: boolean
   className?: string
 }
 
@@ -18,6 +19,7 @@ export function Checkbox({
   checked,
   defaultChecked,
   onChange,
+  disabled,
   className,
 }: CheckboxProps) {
   const [own, setOwn] = useState(!!defaultChecked)
@@ -27,6 +29,7 @@ export function Checkbox({
         type="checkbox"
         name={name}
         checked={checked ?? own}
+        disabled={disabled}
         onChange={(e) => {
           setOwn(e.target.checked)
           onChange?.(e.target.checked)

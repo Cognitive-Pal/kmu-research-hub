@@ -9,12 +9,14 @@ import {
   yearBuckets,
   yearRanges,
 } from "@/domain/library"
+import { withCounts } from "@/domain/facets"
 import { isVerified } from "@/domain/research"
 import { normaliseTitle } from "@/domain/text"
 import { AppError } from "@/lib/app-error"
 import { parseInput } from "@/lib/validate"
 import {
   facetCounts,
+  filterOptions,
   libraryCount,
   libraryPage,
   libraryRecord,
@@ -73,17 +75,27 @@ export async function searchLibrary(deps: Deps, input: LibraryQuery) {
 
   const thisYear = karachiYear(deps.ports.now())
   const buckets = yearBuckets(thisYear)
-  const [rows, program, supervisor, institute, years, hasPdf, popular, all] =
-    await Promise.all([
-      libraryPage(deps.db, f, sort, { offset, limit: PAGE_SIZE }),
-      facetCounts(deps.db, f, "program"),
-      facetCounts(deps.db, f, "supervisor"),
-      facetCounts(deps.db, f, "institute"),
-      yearCounts(deps.db, f, yearRanges(buckets.map((b) => b.value))),
-      pdfCount(deps.db, f),
-      popularKeywords(deps.db, thisYear - 1, POPULAR),
-      libraryCount(deps.db, {}),
-    ])
+  const [
+    rows,
+    program,
+    supervisor,
+    institute,
+    years,
+    hasPdf,
+    popular,
+    all,
+    options,
+  ] = await Promise.all([
+    libraryPage(deps.db, f, sort, { offset, limit: PAGE_SIZE }),
+    facetCounts(deps.db, f, "program"),
+    facetCounts(deps.db, f, "supervisor"),
+    facetCounts(deps.db, f, "institute"),
+    yearCounts(deps.db, f, yearRanges(buckets.map((b) => b.value))),
+    pdfCount(deps.db, f),
+    popularKeywords(deps.db, thisYear - 1, POPULAR),
+    libraryCount(deps.db, {}),
+    filterOptions(deps.db),
+  ])
 
   return {
     total,
@@ -104,12 +116,10 @@ export async function searchLibrary(deps: Deps, input: LibraryQuery) {
       hasPdf: r.hasPdf,
     })),
     facets: {
-      program,
-      year: buckets
-        .map((b, i) => ({ ...b, count: years[i] ?? 0 }))
-        .filter((b) => b.count > 0),
-      supervisor,
-      institute,
+      program: withCounts(options.program, program),
+      year: buckets.map((b, i) => ({ ...b, count: years[i] ?? 0 })),
+      supervisor: withCounts(options.supervisor, supervisor),
+      institute: withCounts(options.institute, institute),
       hasPdf,
     },
     didYouMean: fallback ? (rows[0]?.title ?? null) : null,
