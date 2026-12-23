@@ -32,24 +32,6 @@ export async function getInstitute(ex: Executor, id: string) {
   return i
 }
 
-/** Institutes people can register for, A to Z by code. Students need live ones; faculty may join while setting up. */
-export function registrableInstitutes(
-  ex: Executor,
-  stages: Array<InstituteStage> = ["live"]
-) {
-  return ex
-    .select({
-      id: institutes.id,
-      name: institutes.name,
-      code: institutes.code,
-      status: institutes.status,
-      city: institutes.city,
-    })
-    .from(institutes)
-    .where(inArray(institutes.stage, stages))
-    .orderBy(asc(institutes.name))
-}
-
 export function activePrograms(ex: Executor, instituteIds: Array<string>) {
   if (!instituteIds.length) return Promise.resolve([])
   return ex
