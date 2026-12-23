@@ -11,6 +11,7 @@ export type ResearchCardProps = {
   title: string
   student: string
   supervisor: string
+  coSupervisor?: string
   /** Research ID; archive records have none. */
   id?: string
   program: string
@@ -49,6 +50,12 @@ export function ResearchCard(p: ResearchCardProps) {
         {p.student}
         <span> · Supervised by </span>
         {p.supervisor}
+        {p.coSupervisor ? (
+          <>
+            <span>, co-supervised by </span>
+            {p.coSupervisor}
+          </>
+        ) : null}
       </p>
       {p.abstract ? (
         <p className="rh-rcard__abs">{mark(p.abstract, p.highlight)}</p>

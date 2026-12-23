@@ -9,7 +9,9 @@ import {
 } from "@/server/__tests__/seed"
 import { testDeps } from "@/server/__tests__/helpers"
 import {
+  cosupervisorRequests,
   files,
+  profiles,
   programs,
   research,
   researchMembers,
@@ -43,6 +45,7 @@ const row = (id: string, extra: Partial<Row>): Row => ({
 /** 30 records: 28 in the library, plus one draft and one hidden archive row. */
 beforeAll(async () => {
   await resetTestDb([
+    "cosupervisor_requests",
     "research_members",
     "research",
     "files",
@@ -168,6 +171,32 @@ beforeAll(async () => {
       member("mbr_2", "usr_sana", "co_author"),
       member("mbr_1", "usr_hira", "lead"),
     ])
+  // A co-supervisor from outside KMU: an account with no supervisor row.
+  await db.insert(profiles).values({
+    id: "usr_ext",
+    fullName: "Dr. Omar Siddiqui",
+    email: "omar@example.com",
+    addedVia: "invitation",
+    createdAt: at,
+    updatedAt: at,
+  })
+  await db
+    .update(research)
+    .set({ coSupervisorId: "usr_ext" })
+    .where(eq(research.id, "res_sub"))
+  await db.insert(cosupervisorRequests).values({
+    id: "csr_1",
+    researchId: "res_sub",
+    name: "Dr. Omar Siddiqui",
+    email: "omar@example.com",
+    organisation: "Aga Khan University",
+    designation: "Professor",
+    reason: "Stroke balance expertise",
+    status: "approved",
+    requestedBy: "usr_farah",
+    decidedAt: at,
+    createdAt: at,
+  })
 })
 afterAll(closeTestDb)
 
@@ -265,11 +294,14 @@ describe("searchLibrary", () => {
     expect(r.results[1]!.title).toBe("Balance training after stroke")
   })
 
-  it("names the members of submitted research, lead first", async () => {
+  it("names the members of submitted research, lead first, both supervisors and the institute", async () => {
     const r = await searchLibrary(deps, { q: "balance stroke" })
     expect(r.results[0]).toMatchObject({
       students: "usr_hira, usr_sana",
       supervisor: "usr_farah",
+      coSupervisor: "Dr. Omar Siddiqui",
+      institute: "IPMR",
+      instituteName: "IPMR institute",
     })
   })
 
@@ -308,7 +340,12 @@ describe("record lookups", () => {
     expect(r).toMatchObject({
       title: "Balance training after stroke",
       authors: ["usr_hira", "usr_sana"],
+      leadAuthor: "usr_hira",
       supervisor: { name: "usr_farah", designation: "Assistant Professor" },
+      coSupervisor: {
+        name: "Dr. Omar Siddiqui",
+        designation: "Professor, Aga Khan University",
+      },
       institute: { code: "IPMR", city: "Peshawar" },
       program: "Doctor of Physical Therapy",
       pdf: { available: false, canDownload: false, sizeBytes: null },

@@ -112,6 +112,8 @@ export async function searchLibrary(deps: Deps, input: LibraryQuery) {
       supervisor: r.supervisor,
       program: r.program,
       institute: r.institute,
+      instituteName: r.instituteName,
+      coSupervisor: r.coSupervisor,
       year: r.year,
       hasPdf: r.hasPdf,
     })),
@@ -170,11 +172,16 @@ async function toRecord(
     stage: r.stage,
     approvedAt: r.approvedAt,
     authors,
+    /** Submitted research has a lead student; the others are co-authors. Archive records list names only. */
+    leadAuthor: r.source === "submitted" ? (authors[0] ?? null) : null,
     supervisor: person(
       row.supervisorName ?? r.supervisorName,
       row.supervisorDesignation
     ),
-    coSupervisor: person(row.coSupervisorName, row.coSupervisorDesignation),
+    coSupervisor: person(
+      row.coSupervisorName,
+      row.coSupervisorDesignation ?? row.outsideCoSupervisorRole
+    ),
     institute: {
       code: row.instituteCode,
       name: row.instituteName,

@@ -15,6 +15,7 @@ export function ResultCard({
       title={r.title}
       student={r.students || "Student not recorded"}
       supervisor={r.supervisor ?? "not recorded"}
+      coSupervisor={r.coSupervisor ?? undefined}
       abstract={r.abstractSnippet || undefined}
       id={r.researchCode ?? undefined}
       status={
@@ -25,7 +26,7 @@ export function ResultCard({
         )
       }
       program={r.program ?? "Program not recorded"}
-      institute={r.institute}
+      institute={r.instituteName}
       year={r.year ?? ""}
       pdf={r.hasPdf}
       highlight={highlight}

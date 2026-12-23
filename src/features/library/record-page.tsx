@@ -45,6 +45,30 @@ export function PublicFrame({ children }: { children: ReactNode }) {
   )
 }
 
+/** The students who wrote it: the lead and co-authors of submitted research, or the archive's names. */
+function studentRows(r: LibraryRecord) {
+  if (!r.authors.length) return []
+  if (!r.leadAuthor)
+    return [
+      {
+        label: r.authors.length === 1 ? "Student" : "Students",
+        value: r.authors.join(", "),
+      },
+    ]
+  const coAuthors = r.authors.slice(1)
+  return [
+    { label: "Lead student", value: r.leadAuthor },
+    ...(coAuthors.length
+      ? [
+          {
+            label: coAuthors.length === 1 ? "Co-author" : "Co-authors",
+            value: coAuthors.join(", "),
+          },
+        ]
+      : []),
+  ]
+}
+
 /** One public record: submitted research (verified once approved) or an archive record. */
 export function RecordPage({ record: r }: { record: LibraryRecord }) {
   const archived = r.source === "archive"
@@ -143,6 +167,7 @@ export function RecordPage({ record: r }: { record: LibraryRecord }) {
             <MetaList
               stacked
               items={[
+                ...studentRows(r),
                 ...(r.program ? [{ label: "Program", value: r.program }] : []),
                 {
                   label: "Institute",

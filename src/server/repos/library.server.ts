@@ -14,6 +14,7 @@ import {
 import { alias } from "drizzle-orm/pg-core"
 import { COMPARED_STAGES } from "@/domain/research"
 import {
+  cosupervisorRequests,
   files,
   institutes,
   profiles,
@@ -147,6 +148,9 @@ export function libraryPage(
         supervisor: supervisorName,
         program: sql<string | null>`${programKey}`,
         institute: institutes.code,
+        instituteName: institutes.name,
+        coSupervisor: sql<string | null>`(select p.full_name from ${profiles} p
+          where p.id = ${research.coSupervisorId})`,
         year: research.year,
         hasPdf: sql<boolean>`${research.pdfFileId} is not null`,
       })
@@ -291,6 +295,13 @@ export async function libraryRecord(
       supervisorDesignation: supervisorStaff.designation,
       coSupervisorName: coSupervisor.fullName,
       coSupervisorDesignation: coSupervisorStaff.designation,
+      // A co-supervisor from outside KMU has no staff row: the approved request says who they are.
+      outsideCoSupervisorRole: sql<
+        string | null
+      >`(select cr.designation || ', ' || cr.organisation
+        from ${cosupervisorRequests} cr
+        where cr.research_id = ${research.id} and cr.status = 'approved'
+        order by cr.decided_at desc limit 1)`,
       pdfSizeBytes: files.sizeBytes,
     })
     .from(research)
