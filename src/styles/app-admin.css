@@ -35,12 +35,6 @@
 .rh-side__sections {
   display: contents;
 }
-.rh-dialog--md {
-  max-width: 560px;
-}
-.rh-dialog--lg {
-  max-width: 760px;
-}
 .dialog-form {
   display: flex;
   flex-direction: column;

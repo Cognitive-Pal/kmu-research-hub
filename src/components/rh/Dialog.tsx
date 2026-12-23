@@ -1,6 +1,11 @@
-import { Dialog as BaseDialog } from "@base-ui/react/dialog"
-import { Button } from "./Button"
-import { cx } from "./cx"
+import {
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  Dialog as DialogRoot,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import type { ReactNode } from "react"
 
 export type DialogProps = {
@@ -13,7 +18,9 @@ export type DialogProps = {
   children?: ReactNode
 }
 
-/** Modal with focus trap, Escape to close and scroll lock (Base UI), dressed in the design system's markup. */
+const WIDTH = { sm: "", md: "sm:max-w-140", lg: "sm:max-w-190" }
+
+/** The app's modal: the shadcn dialog (focus trap, Escape to close, scroll lock) with a title, body and actions. */
 export function Dialog({
   open,
   onOpenChange,
@@ -23,28 +30,17 @@ export function Dialog({
   children,
 }: DialogProps) {
   return (
-    <BaseDialog.Root
+    <DialogRoot
       open={open}
       onOpenChange={(next: boolean) => onOpenChange(next)}
     >
-      <BaseDialog.Portal>
-        <BaseDialog.Viewport className="rh-dialog-scrim rh-dialog-viewport">
-          <BaseDialog.Popup className={cx("rh-dialog", `rh-dialog--${size}`)}>
-            <div className="rh-dialog__head">
-              <BaseDialog.Title className="rh-dialog__title">
-                {title}
-              </BaseDialog.Title>
-              <BaseDialog.Close
-                render={<Button variant="quiet" size="sm" icon="x" iconOnly />}
-              >
-                Close
-              </BaseDialog.Close>
-            </div>
-            <div className="rh-dialog__body">{children}</div>
-            {actions ? <div className="rh-dialog__foot">{actions}</div> : null}
-          </BaseDialog.Popup>
-        </BaseDialog.Viewport>
-      </BaseDialog.Portal>
-    </BaseDialog.Root>
+      <DialogContent className={WIDTH[size]}>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
+        <DialogBody>{children}</DialogBody>
+        {actions ? <DialogFooter>{actions}</DialogFooter> : null}
+      </DialogContent>
+    </DialogRoot>
   )
 }

@@ -1,0 +1,24 @@
+/*
+ * Tailwind for the shadcn components in src/components/ui. No preflight: the design system's
+ * own CSS (tokens.css, rh.css) styles the page, and shadcn's colours map onto its tokens.
+ */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
+@source "../components/ui";
+@source "../components/rh/Dialog.tsx";
+
+@theme inline {
+  --color-background: var(--canvas);
+  --color-foreground: var(--ink);
+  --color-popover: var(--surface-raised);
+  --color-popover-foreground: var(--ink);
+  --color-muted: var(--surface-sunken);
+  --color-muted-foreground: var(--ink-muted);
+  --color-border: var(--line);
+  --color-ring: var(--focus);
+  --color-scrim: var(--scrim);
+  --shadow-dialog: var(--shadow-overlay);
+  --font-heading: var(--font-sans);
+  --radius-xl: var(--radius-lg);
+}

@@ -5,6 +5,7 @@
 @import "@fontsource/source-serif-4/latin-600.css";
 @import "@fontsource/ibm-plex-mono/latin-500.css";
 @import "./tokens.css";
+@import "./tailwind.css";
 @import "./rh.css";
 @import "./app-auth.css";
 @import "./app-page.css";
@@ -15,14 +16,6 @@
 @import "./app-library.css";
 @import "./app-people.css";
 @import "./app-states.css";
-
-/* Base UI portals the dialog to <body>: pin its viewport over the page. rh.css draws the scrim. */
-.rh-dialog-viewport {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  overflow-y: auto;
-}
 
 /* The design system lays the request footer out for desktop; let it wrap on phones. */
 .rh-req__foot {
