@@ -1,4 +1,4 @@
-import { Field, Notice, Select, TextInput } from "@/components/rh"
+import { Combobox, Field, Notice, Select, TextInput } from "@/components/rh"
 import { PROGRAM_LEVELS, PROGRAM_LEVEL_LABELS } from "@/domain/students"
 import { batchOptions } from "./academic-draft"
 import { CardPhotoField } from "./card-photo-field"
@@ -76,13 +76,13 @@ export function AcademicForm({
         <Field
           label="Institute"
           htmlFor="instituteId"
-          hint={institute?.name}
           error={errors.instituteId}
         >
-          <Select
+          <Combobox
             id="instituteId"
             name="instituteId"
-            placeholder="Choose your institute"
+            placeholder="Type your institute's name or code"
+            empty="No institute matches. Not listed? Clear the search and choose “Other, please specify” at the end."
             value={v.instituteId}
             aria-invalid={errors.instituteId ? "true" : undefined}
             onValueChange={(v) => {
@@ -95,7 +95,8 @@ export function AcademicForm({
             options={[
               ...options.institutes.map((i) => ({
                 value: i.id,
-                label: i.code,
+                label: `${i.name} (${i.code})`,
+                keywords: i.city,
               })),
               OTHER,
             ]}

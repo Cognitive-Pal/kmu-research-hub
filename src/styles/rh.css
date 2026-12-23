@@ -123,6 +123,14 @@ body {
 .rh-select__icon { display: grid; color: var(--ink-muted); transition: transform var(--duration-base) var(--ease-standard); }
 .rh-select__icon .rh-icon { width: 18px; height: 18px; }
 .rh-select[data-popup-open] .rh-select__icon { transform: rotate(180deg); }
+/* Combobox: a select you type into. The group carries the select's border; the input fills it. */
+.rh-combo { padding: 0 4px 0 12px; cursor: text; }
+.rh-combo:focus-within { outline: none; border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
+.rh-combo:has([aria-invalid="true"]) { border-color: var(--blocked); box-shadow: 0 0 0 1px var(--blocked); }
+.rh-combo__input { flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: none; color: inherit; font: inherit; outline: none; text-overflow: ellipsis; }
+.rh-combo__input::placeholder { color: var(--ink-muted); opacity: 1; }
+.rh-combo__trigger { place-items: center; width: 32px; height: 32px; border: 0; background: none; border-radius: var(--radius-sm); cursor: pointer; }
+.rh-combo__empty:not(:empty) { padding: 10px; font-size: 14px; color: var(--ink-muted); }
 .rh-select-pos { z-index: 80; outline: none; }
 .rh-select-pop {
   min-width: var(--anchor-width); max-height: min(320px, var(--available-height)); overflow-y: auto;

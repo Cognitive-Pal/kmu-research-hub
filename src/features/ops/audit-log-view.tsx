@@ -2,6 +2,7 @@ import { useInfiniteQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import {
   Button,
+  Combobox,
   DataTable,
   EmptyState,
   Select,
@@ -112,8 +113,9 @@ export function AuditLogView({
             onValueChange={(v) => set({ action: v || undefined })}
           />
           {institutes ? (
-            <Select
+            <Combobox
               aria-label="Institute"
+              empty="No institute matches."
               options={[
                 { value: "", label: "All institutes" },
                 ...institutes.map((i) => ({ value: i.id, label: i.code })),

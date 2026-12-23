@@ -6,7 +6,14 @@ import {
 } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { z } from "zod"
-import { Button, Field, Notice, Select, TextInput } from "@/components/rh"
+import {
+  Button,
+  Combobox,
+  Field,
+  Notice,
+  Select,
+  TextInput,
+} from "@/components/rh"
 import { AuthLayout } from "@/components/app/auth-layout"
 import { PasswordInput } from "@/components/app/password-input"
 import { PasswordRules } from "@/components/app/password-rules"
@@ -185,12 +192,14 @@ function RegisterFaculty() {
           htmlFor="instituteId"
           error={errors.instituteId}
         >
-          <Select
+          <Combobox
             {...selectProps("instituteId")}
-            placeholder="Choose your institute"
+            placeholder="Type your institute's name or code"
+            empty="No institute matches. Try part of the name, the city or the code."
             options={options.institutes.map((i) => ({
               value: i.id,
               label: `${i.name} (${i.code})`,
+              keywords: i.city,
             }))}
           />
         </Field>
