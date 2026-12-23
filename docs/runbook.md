@@ -12,6 +12,19 @@ How to run, repair and support the Research Hub in production. Commands run from
 ## Migrations
 
 - Locally: `bun run db:migrate`. Against Supabase: `DATABASE_URL=<session pooler URL> bun scripts/migrate.ts`. Use the session pooler (port 5432), not the transaction pooler (6543).
+- Scripts against production: `.env` holds the production values under `PROD_*` names, which nothing reads by itself. Load `.env` into the shell and pass them on purpose; a variable set on the command line wins over `.env`:
+
+  ```sh
+  set -a; . ./.env; set +a
+  DATABASE_URL="$PROD_DATABASE_URL" bun scripts/seed-institutes.ts --actor <KMU admin email>
+  # Scripts that make accounts (bootstrap-kmu-admin, seed-pilot) also need Supabase Auth:
+  DATABASE_URL="$PROD_DATABASE_URL" SUPABASE_URL=https://yexauwmrgywygyhhihhq.supabase.co \
+    SUPABASE_PUBLISHABLE_KEY=<from wrangler.jsonc> SUPABASE_SECRET_KEY="$PROD_SUPABASE_SECRET_KEY" \
+    bun scripts/seed-pilot.ts --file pilot.json
+  ```
+
+  `.env` and `.env.example` are the only env files; keep no others.
+
 - The deploy workflow migrates production for you. Run it by hand only to repair a failed deploy.
 
 ## Secrets
@@ -38,7 +51,7 @@ Once, in the Supabase dashboard (links go straight to the production project):
 3. [Authentication → Sign In / Providers](https://supabase.com/dashboard/project/yexauwmrgywygyhhihhq/auth/providers) → Email: on; **Confirm email: off** (accounts are made by admins or by the register form, spec D12). Turn off "Allow new users to sign up": the app makes accounts through the admin API, which ignores that switch.
 4. [Authentication → URL Configuration](https://supabase.com/dashboard/project/yexauwmrgywygyhhihhq/auth/url-configuration): Site URL = the Worker's `APP_ORIGIN`; add `<APP_ORIGIN>/reset-password` to the redirect URLs.
 5. Emails: nothing to set. Supabase sends no email; the app makes reset tokens through the admin API and mails the link through Resend, so Supabase templates and SMTP stay unused.
-6. Database login: the app and migrations use our own role `kmu`, not `postgres`. It owns every table we make. It was created once with `create role kmu login password '<SCRAM verifier>'`, `grant usage, create on schema public to kmu` and `grant create on database postgres to kmu`, after creating the `pg_trgm`, `unaccent` and `vector` extensions as `postgres`. Its URL is `postgresql://kmu.<ref>:<password>@aws-1-ap-south-1.pooler.supabase.com:5432/postgres` (session pooler); keep it in `.env.supabase` (git-ignored) and the `PROD_DATABASE_URL` GitHub secret. To change the password, run `alter role kmu password '<new SCRAM verifier>'` in the SQL editor, then update both and the Hyperdrive config. Secret key: [Settings → API Keys](https://supabase.com/dashboard/project/yexauwmrgywygyhhihhq/settings/api-keys) → "Publishable and secret API keys" tab → the `default` secret key (`sb_secret_...`).
+6. Database login: the app and migrations use our own role `kmu`, not `postgres`. It owns every table we make. It was created once with `create role kmu login password '<SCRAM verifier>'`, `grant usage, create on schema public to kmu` and `grant create on database postgres to kmu`, after creating the `pg_trgm`, `unaccent` and `vector` extensions as `postgres`. Its URL is `postgresql://kmu.<ref>:<password>@aws-1-ap-south-1.pooler.supabase.com:5432/postgres` (session pooler); keep it as `PROD_DATABASE_URL` in `.env` (git-ignored) and in the `PROD_DATABASE_URL` GitHub secret. To change the password, run `alter role kmu password '<new SCRAM verifier>'` in the SQL editor, then update both and the Hyperdrive config. Secret key: [Settings → API Keys](https://supabase.com/dashboard/project/yexauwmrgywygyhhihhq/settings/api-keys) → "Publishable and secret API keys" tab → the `default` secret key (`sb_secret_...`).
 7. Hyperdrive: `bunx wrangler hyperdrive create kmu-supabase-prod --caching-disabled --connection-string=<session pooler URL, port 5432>` and put the id in `wrangler.jsonc`. The direct host is IPv6 only.
 8. Migrate: `DATABASE_URL=<session pooler URL> bun scripts/migrate.ts`, then load tags and the first KMU admin (below).
 9. Worker secrets: `SUPABASE_SECRET_KEY`, `TOKEN_PEPPER`, `TURNSTILE_SECRET`, `RESEND_API_KEY`. Put `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `wrangler.jsonc`.
