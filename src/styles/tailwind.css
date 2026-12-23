@@ -18,6 +18,8 @@
   --color-border: var(--line);
   --color-ring: var(--focus);
   --color-scrim: var(--scrim);
+  --color-scrollbar: var(--scrollbar);
+  --color-scrollbar-hover: var(--ink-muted);
   --shadow-dialog: var(--shadow-overlay);
   --font-heading: var(--font-sans);
   --radius-xl: var(--radius-lg);

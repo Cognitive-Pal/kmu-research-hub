@@ -12,6 +12,7 @@ import {
   Select,
   SkelText,
 } from "@/components/rh"
+import { FilterPane } from "@/components/app/filter-pane"
 import { LoadError } from "@/components/app/route-states"
 import { PAGE_SIZE, pageList } from "@/domain/library"
 import { LibrarySearchBox } from "./library-search-box"
@@ -169,17 +170,21 @@ export function LibrarySearch({
         ) : null}
       </section>
       <div className="lib-body">
-        <aside className="lib-side" aria-label="Filter results">
-          <div className="lib-side__title">
-            <span className="rh-overline">Filter results</span>
-            {chips.length ? (
-              <Button variant="link" size="sm" onClick={clearFilters}>
-                Clear all
-              </Button>
-            ) : null}
-          </div>
+        <FilterPane
+          label="Filter results"
+          heading={
+            <>
+              <span className="rh-overline">Filter results</span>
+              {chips.length ? (
+                <Button variant="link" size="sm" onClick={clearFilters}>
+                  Clear all
+                </Button>
+              ) : null}
+            </>
+          }
+        >
           {facets}
-        </aside>
+        </FilterPane>
         <section
           className="lib-results rh-busy"
           aria-busy={busy}

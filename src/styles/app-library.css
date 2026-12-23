@@ -60,8 +60,14 @@
   position: sticky;
   top: calc(64px + 24px);
   align-self: start;
-  max-height: calc(100dvh - 64px - 48px);
-  overflow-y: auto;
+}
+/* Below the site header and the pane's heading; the filters scroll inside when long. */
+.lib-side__viewport {
+  max-height: calc(100dvh - 64px - 48px - 42px);
+}
+/* Room for the thin scrollbar, so it never covers the counts. */
+.lib-side__facets {
+  padding-right: 14px;
 }
 .lib-side__title {
   display: flex;

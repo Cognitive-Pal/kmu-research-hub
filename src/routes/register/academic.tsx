@@ -2,7 +2,7 @@ import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { Button, Checkbox, Notice } from "@/components/rh"
-import { AuthLayout } from "@/components/app/auth-layout"
+import { AuthLayout, scrollAuthToTop } from "@/components/app/auth-layout"
 import { PendingPage } from "@/components/app/route-states"
 import { ReviewList } from "@/components/app/review-list"
 import { hasRole } from "@/domain/authz"
@@ -125,7 +125,7 @@ function RegisterAcademic() {
     setErrors({ ...(r.ok ? {} : r.issues), ...(d.ok ? {} : d.issues) })
     if (r.ok && d.ok) {
       setStep("confirm")
-      window.scrollTo(0, 0)
+      scrollAuthToTop()
     }
   }
 

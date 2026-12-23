@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef } from "react"
 import { Link, useMatches, useRouterState } from "@tanstack/react-router"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { Button } from "./Button"
 import { Icon } from "./Icon"
 import { Person } from "./Person"
@@ -139,9 +140,15 @@ export function AppShell({
           </div>
         ) : null}
         {/* On wide screens only this box scrolls: sidebar and top bar stay put. */}
-        <div className="rh-scroll" data-scroll-restoration-id="app-main">
+        <ScrollArea
+          className="rh-scroll-area"
+          viewport={{
+            className: "rh-scroll",
+            "data-scroll-restoration-id": "app-main",
+          }}
+        >
           <main className="rh-content">{children}</main>
-        </div>
+        </ScrollArea>
       </div>
     </div>
   )

@@ -19,8 +19,8 @@ export function getRouter() {
     context: { queryClient },
     defaultPreload: "intent",
     scrollRestoration: true,
-    // Signed-in pages scroll inside the shell, not the window (see AppShell).
-    scrollToTopSelectors: [".rh-scroll"],
+    // On wide screens pages scroll inside a box, not the window (see AppShell and AuthLayout).
+    scrollToTopSelectors: [".rh-scroll", ".auth-viewport"],
     defaultPendingComponent: RoutePending,
     defaultErrorComponent: RouteError,
     defaultNotFoundComponent: RouteNotFound,

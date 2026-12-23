@@ -36,6 +36,13 @@
 .auth-top {
   display: none;
 }
+/* Wide screens: the pitch column stays put and only the form scrolls. */
+@media (min-width: 901px) {
+  .auth {
+    height: 100dvh;
+    overflow: hidden;
+  }
+}
 .auth-main {
   display: flex;
   justify-content: center;
@@ -205,6 +212,14 @@
   .auth {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
+  }
+  /* Phones scroll the page itself, so the address bar can hide. */
+  .auth-viewport {
+    overflow: visible !important;
+    height: auto;
+  }
+  .auth-scroll [data-slot="scroll-area-scrollbar"] {
+    display: none;
   }
   .auth-side {
     display: none;

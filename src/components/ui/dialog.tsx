@@ -1,5 +1,6 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { Button } from "@/components/rh/Button"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
 import type * as React from "react"
 
@@ -80,16 +81,22 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+/** The part between header and footer; it scrolls, with the thin scrollbar, when it is long. */
 function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <div
-      data-slot="dialog-body"
-      className={cn(
-        "flex min-h-0 flex-col gap-4 overflow-y-auto px-6 pt-3 pb-5 text-sm/[21px]",
-        className
-      )}
-      {...props}
-    />
+    <ScrollArea
+      className="flex min-h-0 flex-1 flex-col"
+      viewport={{ className: "h-auto min-h-0 flex-1" }}
+    >
+      <div
+        data-slot="dialog-body"
+        className={cn(
+          "flex flex-col gap-4 px-6 pt-3 pb-5 text-sm/[21px]",
+          className
+        )}
+        {...props}
+      />
+    </ScrollArea>
   )
 }
 

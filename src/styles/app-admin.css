@@ -18,10 +18,11 @@
   .rh-topbar {
     flex-shrink: 0;
   }
-  .rh-scroll {
+  .rh-scroll-area {
     flex: 1 1 auto;
     min-height: 0;
-    overflow-y: auto;
+  }
+  .rh-scroll {
     overscroll-behavior: contain;
     /* Lets the content fill the height, so empty and error states can centre in it. */
     display: flex;
@@ -29,6 +30,15 @@
   }
   .rh-scroll > .rh-content {
     flex: 1 0 auto;
+  }
+}
+/* Phones scroll the page itself: the content box must not become a scroll container. */
+@media (max-width: 900px) {
+  .rh-scroll {
+    overflow: visible !important;
+  }
+  .rh-scroll-area > [data-slot="scroll-area-scrollbar"] {
+    display: none;
   }
 }
 /* The sections wrapper only exists for the phone strip; on wide screens it is invisible. */

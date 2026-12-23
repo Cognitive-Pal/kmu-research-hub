@@ -33,3 +33,12 @@
     display: none;
   }
 }
+
+/* Native scrollbars (the page on a phone, lists, tables, popups) match the ScrollArea thumb. */
+:root {
+  --scrollbar: color-mix(in srgb, var(--ink-muted) 45%, transparent);
+  scrollbar-color: var(--scrollbar) transparent;
+}
+* {
+  scrollbar-width: thin;
+}
