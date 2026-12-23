@@ -236,7 +236,10 @@ function RegisterFaculty() {
         <Turnstile ref={turnstile} siteKey={siteKey} onToken={setToken} />
         <div className="auth-actions">
           <span className="auth-small">
-            Already registered? <Link to="/sign-in">Sign in</Link>
+            Already registered?{" "}
+            <Link to="/sign-in" search={{ as: "supervisor" }}>
+              Sign in
+            </Link>
           </span>
           <Button
             variant="primary"

@@ -18,6 +18,14 @@ export const ACCOUNTS: Record<Role, { email: string }> = {
   student: E2E.students[0],
 }
 
+/** The sign-in tab each seeded person uses. */
+export const SIGN_IN_TAB: Record<Role, string> = {
+  kmu: "kmu_admin",
+  admin: "institute_admin",
+  supervisor: "supervisor",
+  student: "student",
+}
+
 /**
  * Waits for React to hydrate (the root sets data-hydrated): input typed before that is wiped,
  * and a click submits the form natively. Not network idle: the Turnstile frame keeps polling.
@@ -28,8 +36,13 @@ export async function hydrated(page: Page) {
   )
 }
 
-export async function signIn(page: Page, email: string, password: string) {
-  await page.goto("/sign-in")
+export async function signIn(
+  page: Page,
+  email: string,
+  password: string,
+  tab: string
+) {
+  await page.goto(`/sign-in?as=${tab}`)
   await hydrated(page)
   await page.getByLabel("Email").fill(email)
   await page.getByLabel("Password", { exact: true }).fill(password)

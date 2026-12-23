@@ -8,17 +8,19 @@ export type TabsProps = {
   active?: string
   onChange?: (id: string) => void
   className?: string
+  /** Names the tab strip for screen readers when no heading does. */
+  label?: string
 }
 
 /** A tab strip with arrow-key navigation. Panels are up to the screen. */
-export function Tabs({ items, active, onChange, className }: TabsProps) {
+export function Tabs({ items, active, onChange, className, label }: TabsProps) {
   return (
     <BaseTabs.Root
       value={onChange ? active : undefined}
       defaultValue={active ?? items[0]?.id}
       onValueChange={(id: string) => onChange?.(id)}
     >
-      <BaseTabs.List className={cx("rh-tabs", className)}>
+      <BaseTabs.List className={cx("rh-tabs", className)} aria-label={label}>
         {items.map((t) => (
           <BaseTabs.Tab key={t.id} value={t.id} className="rh-tab">
             {t.label}

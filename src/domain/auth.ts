@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { SIGN_IN_ROLES } from "./home"
 
 export const emailField = z
   .string()
@@ -13,6 +14,9 @@ export const signInFields = z.object({
     .string()
     .min(1, "Enter your password.")
     .max(128, "Use at most 128 characters."),
+  /** The sign-in tab: the account must hold one of its roles. */
+  as: z.enum(SIGN_IN_ROLES),
 })
+export type SignInFields = z.infer<typeof signInFields>
 
 export const emailFields = z.object({ email: emailField })

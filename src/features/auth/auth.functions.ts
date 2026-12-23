@@ -42,7 +42,7 @@ export const signInFn = createServerFn({ method: "POST" })
       await import("@/server/rate-limit.server")
     const { signIn } = await import("@/server/services/session.server")
     await enforceRateLimit("auth", ipKey())
-    const r = await signIn(currentDeps(), data.email, data.password)
+    const r = await signIn(currentDeps(), data)
     return { to: r.to === "/first-sign-in" ? r.to : (data.next ?? r.to) }
   })
 

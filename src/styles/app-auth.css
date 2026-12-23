@@ -68,6 +68,25 @@
   color: var(--ink-muted);
   margin-top: -12px;
 }
+/* The four ways to sign in: one row, two rows on a phone. */
+.auth-roles {
+  gap: 24px;
+  margin-top: -4px;
+}
+.auth-sub--tab {
+  margin-top: -6px;
+}
+@media (max-width: 480px) {
+  .auth-roles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+  }
+  .auth-roles .rh-tab {
+    justify-content: center;
+    height: 40px;
+  }
+}
 .auth-actions {
   display: flex;
   justify-content: space-between;

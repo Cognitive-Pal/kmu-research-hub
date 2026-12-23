@@ -43,7 +43,13 @@ async function supervisorWithSlip(expiresInMs: number) {
 describe("signIn", () => {
   it("sends a slip user to choose a password", async () => {
     const t = await supervisorWithSlip(60_000)
-    expect(await signIn(t.deps, "asma@example.com", password)).toEqual({
+    expect(
+      await signIn(t.deps, {
+        email: "asma@example.com",
+        password,
+        as: "supervisor",
+      })
+    ).toEqual({
       to: "/first-sign-in",
     })
   })
@@ -51,7 +57,7 @@ describe("signIn", () => {
   it("refuses an expired slip and signs the user out again", async () => {
     const t = await supervisorWithSlip(-60_000)
     await expect(
-      signIn(t.deps, "asma@example.com", password)
+      signIn(t.deps, { email: "asma@example.com", password, as: "supervisor" })
     ).rejects.toMatchObject({
       code: "VALIDATION",
       message: expect.stringContaining("expired"),
@@ -62,7 +68,13 @@ describe("signIn", () => {
   it("sends a person with a chosen password to their home", async () => {
     const t = await supervisorWithSlip(60_000)
     await testDb().update(profiles).set({ mustChangePassword: false })
-    expect(await signIn(t.deps, "asma@example.com", password)).toEqual({
+    expect(
+      await signIn(t.deps, {
+        email: "asma@example.com",
+        password,
+        as: "supervisor",
+      })
+    ).toEqual({
       to: "/supervisor",
     })
     const [p] = await testDb().select().from(profiles)
@@ -72,8 +84,86 @@ describe("signIn", () => {
   it("refuses a wrong password", async () => {
     const t = await supervisorWithSlip(60_000)
     await expect(
-      signIn(t.deps, "asma@example.com", "wrong-password")
+      signIn(t.deps, {
+        email: "asma@example.com",
+        password: "wrong-password",
+        as: "supervisor",
+      })
     ).rejects.toMatchObject({ code: "VALIDATION" })
+  })
+})
+
+describe("signIn as a chosen role", () => {
+  it("refuses an account without the chosen role after the password check, and signs it out", async () => {
+    const t = await supervisorWithSlip(60_000)
+    await testDb().update(profiles).set({ mustChangePassword: false })
+    for (const as of ["student", "institute_admin", "kmu_admin"] as const) {
+      await expect(
+        signIn(t.deps, { email: "asma@example.com", password, as })
+      ).rejects.toMatchObject({
+        code: "FORBIDDEN",
+        message: expect.stringContaining("cannot sign in as"),
+      })
+      expect(await t.auth.port.currentUser()).toBeNull()
+    }
+    const [p] = await testDb().select().from(profiles)
+    expect(p!.lastSignInAt).toBeNull()
+  })
+
+  it("checks the role of a sign-in slip too, before the first password change", async () => {
+    const t = await supervisorWithSlip(60_000)
+    await expect(
+      signIn(t.deps, { email: "asma@example.com", password, as: "student" })
+    ).rejects.toMatchObject({ code: "FORBIDDEN" })
+    expect(await t.auth.port.currentUser()).toBeNull()
+  })
+
+  it("says only that the password is wrong when it is, whatever the role", async () => {
+    const t = await supervisorWithSlip(60_000)
+    await expect(
+      signIn(t.deps, {
+        email: "asma@example.com",
+        password: "wrong-password",
+        as: "kmu_admin",
+      })
+    ).rejects.toMatchObject({ code: "VALIDATION" })
+  })
+
+  it("refuses a deactivated role", async () => {
+    const t = await supervisorWithSlip(60_000)
+    await testDb().update(profiles).set({ mustChangePassword: false })
+    await testDb().update(memberships).set({ status: "deactivated" })
+    await expect(
+      signIn(t.deps, { email: "asma@example.com", password, as: "supervisor" })
+    ).rejects.toMatchObject({ code: "FORBIDDEN" })
+  })
+
+  it("sends a person with several roles to the home of the one they chose", async () => {
+    const t = await supervisorWithSlip(60_000)
+    await testDb().update(profiles).set({ mustChangePassword: false })
+    const [p] = await testDb().select().from(profiles)
+    await testDb().insert(memberships).values({
+      id: "mem_a",
+      userId: p!.id,
+      role: "institute_admin",
+      instituteId: null,
+      status: "active",
+      createdAt: new Date(),
+    })
+    expect(
+      await signIn(t.deps, {
+        email: "asma@example.com",
+        password,
+        as: "supervisor",
+      })
+    ).toEqual({ to: "/supervisor" })
+    expect(
+      await signIn(t.deps, {
+        email: "asma@example.com",
+        password,
+        as: "institute_admin",
+      })
+    ).toEqual({ to: "/admin" })
   })
 })
 
