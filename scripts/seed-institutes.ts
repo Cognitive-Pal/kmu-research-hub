@@ -1,6 +1,7 @@
 /**
  * Adds every institute in docs/kmu-institutes.md that Research Hub does not have yet, in setup
- * and with no admin. KMU adds each focal person later from the institute's page.
+ * and with no admin, and the BS programs the list gives for each institute that it lacks.
+ * KMU adds each focal person later from the institute's page.
  * Safe to run again: institutes already there are left alone.
  *   DATABASE_URL=... bun scripts/seed-institutes.ts --actor kmu.admin@example.com [--file docs/kmu-institutes.md]
  * The actor is the KMU admin named in the audit log.
@@ -48,14 +49,14 @@ try {
     .from(profiles)
     .where(sql`lower(${profiles.email}) = ${values.actor.toLowerCase()}`)
   if (!actor) throw new Error(`No account for ${values.actor}.`)
-  const { added, kept } = await seedInstituteList(
+  const { added, kept, programsAdded } = await seedInstituteList(
     { db, ports },
     await viewerFor(db, actor),
     list
   )
   for (const a of added) console.info(`added ${a.code.padEnd(8)} ${a.name}`)
   console.info(
-    `${added.length} added, ${kept} already there, ${list.length} listed.`
+    `${added.length} added, ${kept} already there, ${list.length} listed; ${programsAdded} programs added.`
   )
 } finally {
   await pool.end()

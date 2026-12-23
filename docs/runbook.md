@@ -78,7 +78,7 @@ Storage: two private buckets, `theses` (PDFs, letters, card photos; `STORAGE_BUC
 
 ## All KMU institutes
 
-`DATABASE_URL=<session pooler URL> bun scripts/seed-institutes.ts --actor <KMU admin email>` loads every institute in `docs/kmu-institutes.md` that is not there yet, in setup and without an admin. It prints each code it gives. Run it before `seed-pilot.ts` or after: either way IPMR is not added twice. KMU adds each focal person later from the institute's page (Edit, or "Add an admin").
+`DATABASE_URL=<session pooler URL> bun scripts/seed-institutes.ts --actor <KMU admin email>` loads every institute in `docs/kmu-institutes.md` that is not there yet, in setup and without an admin, and the BS programs the list gives for each institute that it does not have yet. It prints each code it gives. Run it before `seed-pilot.ts` or after: either way IPMR is not added twice. KMU adds each focal person later from the institute's page (Edit, or "Add an admin").
 
 ## Interest and skill catalogue
 

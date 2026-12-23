@@ -32,43 +32,75 @@ const sample = `# KMU institutes
 
 ## BS programs
 
-|   # | Program | Institutes |
-| --: | ------- | ---------- |
-|   1 | BSN     | 40         |
+### BS programs and how many institutes offer them
+
+| BS program                               | Short name    | Institutes |
+| ---------------------------------------- | ------------- | ---------: |
+| Bachelor of Science in Nursing           | BSN           |        148 |
+| Bachelor of Science in Nursing (Post-RN) | BSN (Post-RN) |         70 |
+
+### Constituent institutes with BS programs (1)
+
+|   # | Institute                              | BS programs        |
+| --: | -------------------------------------- | ------------------ |
+|   1 | KMU Institute of Health Sciences, Swat | BSN, BSN (Post-RN) |
+
+### Affiliated institutes with BS programs (2)
+
+|   # | Institute                       | BS programs                  |
+| --: | ------------------------------- | ---------------------------- |
+|   1 | Govt. College of Nursing, Kohat | BSN (50)                     |
+|   2 | Rifah College, Swatg            | BSN (50), BSN (Post-RN) (20) |
 `
 
+const bsn = {
+  name: "Bachelor of Science in Nursing",
+  code: "BSN",
+  level: "undergraduate",
+}
+const postRn = {
+  name: "Bachelor of Science in Nursing (Post-RN)",
+  code: "BSNPRN",
+  level: "undergraduate",
+}
+
 describe("parseInstituteList", () => {
-  it("reads the three institute tables and nothing else", () => {
+  it("reads the three institute tables, each institute with its BS programs", () => {
     expect(parseInstituteList(sample)).toEqual([
       {
         name: "KMU Institute of Health Sciences, Swat",
         shortName: "IHS-Swat",
         status: "constituent",
         city: "Swat",
+        programs: [bsn, postRn],
       },
       {
         name: "KMU Institute of Health Professions",
         shortName: "IHPER",
         status: "constituent",
         city: NO_CITY,
+        programs: [],
       },
       {
         name: "Govt. College of Nursing, Bannu",
         shortName: "GCN",
         status: "affiliated",
         city: "Bannu",
+        programs: [],
       },
       {
         name: "Govt. College of Nursing, Kohat",
         shortName: "GCN",
         status: "affiliated",
         city: "Kohat",
+        programs: [bsn],
       },
       {
         name: "Rifah College",
         shortName: "RCNH",
         status: "affiliated",
         city: "Swat",
+        programs: [bsn, postRn],
       },
     ])
   })
@@ -97,6 +129,7 @@ describe("assignCodes", () => {
           shortName: "IHS-D.I.Khan",
           status: "constituent",
           city: "y",
+          programs: [],
         },
       ],
       []
@@ -115,5 +148,14 @@ describe("the published list", () => {
     const codes = assignCodes(list, []).map((r) => r.code)
     expect(codes.every(isValidCode)).toBe(true)
     expect(new Set(codes).size).toBe(279)
+  })
+
+  it("gives the BS programs of all 194 institutes that list any, by their own codes", () => {
+    expect(list.filter((r) => r.programs.length)).toHaveLength(194)
+    for (const r of list) {
+      const codes = r.programs.map((p) => p.code)
+      expect(codes.every(isValidCode)).toBe(true)
+      expect(new Set(codes).size).toBe(codes.length)
+    }
   })
 })

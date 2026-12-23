@@ -45,7 +45,7 @@ export function registrableInstitutes(
     })
     .from(institutes)
     .where(inArray(institutes.stage, stages))
-    .orderBy(asc(institutes.code))
+    .orderBy(asc(institutes.name))
 }
 
 export function activePrograms(ex: Executor, instituteIds: Array<string>) {
@@ -210,6 +210,7 @@ export function unlistedInstitutes(ex: Executor, limit = 10) {
 export function instituteNamesAndCodes(ex: Executor) {
   return ex
     .select({
+      id: institutes.id,
       name: institutes.name,
       code: institutes.code,
       city: institutes.city,
