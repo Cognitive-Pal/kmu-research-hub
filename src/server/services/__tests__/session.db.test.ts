@@ -6,7 +6,7 @@ import { requestPasswordReset, signIn } from "@/server/services/session.server"
 import { testDeps } from "@/server/__tests__/helpers"
 
 afterAll(closeTestDb)
-beforeEach(() => resetTestDb(["memberships", "profiles"]))
+beforeEach(() => resetTestDb(["memberships", "profiles", "jobs_outbox"]))
 
 const password = "PINE-7341-RIVER"
 
