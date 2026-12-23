@@ -50,13 +50,3 @@ export const AUDIT_ACTIONS: Record<string, string> = {
 
 export const auditActionLabel = (action: string) =>
   AUDIT_ACTIONS[action] ?? action
-
-/** Plain words for each background job kind. */
-const JOB_KINDS: Record<string, string> = {
-  email: "Send an email",
-  embed_research: "Prepare a title for the similarity check",
-  archive_embed_batch: "Prepare archive titles for the similarity check",
-  expire_invitations: "Expire invitations",
-}
-
-export const jobKindLabel = (kind: string) => JOB_KINDS[kind] ?? kind

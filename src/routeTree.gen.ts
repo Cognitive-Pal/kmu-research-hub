@@ -46,7 +46,6 @@ import { Route as AppCoSupervisedIndexRouteImport } from './routes/_app/co-super
 import { Route as AppCoSupervisedIdRouteImport } from './routes/_app/co-supervised/$id'
 import { Route as AppKmuIndexRouteImport } from './routes/_app/kmu/index'
 import { Route as AppKmuAuditRouteImport } from './routes/_app/kmu/audit'
-import { Route as AppKmuOpsRouteImport } from './routes/_app/kmu/ops'
 import { Route as AppKmuRulesRouteImport } from './routes/_app/kmu/rules'
 import { Route as AppKmuTagsRouteImport } from './routes/_app/kmu/tags'
 import { Route as AppSupervisorIndexRouteImport } from './routes/_app/supervisor/index'
@@ -250,11 +249,6 @@ const AppKmuAuditRoute = AppKmuAuditRouteImport.update({
   path: '/audit',
   getParentRoute: () => AppKmuRoute,
 } as any)
-const AppKmuOpsRoute = AppKmuOpsRouteImport.update({
-  id: '/ops',
-  path: '/ops',
-  getParentRoute: () => AppKmuRoute,
-} as any)
 const AppKmuRulesRoute = AppKmuRulesRouteImport.update({
   id: '/rules',
   path: '/rules',
@@ -385,7 +379,6 @@ export interface FileRoutesByFullPath {
   '/admin/supervisors': typeof AppAdminSupervisorsRoute
   '/co-supervised/$id': typeof AppCoSupervisedIdRoute
   '/kmu/audit': typeof AppKmuAuditRoute
-  '/kmu/ops': typeof AppKmuOpsRoute
   '/kmu/rules': typeof AppKmuRulesRoute
   '/kmu/tags': typeof AppKmuTagsRoute
   '/supervisor/profile': typeof AppSupervisorProfileRoute
@@ -438,7 +431,6 @@ export interface FileRoutesByTo {
   '/admin/supervisors': typeof AppAdminSupervisorsRoute
   '/co-supervised/$id': typeof AppCoSupervisedIdRoute
   '/kmu/audit': typeof AppKmuAuditRoute
-  '/kmu/ops': typeof AppKmuOpsRoute
   '/kmu/rules': typeof AppKmuRulesRoute
   '/kmu/tags': typeof AppKmuTagsRoute
   '/supervisor/profile': typeof AppSupervisorProfileRoute
@@ -498,7 +490,6 @@ export interface FileRoutesById {
   '/_app/admin/supervisors': typeof AppAdminSupervisorsRoute
   '/_app/co-supervised/$id': typeof AppCoSupervisedIdRoute
   '/_app/kmu/audit': typeof AppKmuAuditRoute
-  '/_app/kmu/ops': typeof AppKmuOpsRoute
   '/_app/kmu/rules': typeof AppKmuRulesRoute
   '/_app/kmu/tags': typeof AppKmuTagsRoute
   '/_app/supervisor/profile': typeof AppSupervisorProfileRoute
@@ -557,7 +548,6 @@ export interface FileRouteTypes {
     | '/admin/supervisors'
     | '/co-supervised/$id'
     | '/kmu/audit'
-    | '/kmu/ops'
     | '/kmu/rules'
     | '/kmu/tags'
     | '/supervisor/profile'
@@ -610,7 +600,6 @@ export interface FileRouteTypes {
     | '/admin/supervisors'
     | '/co-supervised/$id'
     | '/kmu/audit'
-    | '/kmu/ops'
     | '/kmu/rules'
     | '/kmu/tags'
     | '/supervisor/profile'
@@ -669,7 +658,6 @@ export interface FileRouteTypes {
     | '/_app/admin/supervisors'
     | '/_app/co-supervised/$id'
     | '/_app/kmu/audit'
-    | '/_app/kmu/ops'
     | '/_app/kmu/rules'
     | '/_app/kmu/tags'
     | '/_app/supervisor/profile'
@@ -980,13 +968,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppKmuAuditRouteImport
       parentRoute: typeof AppKmuRoute
     }
-    '/_app/kmu/ops': {
-      id: '/_app/kmu/ops'
-      path: '/ops'
-      fullPath: '/kmu/ops'
-      preLoaderRoute: typeof AppKmuOpsRouteImport
-      parentRoute: typeof AppKmuRoute
-    }
     '/_app/kmu/rules': {
       id: '/_app/kmu/rules'
       path: '/rules'
@@ -1191,7 +1172,6 @@ const AppCoSupervisedRouteWithChildren = AppCoSupervisedRoute._addFileChildren(
 
 interface AppKmuRouteChildren {
   AppKmuAuditRoute: typeof AppKmuAuditRoute
-  AppKmuOpsRoute: typeof AppKmuOpsRoute
   AppKmuRulesRoute: typeof AppKmuRulesRoute
   AppKmuTagsRoute: typeof AppKmuTagsRoute
   AppKmuIndexRoute: typeof AppKmuIndexRoute
@@ -1201,7 +1181,6 @@ interface AppKmuRouteChildren {
 
 const AppKmuRouteChildren: AppKmuRouteChildren = {
   AppKmuAuditRoute: AppKmuAuditRoute,
-  AppKmuOpsRoute: AppKmuOpsRoute,
   AppKmuRulesRoute: AppKmuRulesRoute,
   AppKmuTagsRoute: AppKmuTagsRoute,
   AppKmuIndexRoute: AppKmuIndexRoute,

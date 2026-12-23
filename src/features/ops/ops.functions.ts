@@ -23,23 +23,6 @@ export const auditLogFn = createServerFn({ method: "GET" })
     return auditLog(currentDeps(), context.viewer, data)
   })
 
-export const failedJobsFn = createServerFn({ method: "GET" })
-  .middleware([authedMiddleware])
-  .handler(async ({ context }) => {
-    const { currentDeps } = await import("@/server/deps.server")
-    const { failedJobs } = await import("@/server/services/ops.server")
-    return failedJobs(currentDeps(), context.viewer)
-  })
-
-export const retryJobFn = createServerFn({ method: "POST" })
-  .middleware([authedMiddleware])
-  .validator(validate(z.object({ jobId: id })))
-  .handler(async ({ data, context }) => {
-    const { currentDeps } = await import("@/server/deps.server")
-    const { retryJob } = await import("@/server/services/ops.server")
-    await retryJob(currentDeps(), context.viewer, data.jobId)
-  })
-
 export const auditInstitutesFn = createServerFn({ method: "GET" })
   .middleware([authedMiddleware])
   .handler(async ({ context }) => {

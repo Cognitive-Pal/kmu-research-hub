@@ -1,13 +1,9 @@
-import { eq } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import { closeTestDb, resetTestDb, testDb } from "@/server/db/test-db.server"
-import { auditLog, institutes, jobsOutbox } from "@/server/db/schema.server"
-import { drainPendingJobs, registerJobHandler } from "@/server/jobs/jobs.server"
+import { auditLog, institutes } from "@/server/db/schema.server"
 import {
   auditInstitutes,
-  failedJobs,
   auditLog as listAudit,
-  retryJob,
 } from "@/server/services/ops.server"
 import { testDeps } from "@/server/__tests__/helpers"
 import type { Viewer } from "@/domain/authz"
@@ -30,7 +26,7 @@ const ipmrAdmin: Viewer = {
 
 let t: ReturnType<typeof testDeps>
 beforeEach(async () => {
-  await resetTestDb(["audit_log", "jobs_outbox", "profiles", "institutes"])
+  await resetTestDb(["audit_log", "profiles", "institutes"])
   t = testDeps()
 })
 
@@ -99,64 +95,6 @@ describe("audit log", () => {
     expect(new Set(seen).size).toBe(120)
     expect(seen).not.toContain("aud_new")
     expect(third.nextCursor).toBeNull()
-  })
-})
-
-describe("failed jobs", () => {
-  let fail = true
-  registerJobHandler("expire_invitations", () => {
-    if (fail) throw new Error("mail server down")
-  })
-
-  async function failingJob() {
-    await testDb()
-      .insert(jobsOutbox)
-      .values({
-        id: "job_1",
-        kind: "expire_invitations",
-        payload: {},
-        attempts: 3,
-        lastError: "mail server down",
-        createdAt: new Date(Date.now() - 600_000),
-      })
-  }
-
-  it("lists jobs that failed three times, for KMU admins only", async () => {
-    await failingJob()
-    const rows = await failedJobs(t.deps, kmu)
-    expect(rows).toEqual([
-      expect.objectContaining({
-        id: "job_1",
-        kind: "expire_invitations",
-        attempts: 3,
-        lastError: "mail server down",
-      }),
-    ])
-    await expect(failedJobs(t.deps, ipmrAdmin)).rejects.toMatchObject({
-      code: "FORBIDDEN",
-    })
-  })
-
-  it("runs a retried job again", async () => {
-    await failingJob()
-    fail = false
-    await retryJob(t.deps, kmu, "job_1")
-    const [reset] = await testDb()
-      .select()
-      .from(jobsOutbox)
-      .where(eq(jobsOutbox.id, "job_1"))
-    expect(reset!.attempts).toBe(0)
-
-    await drainPendingJobs(testDb(), t.deps.ports, {
-      olderThanMs: 0,
-      limit: 10,
-    })
-    const [done] = await testDb()
-      .select()
-      .from(jobsOutbox)
-      .where(eq(jobsOutbox.id, "job_1"))
-    expect(done!.doneAt).toBeInstanceOf(Date)
-    expect(await failedJobs(t.deps, kmu)).toEqual([])
   })
 })
 

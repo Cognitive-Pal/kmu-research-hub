@@ -44,11 +44,6 @@ export async function enqueueJob(
   return id
 }
 
-/** Sends an existing job to the queue again when the invocation ends (e.g. after a retry). */
-export function requeueJob(id: string): void {
-  workerScope.getStore()?.jobIds.add(id)
-}
-
 /** Queue consumer path: runs one job unless it is already done or running elsewhere. */
 export async function runJob(db: Db, ports: Ports, id: string): Promise<void> {
   await db.transaction(async (tx) => {

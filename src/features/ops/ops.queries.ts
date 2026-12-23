@@ -1,5 +1,5 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query"
-import { auditInstitutesFn, auditLogFn, failedJobsFn } from "./ops.functions"
+import { auditInstitutesFn, auditLogFn } from "./ops.functions"
 
 export type AuditFilters = {
   instituteId?: string
@@ -9,7 +9,6 @@ export type AuditFilters = {
 
 export const opsKeys = {
   audit: (f: AuditFilters) => ["ops", "audit", f] as const,
-  failedJobs: ["ops", "failed-jobs"] as const,
   institutes: ["ops", "institutes"] as const,
 }
 
@@ -22,11 +21,6 @@ export const auditLogQuery = (f: AuditFilters) =>
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   })
-
-export const failedJobsQuery = queryOptions({
-  queryKey: opsKeys.failedJobs,
-  queryFn: () => failedJobsFn(),
-})
 
 export const auditInstitutesQuery = queryOptions({
   queryKey: opsKeys.institutes,

@@ -39,7 +39,7 @@ export async function alertOpsAboutDeadJobs(
   await ports.mailer.send({
     to: opsEmail,
     subject: `Research Hub: ${tasks} failed`,
-    text: `${tasks} kept failing and may need a manual retry. Open Failed automatic tasks in the KMU admin area to look.`,
+    text: `${tasks} kept failing and may need a manual retry. See "A job failed" in the runbook.`,
   })
   await writeAudit(db, {
     actorId: null,

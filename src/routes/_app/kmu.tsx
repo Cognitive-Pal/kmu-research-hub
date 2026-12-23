@@ -42,11 +42,6 @@ function KmuLayout() {
       label: "Operations",
       items: [
         { label: "Audit log", icon: "table", link: { to: "/kmu/audit" } },
-        {
-          label: "Failed automatic tasks",
-          icon: "alert",
-          link: { to: "/kmu/ops" },
-        },
       ],
     },
   ]

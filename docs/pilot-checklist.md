@@ -21,13 +21,13 @@ The pilot starts at IPMR, then PIC. Tick each line before moving on. How-to deta
 - [ ] Register 5 real students together, on their own phones, in the room.
 - [ ] Each sends a title; watch the similarity result with them and note any surprise.
 - [ ] Watch their supervisors confirm them on the first requests, and approve or ask for changes.
-- [ ] KMU area: no failed automatic tasks, no dead-letter alert emails, no errors in the Worker logs.
+- [ ] No failed jobs (runbook, "A job failed"), no dead-letter alert emails, no errors in the Worker logs.
 
 ## First two weeks
 
 - [ ] Weekly: compare the similarity results with the supervisors' judgement on the titles they reviewed. Write down every title where the band was wrong.
 - [ ] Tune the limits on the rules page only with a note explaining the change.
-- [ ] Weekly: check failed automatic tasks, Resend bounces and the nightly backup runs.
+- [ ] Weekly: check failed jobs, Resend bounces and the nightly backup runs.
 - [ ] Collect the support cases that needed SQL (unlocking student details, hiding records) and decide which need a screen.
 
 ## Then PIC

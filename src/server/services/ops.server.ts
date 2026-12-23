@@ -1,15 +1,11 @@
 import { hasRole, instituteIdsFor, requireRole } from "@/domain/authz"
 import { AppError } from "@/lib/app-error"
-import { requeueJob } from "../jobs/jobs.server"
-import { listAudit, writeAudit } from "../repos/audit.server"
+import { listAudit } from "../repos/audit.server"
 import { instituteNamesAndCodes } from "../repos/institutes.server"
-import { listFailedJobs, resetAttempts } from "../repos/jobs.server"
 import type { Viewer } from "@/domain/authz"
 import type { Deps } from "../deps.server"
 
 const PAGE = 50
-/** A job that has failed this often needs a person to look at it. */
-const FAILED_AFTER = 3
 
 export type AuditQuery = {
   instituteId?: string
@@ -56,30 +52,6 @@ export async function auditLog(deps: Deps, viewer: Viewer, q: AuditQuery) {
     rows: page,
     nextCursor: rows.length > PAGE && last ? encodeCursor(last) : null,
   }
-}
-
-export async function failedJobs(deps: Deps, viewer: Viewer) {
-  requireRole(viewer, "kmu_admin")
-  return listFailedJobs(deps.db, FAILED_AFTER)
-}
-
-/** Gives a failed job a fresh set of attempts and sends it to the queue again. */
-export async function retryJob(deps: Deps, viewer: Viewer, jobId: string) {
-  requireRole(viewer, "kmu_admin")
-  await deps.db.transaction(async (tx) => {
-    if (!(await resetAttempts(tx, jobId)))
-      throw new AppError(
-        "NOT_FOUND",
-        "This task is already done or no longer exists."
-      )
-    await writeAudit(tx, {
-      actorId: viewer.userId,
-      action: "job.retried",
-      subjectType: "job",
-      subjectId: jobId,
-    })
-  })
-  requeueJob(jobId)
 }
 
 /** Every institute by code, for the KMU audit log's institute filter. */

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm"
+import { and, asc, eq, inArray, isNull, lt, sql } from "drizzle-orm"
 import { newId } from "@/domain/ids"
 import { jobsOutbox } from "../db/schema.server"
 import type { Executor } from "../db/client.server"
@@ -88,35 +88,4 @@ export async function markSent(
     .update(jobsOutbox)
     .set({ sentAt: new Date() })
     .where(inArray(jobsOutbox.id, ids))
-}
-
-/** Jobs still not done after `minAttempts` tries, newest first. */
-export function listFailedJobs(ex: Executor, minAttempts: number) {
-  return ex
-    .select({
-      id: jobsOutbox.id,
-      kind: jobsOutbox.kind,
-      attempts: jobsOutbox.attempts,
-      lastError: jobsOutbox.lastError,
-      createdAt: jobsOutbox.createdAt,
-    })
-    .from(jobsOutbox)
-    .where(
-      and(isNull(jobsOutbox.doneAt), gte(jobsOutbox.attempts, minAttempts))
-    )
-    .orderBy(desc(jobsOutbox.createdAt))
-    .limit(200)
-}
-
-/** Gives a pending job a fresh set of attempts. False when it is unknown or already done. */
-export async function resetAttempts(
-  ex: Executor,
-  id: string
-): Promise<boolean> {
-  const rows = await ex
-    .update(jobsOutbox)
-    .set({ attempts: 0 })
-    .where(and(eq(jobsOutbox.id, id), isNull(jobsOutbox.doneAt)))
-    .returning({ id: jobsOutbox.id })
-  return rows.length > 0
 }
