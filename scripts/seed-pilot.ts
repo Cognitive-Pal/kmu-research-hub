@@ -53,7 +53,7 @@ try {
   )
   for (const r of result)
     console.info(
-      `${r.code}: ${r.added ? "added, focal person's account made" : "already there"}; ` +
+      `${r.code}: ${r.added ? "added, focal person's account made" : r.adminAdded ? "already there, focal person's account made" : "already there"}; ` +
         `new programs: ${r.newPrograms.join(", ") || "none"}`
     )
 } finally {

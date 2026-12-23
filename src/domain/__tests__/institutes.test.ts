@@ -66,6 +66,17 @@ describe("institutes domain", () => {
     expect(issue("Peshawar-2026")).toBeUndefined()
   })
 
+  it("adds an institute without a focal person, who can be added later", () => {
+    const { focal: _, ...bare } = {
+      name: "Ayub Medical College",
+      code: "AMC",
+      status: "affiliated",
+      city: "Abbottabad",
+      focal: null,
+    }
+    expect(addInstituteInput.safeParse(bare).success).toBe(true)
+  })
+
   it("allows going live only when the required items are done", () => {
     const c = {
       profileComplete: true,

@@ -33,7 +33,7 @@ export async function instituteOrThrow(deps: Deps, id: string) {
 export async function checkCodeAndFocal(
   deps: Deps,
   code: string,
-  focalEmail: string,
+  focalEmail: string | undefined,
   exceptId?: string
 ) {
   if (!isValidCode(code))
@@ -42,13 +42,16 @@ export async function checkCodeAndFocal(
     })
   if (await codeTaken(deps.db, code, exceptId))
     throw new AppError("CONFLICT", codeUsed(code), { code: codeUsed(code) })
-  if (await profileIdByEmail(deps.db, focalEmail))
+  if (focalEmail && (await profileIdByEmail(deps.db, focalEmail)))
     throw new AppError("CONFLICT", FOCAL_HAS_ACCOUNT, {
       "focal.email": FOCAL_HAS_ACCOUNT,
     })
 }
 
-/** KMU adds an institute: it starts in setup, and the focal person becomes its admin with the password KMU chose. */
+/**
+ * KMU adds an institute: it starts in setup. A focal person, when given, becomes its admin with
+ * the password KMU chose; without one the institute waits for an admin.
+ */
 export async function addInstitute(
   deps: Deps,
   viewer: Viewer,
@@ -57,11 +60,11 @@ export async function addInstitute(
     code: string
     status: "constituent" | "affiliated"
     city: string
-    focal: { name: string; email: string; password: string }
+    focal?: { name: string; email: string; password: string }
   }
 ): Promise<{ instituteId: string }> {
   requireRole(viewer, "kmu_admin")
-  await checkCodeAndFocal(deps, input.code, input.focal.email)
+  await checkCodeAndFocal(deps, input.code, input.focal?.email)
   const instituteId = newId("ins")
   try {
     await deps.db.transaction(async (tx) => {
@@ -88,12 +91,13 @@ export async function addInstitute(
       throw new AppError("CONFLICT", codeUsed(input.code))
     throw error
   }
-  await addInstituteAdmin(deps, viewer, {
-    instituteId,
-    fullName: input.focal.name,
-    email: input.focal.email,
-    password: input.focal.password,
-  })
+  if (input.focal)
+    await addInstituteAdmin(deps, viewer, {
+      instituteId,
+      fullName: input.focal.name,
+      email: input.focal.email,
+      password: input.focal.password,
+    })
   return { instituteId }
 }
 

@@ -72,36 +72,42 @@ export const instituteRequestInput = z
   })
 export type InstituteRequestInput = z.infer<typeof instituteRequestInput>
 
-/** KMU adds a constituent institute directly. */
+/** The focal person KMU makes an institute's admin, with a password KMU chooses and hands over in person. */
+export const newFocalInput = z
+  .object({
+    name: z.string().trim().min(3, "Enter the focal person's name.").max(120),
+    email: z.email("Enter a valid email address.").max(254),
+    password: z
+      .string()
+      .min(8, "Use at least 8 characters.")
+      .max(128, "Use at most 128 characters."),
+  })
+  .refine(
+    (f) =>
+      ![f.email.toLowerCase(), f.name.toLowerCase()].includes(
+        f.password.toLowerCase()
+      ),
+    {
+      path: ["password"],
+      message: "Do not use their email or name as the password.",
+    }
+  )
+export type NewFocalInput = z.infer<typeof newFocalInput>
+
+/** KMU adds an institute directly. The focal person is optional: many institutes have none yet. */
 export const addInstituteInput = z.object({
   name: z.string().trim().min(3, "Enter the institute's full name.").max(200),
   code: codeSchema,
   status: z.enum(["constituent", "affiliated"]),
   city: z.string().trim().min(2, "Enter the city.").max(80),
-  focal: z
-    .object({
-      name: z.string().trim().min(3, "Enter the focal person's name.").max(120),
-      email: z.email("Enter a valid email address.").max(254),
-      /** The focal person's password, chosen by KMU and handed over in person. */
-      password: z
-        .string()
-        .min(8, "Use at least 8 characters.")
-        .max(128, "Use at most 128 characters."),
-    })
-    .refine(
-      (f) =>
-        ![f.email.toLowerCase(), f.name.toLowerCase()].includes(
-          f.password.toLowerCase()
-        ),
-      {
-        path: ["password"],
-        message: "Do not use their email or name as the password.",
-      }
-    ),
+  focal: newFocalInput.optional(),
 })
 export type AddInstituteInput = z.infer<typeof addInstituteInput>
 
-/** KMU edits an institute it added or approved, and its focal person. A blank password keeps the current one. */
+/**
+ * KMU edits an institute it added or approved, and its focal person. A blank password keeps the
+ * current one. `newFocal` makes the first admin of an institute that has none.
+ */
 export const editInstituteInput = z.object({
   instituteId: z.string().min(1).max(64),
   name: addInstituteInput.shape.name,
@@ -134,6 +140,7 @@ export const editInstituteInput = z.object({
       }
     )
     .optional(),
+  newFocal: newFocalInput.optional(),
 })
 export type EditInstituteInput = z.input<typeof editInstituteInput>
 

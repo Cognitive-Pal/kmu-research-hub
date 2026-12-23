@@ -268,7 +268,10 @@ function InstituteReview() {
             </>
           ) : (
             <>
-              <InstituteAdmins admins={data.admins} />
+              <InstituteAdmins
+                admins={data.admins}
+                onAdd={() => setEditing(true)}
+              />
               <SuspendActions
                 id={inst.id}
                 code={inst.code}

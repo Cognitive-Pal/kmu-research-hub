@@ -119,6 +119,17 @@ describe("addInstitute", () => {
   })
 })
 
+describe("addInstitute without a focal person", () => {
+  it("adds the institute in setup with no admin and no account", async () => {
+    const { focal: _, ...bare } = iphss
+    const { instituteId } = await addInstitute(t.deps, kmu, bare)
+    expect((await requestDetails(t.deps, kmu, instituteId)).admins).toEqual([])
+    expect(await testDb().select().from(profiles)).toEqual([])
+    const r = await listInstitutes(t.deps, kmu, { stage: "all" })
+    expect(r.institutes[0]).toMatchObject({ code: "IPHSS", admins: 0 })
+  })
+})
+
 describe("requestDetails", () => {
   it("names the invited admin of an institute KMU added, until they sign in", async () => {
     const { instituteId } = await addInstitute(t.deps, kmu, iphss)
@@ -204,6 +215,7 @@ describe("listInstitutes", () => {
       supervisors: 0,
       students: 0,
       research: 2,
+      admins: 1,
     })
     expect(r.unlistedRequests[0]).toMatchObject({ students: 2 })
     expect(
@@ -313,6 +325,55 @@ describe("editInstitute", () => {
       code: "CONFLICT",
       issues: { "focal.email": expect.any(String) },
     })
+  })
+
+  it("makes the first admin of an institute that has none", async () => {
+    const { focal: _, ...bare } = iphss
+    const { instituteId } = await addInstitute(t.deps, kmu, bare)
+    await editInstitute(t.deps, kmu, {
+      instituteId,
+      name: bare.name,
+      code: bare.code,
+      status: bare.status,
+      city: bare.city,
+      newFocal: iphss.focal,
+    })
+    const [admin] = (await requestDetails(t.deps, kmu, instituteId)).admins
+    expect(admin).toMatchObject({ email: "bilal@example.com" })
+    expect(t.auth.users.get(admin!.userId)?.password).toBe("Peshawar-2026")
+  })
+
+  it("refuses a second admin, and a new admin's email another account holds, before changing anything", async () => {
+    const { instituteId, input } = await edit()
+    const { focal: _, ...rest } = input
+    await expect(
+      editInstitute(t.deps, kmu, {
+        ...rest,
+        newFocal: { ...iphss.focal, email: "second@example.com" },
+      })
+    ).rejects.toMatchObject({ code: "CONFLICT" })
+
+    const { focal: __, ...bare } = iphss
+    const other = await addInstitute(t.deps, kmu, { ...bare, code: "OTHER" })
+    await expect(
+      editInstitute(t.deps, kmu, {
+        instituteId: other.instituteId,
+        name: "Renamed",
+        code: "OTHER",
+        status: bare.status,
+        city: bare.city,
+        newFocal: iphss.focal,
+      })
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      issues: { "newFocal.email": expect.any(String) },
+    })
+    const [inst] = await testDb()
+      .select()
+      .from(institutes)
+      .where(eq(institutes.id, other.instituteId))
+    expect(inst?.name).toBe(bare.name)
+    expect(instituteId).toBeTruthy()
   })
 
   it("refuses someone who is not that institute's admin, and anyone but KMU", async () => {

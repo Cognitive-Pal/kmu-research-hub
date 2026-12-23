@@ -8,20 +8,33 @@ export type InstituteForm = {
   focal: { name: string; email: string; password: string }
 }
 
+export const emptyFocal: InstituteForm["focal"] = {
+  name: "",
+  email: "",
+  password: "",
+}
+
+/** The focal person to send, or undefined when KMU left every admin field empty. */
+export const filledFocal = (f: InstituteForm["focal"]) =>
+  Object.values(f).some((v) => v.trim()) ? f : undefined
+
 /** The institute and focal person fields KMU fills in, shared by the add and edit dialogs. */
 export function InstituteFields({
   form,
   onChange,
   errors,
-  withFocal = true,
+  focalPath = "focal",
+  focalOptional = false,
   passwordLabel,
   passwordHint,
 }: {
   form: InstituteForm
   onChange: (form: InstituteForm) => void
   errors: Record<string, string>
-  /** False when the institute has no admin yet: only the institute's own fields show. */
-  withFocal?: boolean
+  /** Where the server reports focal errors: `focal` for the admin, `newFocal` for a first admin. */
+  focalPath?: "focal" | "newFocal"
+  /** The institute has no admin yet and KMU may leave the admin fields empty. */
+  focalOptional?: boolean
   passwordLabel: string
   passwordHint: string
 }) {
@@ -82,53 +95,64 @@ export function InstituteFields({
           {...input("city", form.city, (city) => ({ ...form, city }))}
         />
       </Field>
-      {withFocal ? (
-        <>
-          <div className="g2">
-            <Field
-              label="Focal person"
-              htmlFor="focal.name"
-              error={errors["focal.name"]}
-            >
-              <TextInput
-                {...input("focal.name", form.focal.name, (name) => ({
-                  ...form,
-                  focal: { ...form.focal, name },
-                }))}
-              />
-            </Field>
-            <Field
-              label="Email"
-              htmlFor="focal.email"
-              error={errors["focal.email"]}
-            >
-              <TextInput
-                type="email"
-                {...input("focal.email", form.focal.email, (email) => ({
-                  ...form,
-                  focal: { ...form.focal, email },
-                }))}
-              />
-            </Field>
-          </div>
+      <fieldset className="focal-set">
+        <legend>
+          Institute admin
+          {focalOptional ? (
+            <span className="rh-field__opt"> (optional)</span>
+          ) : null}
+        </legend>
+        {focalOptional ? (
+          <p className="muted-s">
+            Leave these empty if the institute has no focal person yet. You can
+            add one later from its page.
+          </p>
+        ) : null}
+        <div className="g2">
           <Field
-            label={passwordLabel}
-            htmlFor="focal.password"
-            error={errors["focal.password"]}
-            hint={passwordHint}
+            label="Focal person"
+            htmlFor={`${focalPath}.name`}
+            error={errors[`${focalPath}.name`]}
           >
             <TextInput
-              mono
-              autoComplete="off"
-              spellCheck={false}
-              {...input("focal.password", form.focal.password, (password) => ({
+              {...input(`${focalPath}.name`, form.focal.name, (name) => ({
                 ...form,
-                focal: { ...form.focal, password },
+                focal: { ...form.focal, name },
               }))}
             />
           </Field>
-        </>
-      ) : null}
+          <Field
+            label="Email"
+            htmlFor={`${focalPath}.email`}
+            error={errors[`${focalPath}.email`]}
+          >
+            <TextInput
+              type="email"
+              {...input(`${focalPath}.email`, form.focal.email, (email) => ({
+                ...form,
+                focal: { ...form.focal, email },
+              }))}
+            />
+          </Field>
+        </div>
+        <Field
+          label={passwordLabel}
+          htmlFor={`${focalPath}.password`}
+          error={errors[`${focalPath}.password`]}
+          hint={passwordHint}
+        >
+          <TextInput
+            mono
+            autoComplete="off"
+            spellCheck={false}
+            {...input(
+              `${focalPath}.password`,
+              form.focal.password,
+              (password) => ({ ...form, focal: { ...form.focal, password } })
+            )}
+          />
+        </Field>
+      </fieldset>
     </>
   )
 }

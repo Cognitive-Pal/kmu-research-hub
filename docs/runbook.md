@@ -74,7 +74,11 @@ Storage: two private buckets, `theses` (PDFs, letters, card photos; `STORAGE_BUC
 
 ## Pilot institutes
 
-`bun scripts/seed-pilot.ts --file pilot.json` adds IPMR and PIC in setup with their programs and makes each focal person its institute admin, with the password from the file, which stays theirs. No email is sent: hand each focal person their sign-in details in person. Copy `scripts/pilot.example.json`, fill in the confirmed programs, the focal people and a password for each, and keep the real file out of git. Running it again adds only what is missing. The same can be done one institute at a time from KMU → Institutes → Add institute.
+`bun scripts/seed-pilot.ts --file pilot.json` adds IPMR and PIC in setup with their programs and makes each focal person its institute admin, with the password from the file, which stays theirs. No email is sent: hand each focal person their sign-in details in person. Copy `scripts/pilot.example.json`, fill in the confirmed programs, the focal people and a password for each, and keep the real file out of git. Running it again adds only what is missing, including the focal person of a pilot institute that exists without an admin. The same can be done one institute at a time from KMU → Institutes → Add institute.
+
+## All KMU institutes
+
+`DATABASE_URL=<session pooler URL> bun scripts/seed-institutes.ts --actor <KMU admin email>` loads every institute in `docs/kmu-institutes.md` that is not there yet, in setup and without an admin. It prints each code it gives. Run it before `seed-pilot.ts` or after: either way IPMR is not added twice. KMU adds each focal person later from the institute's page (Edit, or "Add an admin").
 
 ## Interest and skill catalogue
 

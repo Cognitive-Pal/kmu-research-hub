@@ -93,13 +93,41 @@ describe("seedPilot", () => {
     })
     const result = await seedPilot(t.deps, kmu, more)
     expect(result).toEqual([
-      { code: "IPMR", added: false, newPrograms: ["MSNMPT"] },
-      { code: "PIC", added: false, newPrograms: [] },
+      {
+        code: "IPMR",
+        added: false,
+        adminAdded: false,
+        newPrograms: ["MSNMPT"],
+      },
+      { code: "PIC", added: false, adminAdded: false, newPrograms: [] },
     ])
     expect(await testDb().select().from(institutes)).toHaveLength(2)
     expect(await testDb().select().from(programs)).toHaveLength(3)
     const admins = await testDb().select().from(memberships)
     expect(admins.filter((m) => m.role === "institute_admin")).toHaveLength(2)
+  })
+
+  it("makes the focal person admin of a pilot institute that was seeded without one", async () => {
+    const at = new Date()
+    await testDb().insert(institutes).values({
+      id: "ins_ipmr",
+      name: "KMU Institute of Physical Medicine and Rehabilitation, Peshawar",
+      code: "IPMR",
+      status: "constituent",
+      city: "Peshawar",
+      stage: "setting_up",
+      createdAt: at,
+      updatedAt: at,
+    })
+    const [ipmr] = await seedPilot(t.deps, kmu, pilot)
+    expect(ipmr).toMatchObject({ added: false, adminAdded: true })
+    const admins = await testDb().select().from(memberships)
+    expect(admins).toContainEqual(
+      expect.objectContaining({
+        role: "institute_admin",
+        instituteId: "ins_ipmr",
+      })
+    )
   })
 
   it("refuses anyone but a KMU admin", async () => {

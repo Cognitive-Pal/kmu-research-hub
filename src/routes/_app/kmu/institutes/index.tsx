@@ -14,6 +14,7 @@ import { AddInstituteDialog } from "@/features/institutes/add-institute-dialog"
 import {
   InstitutesTable,
   InstitutesTableSkeleton,
+  needsAdmin,
 } from "@/features/institutes/institutes-table"
 import { institutesQuery } from "@/features/institutes/institutes.queries"
 import type { StageFilter } from "@/features/institutes/institutes.queries"
@@ -103,6 +104,7 @@ function Institutes() {
   const { counts, institutes, unlistedRequests } = data
   const total = Object.values(counts).reduce((a, b) => a + b, 0)
   const students = institutes.reduce((a, r) => a + r.students, 0)
+  const withoutAdmin = institutes.filter(needsAdmin).length
   const tabs = TABS.map((t) => ({
     ...t,
     count: t.id === "all" ? total : counts[t.id],
@@ -142,6 +144,7 @@ function Institutes() {
         <span className="acc-count">
           {institutes.length}{" "}
           {institutes.length === 1 ? "institute" : "institutes"}
+          {withoutAdmin ? ` · ${withoutAdmin} without an admin` : ""}
         </span>
         <SearchBar
           size="md"

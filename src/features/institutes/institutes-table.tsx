@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router"
-import { DataTable, SkelFill, SkelText } from "@/components/rh"
+import { DataTable, Icon, SkelFill, SkelText } from "@/components/rh"
 import { dayLabel } from "@/domain/dates"
 import { StageChip } from "./stage-chip"
 import type { InstituteListRow } from "./institutes.queries"
@@ -9,11 +9,25 @@ const COLUMNS = [
   { key: "c", label: "Code" },
   { key: "t", label: "Status" },
   { key: "s", label: "Stage" },
+  { key: "a", label: "Admin" },
   { key: "p", label: "Programs", numeric: true },
   { key: "v", label: "Supervisors", numeric: true },
   { key: "n", label: "Students", numeric: true },
 ]
 const count = (n: number) => (n ? n.toLocaleString("en-GB") : "–")
+
+/** Requests and declined institutes never have an admin, so only the others can be missing one. */
+export const needsAdmin = (r: Pick<InstituteListRow, "stage" | "admins">) =>
+  r.admins === 0 && r.stage !== "requested" && r.stage !== "declined"
+
+export function NoAdminChip() {
+  return (
+    <span className="no-admin">
+      <Icon name="alert" />
+      No admin
+    </span>
+  )
+}
 
 export function InstitutesTable({ rows }: { rows: Array<InstituteListRow> }) {
   const now = new Date()
@@ -42,6 +56,7 @@ export function InstitutesTable({ rows }: { rows: Array<InstituteListRow> }) {
         ),
         t: r.status === "constituent" ? "Constituent" : "Affiliated",
         s: <StageChip stage={r.stage} />,
+        a: needsAdmin(r) ? <NoAdminChip /> : r.admins ? "Assigned" : "–",
         p: count(r.programs),
         v: count(r.supervisors),
         n: count(r.students),
@@ -83,6 +98,7 @@ export function InstitutesTableSkeleton() {
             <StageChip stage={stage} />
           </SkelFill>
         ),
+        a: <SkelText>Assigned</SkelText>,
         p: <SkelText>2</SkelText>,
         v: <SkelText>5</SkelText>,
         n: <SkelText>4</SkelText>,

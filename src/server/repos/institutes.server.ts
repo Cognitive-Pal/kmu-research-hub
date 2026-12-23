@@ -152,6 +152,8 @@ export function institutesWithCounts(
         where s.institute_id = ${institutes}.id and s.details_completed_at is not null)`,
         research: sql<number>`(select count(*)::int from ${research} r
         where r.institute_id = ${institutes}.id and r.stage in ('title_approved', 'completed'))`,
+        admins: sql<number>`(select count(*)::int from ${memberships} m
+        where m.institute_id = ${institutes}.id and m.role = 'institute_admin' and m.status = 'active')`,
       })
       .from(institutes)
       .where(
@@ -202,6 +204,17 @@ export function unlistedInstitutes(ex: Executor, limit = 10) {
     .groupBy(key)
     .orderBy(desc(count()), asc(key))
     .limit(limit)
+}
+
+/** Every institute's name, code and city, to tell which listed institutes are already in. */
+export function instituteNamesAndCodes(ex: Executor) {
+  return ex
+    .select({
+      name: institutes.name,
+      code: institutes.code,
+      city: institutes.city,
+    })
+    .from(institutes)
 }
 
 export async function instituteByRef(ex: Executor, ref: string) {

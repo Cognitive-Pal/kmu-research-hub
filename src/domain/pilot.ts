@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { addInstituteInput, programInput } from "./institutes"
+import { addInstituteInput, newFocalInput, programInput } from "./institutes"
 
 /** The pilot file read by `scripts/seed-pilot.ts`. Real names and emails stay out of the repo. */
 export const pilotFile = z.object({
@@ -8,6 +8,7 @@ export const pilotFile = z.object({
   institutes: z
     .array(
       addInstituteInput.extend({
+        focal: newFocalInput,
         programs: z.array(programInput).min(1).max(30),
       })
     )

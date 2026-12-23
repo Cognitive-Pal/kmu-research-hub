@@ -3,21 +3,22 @@ import { Button, Dialog, Icon, Notice } from "@/components/rh"
 import { addInstituteInput } from "@/domain/institutes"
 import { formError } from "@/lib/form-error"
 import { issuesByPath } from "@/lib/zod-issues"
-import { InstituteFields } from "./institute-fields"
+import { InstituteFields, emptyFocal, filledFocal } from "./institute-fields"
 import { useAddInstitute } from "./institutes.mutations"
+import type { InstituteForm } from "./institute-fields"
 import type { AddInstituteInput } from "@/domain/institutes"
 
-const empty: AddInstituteInput = {
+const empty: InstituteForm = {
   name: "",
   code: "",
   status: "constituent",
   city: "",
-  focal: { name: "", email: "", password: "" },
+  focal: emptyFocal,
 }
 
 /**
- * KMU adds one of its own institutes: no request. The focal person becomes its admin with the
- * email and password KMU types here and hands over. No email is sent.
+ * KMU adds one of its own institutes: no request. A focal person, when KMU has one, becomes its
+ * admin with the email and password KMU types here and hands over. No email is sent.
  */
 export function AddInstituteDialog({
   open,
@@ -43,7 +44,10 @@ export function AddInstituteDialog({
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setNotice(null)
-    const r = addInstituteInput.safeParse(form)
+    const r = addInstituteInput.safeParse({
+      ...form,
+      focal: filledFocal(form.focal),
+    })
     if (!r.success) return setErrors(issuesByPath(r.error))
     setErrors({})
     try {
@@ -73,14 +77,21 @@ export function AddInstituteDialog({
           <Icon name="check-circle" />
           <b>{done.name} is setting up.</b>
         </div>
-        <Notice
-          tone="info"
-          title={`Give ${done.focal.name} their sign-in details`}
-        >
-          They sign in with {done.focal.email} and the password you chose, then
-          set up programs and take the institute live. Faculty register
-          themselves.
-        </Notice>
+        {done.focal ? (
+          <Notice
+            tone="info"
+            title={`Give ${done.focal.name} their sign-in details`}
+          >
+            They sign in with {done.focal.email} and the password you chose,
+            then set up programs and take the institute live. Faculty register
+            themselves.
+          </Notice>
+        ) : (
+          <Notice tone="review" title="No institute admin yet">
+            Add the focal person from the institute&rsquo;s page when you have
+            one. Until then nobody can set up its programs.
+          </Notice>
+        )}
       </Dialog>
     )
 
@@ -115,6 +126,7 @@ export function AddInstituteDialog({
           form={form}
           onChange={setForm}
           errors={errors}
+          focalOptional
           passwordLabel="Password"
           passwordHint="At least 8 characters. This stays their password."
         />

@@ -108,10 +108,18 @@ All of these live in `university_rules` and are changed only by the KMU admin. E
 
 ### 6.1 Institute joins
 
-- KMU adds a constituent institute: name, code, status, city, focal person (name, personal email, a password KMU chooses). The institute is created in `setting_up` and the focal person's institute admin account is made at once, with no email. KMU hands the email and password over in person; the password is the focal person's own, with no forced change and no expiry.
-- KMU can edit any institute that is not a pending request, from its page (`Edit`): name, code (until it is locked by a Research ID), status, city, and the focal person's name, sign-in email and password. A new password works at once and signs the focal person out everywhere; blank keeps the current one. No email is sent.
+- KMU adds a constituent institute: name, code, status, city and, optionally, a focal person (name, personal email, a password KMU chooses). The institute is created in `setting_up`. When a focal person is given, their institute admin account is made at once, with no email. KMU hands the email and password over in person; the password is the focal person's own, with no forced change and no expiry.
+- Every institute on KMU's published list (`docs/kmu-institutes.md`: 24 constituent, 255 affiliated) is loaded with `scripts/seed-institutes.ts`, in `setting_up` and without an admin. Website short names become codes; a short name that is too long, holds other characters or repeats is cut and numbered (`GCN`, `GCN2`). A repeated institute name gets its city appended. The script skips institutes already there (same name, or same code and city) and is safe to run again.
+- An institute in `setting_up` or `live` without an active institute admin shows "No admin" in KMU's institute list (with a count of such institutes) and a "No admin set up" notice with "Add an admin" on its page.
+- KMU can edit any institute that is not a pending request, from its page (`Edit`): name, code (until it is locked by a Research ID), status, city, and the focal person's name, sign-in email and password. A new password works at once and signs the focal person out everywhere; blank keeps the current one. For an institute without an admin, the same dialog can add the first one (all three fields, or none). No email is sent.
 - An institute asks to join: public form at `/institutes/request` with institute details, code, status, affiliation number, head of institute, focal person, programs, and an authorisation letter PDF signed by the head. The request is stored as an institute in `requested` with a reference such as `REQ-2026-0007`. KMU approves (→ `setting_up`, focal person invited), asks for changes (email with the note, the same link reopens the form), or declines (email with the reason).
 - Setup checklist before go-live. Required: institute profile and at least one program with a code. Faculty are not part of the checklist: they register themselves (section 6.2), before or after go-live. Recommended: past theses imported. "Go live" stays disabled until the required items are done.
+
+### 6.1a Sign in
+
+- `/sign-in` has four tabs: Student, Supervisor, Institute admin, KMU admin (`?as=` in the URL; a redirect to sign in opens the tab of the page asked for, otherwise Student). The Supervisor tab also lets in co-supervisors from outside KMU.
+- After the password check, an account without an active role of the chosen tab is signed out again and refused: "This account cannot sign in as a supervisor. Choose the tab that matches your account." A wrong password gives the same answer on every tab, so the tabs reveal nothing to someone without the password. A person with several roles lands on the home of the tab they chose. The tab only picks the way in; every server function still checks the role.
+- Each tab says how to get an account: students create one, faculty register themselves, institute admins get theirs from KMU, KMU admins from another KMU admin.
 
 ### 6.2 Faculty register themselves
 
