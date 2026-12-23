@@ -12,7 +12,6 @@ import {
 import {
   myAcademicDetails,
   registerStudentAccount,
-  registrationOptions,
   saveAcademicDetails,
   studentHome,
 } from "@/server/services/students.server"
@@ -35,6 +34,7 @@ beforeEach(async () => {
     ["ins_ipmr", "IPMR", "live"],
     ["ins_pic", "PIC", "live"],
     ["ins_new", "NEW", "setting_up"],
+    ["ins_old", "OLD", "suspended"],
   ] as const) {
     await testDb()
       .insert(institutes)
@@ -174,13 +174,29 @@ describe("student registration", () => {
     expect(p).toMatchObject({ mobile: "03124567890", cnic: "1730112345671" })
   })
 
-  it("refuses an institute that is not live, or a program of another institute", async () => {
+  it("takes an institute that is setting up, as a limited account until it goes live", async () => {
+    const t = await newStudent()
+    expect(
+      await saveAcademicDetails(t.deps, t.viewer, {
+        ...academic,
+        instituteId: "ins_new",
+        programId: "prg_NEW",
+      })
+    ).toEqual({ limited: true })
+    expect(await studentHome(t.deps, t.viewer)).toMatchObject({
+      limited: true,
+      instituteName: "NEW institute",
+      instituteLive: false,
+    })
+  })
+
+  it("refuses a suspended institute, or a program of another institute", async () => {
     const t = await newStudent()
     await expect(
       saveAcademicDetails(t.deps, t.viewer, {
         ...academic,
-        instituteId: "ins_new",
-        programId: "prg_NEW",
+        instituteId: "ins_old",
+        programId: "prg_OLD",
       })
     ).rejects.toMatchObject({ code: "VALIDATION" })
     await expect(
@@ -296,15 +312,7 @@ describe("student registration", () => {
   })
 })
 
-describe("registration lists and home", () => {
-  it("lists only live institutes and their active programs", async () => {
-    const { institutes: list, programs: progs } = await registrationOptions(
-      testDeps().deps
-    )
-    expect(list.map((i) => i.code)).toEqual(["IPMR", "PIC"])
-    expect(progs.map((p) => p.id).sort()).toEqual(["prg_IPMR", "prg_PIC"])
-  })
-
+describe("profile and home", () => {
   it("prefills the profile form and shows the home card", async () => {
     const t = await newStudent()
     expect(await studentHome(t.deps, t.viewer)).toMatchObject({
@@ -325,6 +333,7 @@ describe("registration lists and home", () => {
       detailsDone: true,
       limited: false,
       instituteName: "IPMR institute",
+      instituteLive: true,
       programName: "Doctor of Physical Therapy",
       semester: 9,
       confirmedOnce: false,

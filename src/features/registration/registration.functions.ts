@@ -17,15 +17,6 @@ export const registerFn = createServerFn({ method: "POST" })
     await registerStudentAccount(currentDeps(), data, clientIp())
   })
 
-export const registrationOptionsFn = createServerFn({ method: "GET" })
-  .middleware([errorMiddleware])
-  .handler(async () => {
-    const { currentDeps } = await import("@/server/deps.server")
-    const { registrationOptions } =
-      await import("@/server/services/students.server")
-    return registrationOptions(currentDeps())
-  })
-
 export const saveAcademicFn = createServerFn({ method: "POST" })
   .middleware([authedMiddleware])
   .validator(validate(academicInput))

@@ -16,12 +16,3 @@ export const registerFacultyFn = createServerFn({ method: "POST" })
     await enforceRateLimit("auth", ipKey())
     await registerFacultyAccount(currentDeps(), data, clientIp())
   })
-
-export const facultyOptionsFn = createServerFn({ method: "GET" })
-  .middleware([errorMiddleware])
-  .handler(async () => {
-    const { currentDeps } = await import("@/server/deps.server")
-    const { facultyRegistrationOptions } =
-      await import("@/server/services/faculty.server")
-    return facultyRegistrationOptions(currentDeps())
-  })

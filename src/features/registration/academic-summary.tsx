@@ -6,22 +6,22 @@ import {
   normaliseMobile,
 } from "@/domain/students"
 import type { AcademicDraft } from "./academic-draft"
-import type { RegistrationOptions } from "./registration.queries"
+import type { InstituteChoice } from "./institute-choice.queries"
 
 /** The academic details as a plain list, for the check-and-confirm step. */
 export function academicRows(
   v: AcademicDraft,
-  options: RegistrationOptions
+  choice: InstituteChoice | null | undefined
 ): Array<[string, string, boolean?]> {
-  const institute = options.institutes.find((i) => i.id === v.instituteId)
-  const program = options.programs.find((p) => p.id === v.programId)
+  const institute = choice?.institute
+  const program = choice?.programs.find((p) => p.id === v.programId)
   const level = program?.level ?? v.programLevel
   return [
     ["University", "Khyber Medical University"],
     [
       "Institute",
       institute
-        ? `${institute.code}, ${institute.city} (${institute.status})`
+        ? `${institute.name}, ${institute.city} (${institute.live ? "open on Research Hub" : "getting ready"})`
         : `${v.otherInstituteName}, ${v.otherInstituteCity} (not on Research Hub yet)`,
     ],
     [

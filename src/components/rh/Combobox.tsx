@@ -7,6 +7,8 @@ export type ComboboxOption = {
   label: string
   /** More words to match when searching, such as a city. */
   keywords?: string
+  /** A second, quieter line under the label. */
+  description?: string
 }
 
 const fold = (s: string) =>
@@ -27,6 +29,13 @@ export type ComboboxProps = {
   onValueChange?: (value: string) => void
   /** Shown in the list when nothing matches what was typed. */
   empty?: string
+  /**
+   * Searching happens elsewhere (on the server): each change of the typed text comes here and
+   * `options` are shown as given, unfiltered.
+   */
+  onSearch?: (text: string) => void
+  /** A line under the options, such as "Showing 20 of 279". */
+  footer?: string
   /** Goes on the text input, so a `<Field htmlFor>` label names it. */
   id?: string
   /** Submits the value with a native form through a hidden input. */
@@ -48,6 +57,8 @@ export function Combobox({
   value,
   onValueChange,
   empty = "Nothing matches.",
+  onSearch,
+  footer,
   id,
   name,
   disabled,
@@ -62,7 +73,10 @@ export function Combobox({
       onValueChange={(o: ComboboxOption | null) =>
         onValueChange?.(o?.value ?? "")
       }
-      filter={matches}
+      filter={onSearch ? null : matches}
+      onInputValueChange={
+        onSearch ? (text: string) => onSearch(text) : undefined
+      }
       itemToStringLabel={(o: ComboboxOption) => o.label}
       itemToStringValue={(o: ComboboxOption) => o.value}
       isItemEqualToValue={(a: ComboboxOption, b: ComboboxOption) =>
@@ -98,13 +112,19 @@ export function Combobox({
                   value={o}
                   className="rh-select-item"
                 >
-                  {o.label}
+                  <span className="rh-combo__opt">
+                    {o.label}
+                    {o.description ? (
+                      <span className="rh-combo__desc">{o.description}</span>
+                    ) : null}
+                  </span>
                   <BaseCombobox.ItemIndicator className="rh-select-item__check">
                     <Icon name="check" />
                   </BaseCombobox.ItemIndicator>
                 </BaseCombobox.Item>
               )}
             </BaseCombobox.List>
+            {footer ? <p className="rh-combo__foot">{footer}</p> : null}
           </BaseCombobox.Popup>
         </BaseCombobox.Positioner>
       </BaseCombobox.Portal>

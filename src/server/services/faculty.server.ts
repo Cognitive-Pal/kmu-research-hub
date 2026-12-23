@@ -1,25 +1,18 @@
 import { normaliseCnic, normaliseMobile } from "@/domain/students"
 import { AppError, pgCode, pgConstraint } from "@/lib/app-error"
+import { isOpen } from "@/domain/institute-choice"
 import { writeAudit } from "../repos/audit.server"
-import { getInstitute, registrableInstitutes } from "../repos/institutes.server"
+import { getInstitute } from "../repos/institutes.server"
 import { addMembership, cnicTaken, insertProfile } from "../repos/people.server"
 import { insertSupervisor } from "../repos/staff.server"
 import { verifyHuman } from "../turnstile.server"
 import type { Deps } from "../deps.server"
 import type { FacultyRegisterInput } from "@/domain/faculty"
 
-/** Faculty may join an institute while it sets up, so students find supervisors on day one. */
-const OPEN_STAGES = ["setting_up", "live"] as const
-
 const PICK_INSTITUTE = "Choose your institute from the list."
 const CNIC_TAKEN =
   "This CNIC is already registered. Sign in to that account, or contact your institute admin."
 const EMAIL_TAKEN = "An account with this email already exists."
-
-/** Institutes faculty can register for. Public. */
-export async function facultyRegistrationOptions(deps: Deps) {
-  return { institutes: await registrableInstitutes(deps.db, [...OPEN_STAGES]) }
-}
 
 /**
  * Creates a faculty account that is active at once and signs the person in (spec D2).
@@ -35,7 +28,8 @@ export async function registerFacultyAccount(
   const mobile = normaliseMobile(input.mobile)!
   // Checked before the auth user exists, so a refused form leaves nothing behind.
   const inst = await getInstitute(deps.db, input.instituteId)
-  if (!inst || !(OPEN_STAGES as ReadonlyArray<string>).includes(inst.stage))
+  // Faculty may join an institute while it sets up, so students find supervisors on day one.
+  if (!inst || !isOpen(inst.stage))
     throw new AppError("VALIDATION", PICK_INSTITUTE, {
       instituteId: PICK_INSTITUTE,
     })

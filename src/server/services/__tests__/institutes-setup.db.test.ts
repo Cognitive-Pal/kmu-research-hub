@@ -11,9 +11,9 @@ import {
 } from "@/server/services/institutes-setup.server"
 import {
   registerStudentAccount,
-  registrationOptions,
   saveAcademicDetails,
 } from "@/server/services/students.server"
+import { instituteChoice } from "@/server/services/institute-choice.server"
 import { testDeps } from "@/server/__tests__/helpers"
 import type { Viewer } from "@/domain/authz"
 
@@ -145,9 +145,9 @@ describe("institute setup", () => {
     await confirmProfile()
     await addBsn()
     await goLive(t.deps, kmu, "ins_ins")
-    const options = await registrationOptions(t.deps)
-    expect(options.institutes.map((i) => i.code)).toContain("INS")
-    const bsn = options.programs.find((p) => p.code === "BSN")!
+    const choice = await instituteChoice(t.deps, { id: "ins_ins" })
+    expect(choice?.institute).toMatchObject({ code: "INS", live: true })
+    const bsn = choice!.programs.find((p) => p.code === "BSN")!
     await saveAcademicDetails(t.deps, student, {
       ...details,
       instituteId: "ins_ins",

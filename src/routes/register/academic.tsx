@@ -1,5 +1,5 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router"
-import { useSuspenseQuery } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { Button, Checkbox, Notice } from "@/components/rh"
 import { AuthLayout } from "@/components/app/auth-layout"
@@ -14,7 +14,7 @@ import {
 } from "@/features/registration/academic-draft"
 import { academicRows } from "@/features/registration/academic-summary"
 import { saveAcademicFn } from "@/features/registration/registration.functions"
-import { registrationOptionsQuery } from "@/features/registration/registration.queries"
+import { instituteChoiceQuery } from "@/features/registration/institute-choice.queries"
 import {
   REGISTER_PITCH,
   RegistrationSteps,
@@ -39,8 +39,6 @@ export const Route = createFileRoute("/register/academic")({
     if (!hasRole(session, "student")) throw redirect({ to: "/" })
     return { session }
   },
-  loader: ({ context }) =>
-    context.queryClient.ensureQueryData(registrationOptionsQuery),
   head: () => ({ meta: [{ title: "Your academic details · Research Hub" }] }),
   component: RegisterAcademic,
   pendingComponent: RegisterAcademicPending,
@@ -83,12 +81,7 @@ function RegisterAcademicPending() {
         <RegistrationSteps current={1} />
         <div className="auth-form">
           <FormIntro />
-          <AcademicForm
-            value={emptyDraft}
-            onChange={() => {}}
-            errors={{}}
-            options={{ institutes: [], programs: [] }}
-          />
+          <AcademicForm value={emptyDraft} onChange={() => {}} errors={{}} />
           <WorkSection>
             <DirectoryFields
               value={emptyDirectoryDraft}
@@ -113,7 +106,6 @@ const names = (tags: Array<Tag>) => tags.map((t) => t.name).join(", ")
 
 function RegisterAcademic() {
   const { session } = Route.useRouteContext()
-  const { data: options } = useSuspenseQuery(registrationOptionsQuery)
   const navigate = useNavigate()
   const saveDirectory = useSaveDirectoryProfile()
   const [draft, setDraft] = useState<AcademicDraft>(emptyDraft)
@@ -123,6 +115,7 @@ function RegisterAcademic() {
   const [step, setStep] = useState<"form" | "confirm">("form")
   const [matches, setMatches] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const { data: choice } = useQuery(instituteChoiceQuery(draft.instituteId))
   const [busy, setBusy] = useState(false)
 
   function onContinue(e: React.FormEvent<HTMLFormElement>) {
@@ -179,7 +172,6 @@ function RegisterAcademic() {
               setDraft(next)
             }}
             errors={errors}
-            options={options}
           />
           <WorkSection>
             <DirectoryFields
@@ -214,7 +206,7 @@ function RegisterAcademic() {
                 Edit
               </Button>
             }
-            rows={academicRows(draft, options)}
+            rows={academicRows(draft, choice)}
           />
           <ReviewList
             title="What you work on"

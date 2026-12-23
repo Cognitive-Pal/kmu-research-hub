@@ -130,6 +130,10 @@ body {
 .rh-combo__input { flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: none; color: inherit; font: inherit; outline: none; text-overflow: ellipsis; }
 .rh-combo__input::placeholder { color: var(--ink-muted); opacity: 1; }
 .rh-combo__trigger { place-items: center; width: 32px; height: 32px; border: 0; background: none; border-radius: var(--radius-sm); cursor: pointer; }
+.rh-combo__opt { display: flex; flex-direction: column; padding: 6px 0; }
+.rh-combo__desc { font-size: 12.5px; line-height: 18px; color: var(--ink-muted); }
+.rh-select-item[data-selected] .rh-combo__desc { font-weight: 400; }
+.rh-combo__foot { padding: 8px 10px 6px; border-top: 1px solid var(--line); margin-top: 4px; font-size: 12.5px; color: var(--ink-muted); }
 .rh-combo__empty:not(:empty) { padding: 10px; font-size: 14px; color: var(--ink-muted); }
 .rh-select-pos { z-index: 80; outline: none; }
 .rh-select-pop {

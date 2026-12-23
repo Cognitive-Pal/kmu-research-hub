@@ -2,10 +2,7 @@ import { eq } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import { closeTestDb, resetTestDb, testDb } from "@/server/db/test-db.server"
 import { institutes, profiles, supervisors } from "@/server/db/schema.server"
-import {
-  facultyRegistrationOptions,
-  registerFacultyAccount,
-} from "@/server/services/faculty.server"
+import { registerFacultyAccount } from "@/server/services/faculty.server"
 import {
   registerStudentAccount,
   saveAcademicDetails,
@@ -160,14 +157,5 @@ describe("registerFacultyAccount", () => {
     const t = testDeps({ turnstile: { verify: async () => false } })
     await expect(registerFacultyAccount(t.deps, asma, null)).rejects.toThrow()
     expect(await testDb().select().from(profiles)).toEqual([])
-  })
-})
-
-describe("facultyRegistrationOptions", () => {
-  it("lists institutes that are setting up or live", async () => {
-    const { institutes: list } = await facultyRegistrationOptions(
-      testDeps().deps
-    )
-    expect(list.map((i) => i.code)).toEqual(["IPMR", "NEW"])
   })
 })

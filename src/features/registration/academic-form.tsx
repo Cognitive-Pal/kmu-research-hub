@@ -1,9 +1,12 @@
-import { Combobox, Field, Notice, Select, TextInput } from "@/components/rh"
+import { useQuery } from "@tanstack/react-query"
+import { Field, Notice, Select, TextInput } from "@/components/rh"
+import { standingOf } from "@/domain/institute-choice"
 import { PROGRAM_LEVELS, PROGRAM_LEVEL_LABELS } from "@/domain/students"
 import { batchOptions } from "./academic-draft"
 import { CardPhotoField } from "./card-photo-field"
+import { instituteChoiceQuery } from "./institute-choice.queries"
+import { InstitutePicker } from "./institute-picker"
 import type { AcademicDraft } from "./academic-draft"
-import type { RegistrationOptions } from "./registration.queries"
 
 const OTHER = { value: "other", label: "Other, please specify" }
 const STATUS_LABELS = { constituent: "Constituent", affiliated: "Affiliated" }
@@ -13,7 +16,6 @@ export type AcademicFormProps = {
   value: AcademicDraft
   onChange: (next: AcademicDraft) => void
   errors: Record<string, string>
-  options: RegistrationOptions
 }
 
 /** Where the student studies and their numbers. Used by registration and the profile page. */
@@ -21,16 +23,15 @@ export function AcademicForm({
   value: v,
   onChange,
   errors,
-  options,
 }: AcademicFormProps) {
   const set = (patch: Partial<AcademicDraft>) => onChange({ ...v, ...patch })
   const otherInstitute = v.instituteId === "other"
   const otherProgram = v.programId === "other"
-  const institute = options.institutes.find((i) => i.id === v.instituteId)
-  const programs = options.programs.filter(
-    (p) => p.instituteId === v.instituteId
-  )
+  const { data: choice } = useQuery(instituteChoiceQuery(v.instituteId))
+  const institute = choice?.institute
+  const programs = choice?.programs ?? []
   const program = programs.find((p) => p.id === v.programId)
+  const standing = institute ? standingOf(institute.live) : null
 
   const text = (
     name: keyof AcademicDraft,
@@ -78,28 +79,21 @@ export function AcademicForm({
           htmlFor="instituteId"
           error={errors.instituteId}
         >
-          <Combobox
+          <InstitutePicker
             id="instituteId"
             name="instituteId"
-            placeholder="Type your institute's name or code"
-            empty="No institute matches. Not listed? Clear the search and choose “Other, please specify” at the end."
             value={v.instituteId}
-            aria-invalid={errors.instituteId ? "true" : undefined}
-            onValueChange={(v) => {
-              const instituteId = v
+            withOther
+            invalid={!!errors.instituteId}
+            aria-describedby={
+              errors.instituteId ? "instituteId-err" : undefined
+            }
+            onChange={(instituteId) =>
               set({
                 instituteId,
                 programId: instituteId === "other" ? "other" : "",
               })
-            }}
-            options={[
-              ...options.institutes.map((i) => ({
-                value: i.id,
-                label: `${i.name} (${i.code})`,
-                keywords: i.city,
-              })),
-              OTHER,
-            ]}
+            }
           />
         </Field>
         {otherInstitute ? (
@@ -121,26 +115,31 @@ export function AcademicForm({
         )}
       </div>
 
-      <div className={otherProgram ? "g3o" : "g3w"}>
-        {otherProgram ? (
-          text("otherProgramName", "Program name")
-        ) : (
-          <Field label="Program" htmlFor="programId" error={errors.programId}>
-            <Select
-              id="programId"
-              name="programId"
-              placeholder="Choose your program"
-              value={v.programId}
-              disabled={!v.instituteId}
-              aria-invalid={errors.programId ? "true" : undefined}
-              onValueChange={(v) => set({ programId: v })}
-              options={[
-                ...programs.map((p) => ({ value: p.id, label: p.name })),
-                OTHER,
-              ]}
-            />
-          </Field>
-        )}
+      {standing ? (
+        <Notice
+          tone={institute?.live ? "success" : "review"}
+          title={standing.title}
+        >
+          {standing.detail}
+        </Notice>
+      ) : null}
+
+      <div className="g3w">
+        <Field label="Program" htmlFor="programId" error={errors.programId}>
+          <Select
+            id="programId"
+            name="programId"
+            placeholder="Choose your program"
+            value={v.programId}
+            disabled={!v.instituteId}
+            aria-invalid={errors.programId ? "true" : undefined}
+            onValueChange={(programId) => set({ programId })}
+            options={[
+              ...programs.map((p) => ({ value: p.id, label: p.name })),
+              OTHER,
+            ]}
+          />
+        </Field>
         {otherProgram ? (
           <Field
             label="Program level"
@@ -187,6 +186,11 @@ export function AcademicForm({
           />
         </Field>
       </div>
+      {otherProgram
+        ? text("otherProgramName", "Program name", {
+            hint: "As on your student card. You can still choose a program from the list above.",
+          })
+        : null}
 
       {otherInstitute ? (
         <Notice

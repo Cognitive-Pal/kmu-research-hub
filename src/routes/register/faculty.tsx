@@ -6,14 +6,7 @@ import {
 } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { z } from "zod"
-import {
-  Button,
-  Combobox,
-  Field,
-  Notice,
-  Select,
-  TextInput,
-} from "@/components/rh"
+import { Button, Field, Notice, Select, TextInput } from "@/components/rh"
 import { AuthLayout } from "@/components/app/auth-layout"
 import { PasswordInput } from "@/components/app/password-input"
 import { PasswordRules } from "@/components/app/password-rules"
@@ -31,17 +24,13 @@ import {
   SupervisorTrack,
 } from "@/features/onboarding/supervisor-track"
 import { registerFacultyFn } from "@/features/registration/faculty.functions"
-import { facultyOptionsQuery } from "@/features/registration/faculty.queries"
+import { InstitutePicker } from "@/features/registration/institute-picker"
 import { RegisterAs } from "@/features/registration/register-as"
 import { formError } from "@/lib/form-error"
 import type { TurnstileHandle } from "@/components/app/turnstile"
 
 export const Route = createFileRoute("/register/faculty")({
-  loader: ({ context }) =>
-    Promise.all([
-      loadTurnstileKey(context.queryClient),
-      context.queryClient.ensureQueryData(facultyOptionsQuery),
-    ]),
+  loader: ({ context }) => loadTurnstileKey(context.queryClient),
   head: () => ({ meta: [{ title: "Register as faculty · Research Hub" }] }),
   component: RegisterFaculty,
   pendingComponent: () => (
@@ -84,7 +73,6 @@ function Layout({ children }: { children?: React.ReactNode }) {
 function RegisterFaculty() {
   const navigate = useNavigate()
   const qc = useQueryClient()
-  const { data: options } = useSuspenseQuery(facultyOptionsQuery)
   const { data: siteKey } = useQuery(turnstileSiteKeyQuery)
   const [form, setForm] = useState(empty)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -148,11 +136,6 @@ function RegisterFaculty() {
   return (
     <Layout>
       {notice && <Notice tone="blocked">{notice}</Notice>}
-      {options.institutes.length ? null : (
-        <Notice tone="info" title="No institute has joined yet">
-          Faculty can register once KMU adds their institute.
-        </Notice>
-      )}
       <form onSubmit={onSubmit} className="auth-form" noValidate>
         <Field label="Full name" htmlFor="fullName" error={errors.fullName}>
           <TextInput {...inputProps("fullName")} autoComplete="name" />
@@ -192,15 +175,14 @@ function RegisterFaculty() {
           htmlFor="instituteId"
           error={errors.instituteId}
         >
-          <Combobox
-            {...selectProps("instituteId")}
-            placeholder="Type your institute's name or code"
-            empty="No institute matches. Try part of the name, the city or the code."
-            options={options.institutes.map((i) => ({
-              value: i.id,
-              label: `${i.name} (${i.code})`,
-              keywords: i.city,
-            }))}
+          <InstitutePicker
+            id="instituteId"
+            value={form.instituteId}
+            onChange={(v) => set("instituteId", v)}
+            invalid={!!errors.instituteId}
+            aria-describedby={
+              errors.instituteId ? "instituteId-err" : undefined
+            }
           />
         </Field>
         <Field

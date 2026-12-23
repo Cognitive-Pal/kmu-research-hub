@@ -14,7 +14,6 @@ import { saveAcademicFn } from "@/features/registration/registration.functions"
 import {
   myAcademicDetailsQuery,
   registrationKeys,
-  registrationOptionsQuery,
 } from "@/features/registration/registration.queries"
 import {
   DirectoryForm,
@@ -28,7 +27,6 @@ export const Route = createFileRoute("/_app/_student/profile")({
   staticData: { crumbs: ["My details"] },
   loader: ({ context: { queryClient } }) =>
     Promise.all([
-      queryClient.ensureQueryData(registrationOptionsQuery),
       queryClient.ensureQueryData(myAcademicDetailsQuery),
       queryClient.ensureQueryData(myDirectoryProfileQuery),
     ]),
@@ -52,12 +50,7 @@ function ProfilePending() {
             </SkelText>
           </p>
           <fieldset className="app-fieldset rh-skel-controls">
-            <AcademicForm
-              value={emptyDraft}
-              onChange={() => {}}
-              errors={{}}
-              options={{ institutes: [], programs: [] }}
-            />
+            <AcademicForm value={emptyDraft} onChange={() => {}} errors={{}} />
           </fieldset>
           <div className="auth-actions">
             <span />
@@ -86,7 +79,6 @@ function ProfilePage() {
 }
 
 function AcademicDetails() {
-  const { data: options } = useSuspenseQuery(registrationOptionsQuery)
   const { data: mine } = useSuspenseQuery(myAcademicDetailsQuery)
   const qc = useQueryClient()
   const [draft, setDraft] = useState<AcademicDraft>(
@@ -145,7 +137,6 @@ function AcademicDetails() {
             setDraft(next)
           }}
           errors={errors}
-          options={options}
         />
       </fieldset>
       {!mine.locked && (

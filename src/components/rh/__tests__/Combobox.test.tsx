@@ -65,6 +65,23 @@ describe("Combobox", () => {
     expect(screen.getByRole("option").textContent).toContain("Ayub")
   })
 
+  it("leaves the searching to the caller when given onSearch, and shows a footer", async () => {
+    const onSearch = vi.fn()
+    render(
+      <Combobox
+        id="i"
+        options={institutes}
+        value=""
+        onSearch={onSearch}
+        footer="Showing 3 of 279."
+      />
+    )
+    type("zzz")
+    expect(onSearch).toHaveBeenLastCalledWith("zzz")
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(3))
+    expect(screen.getByText("Showing 3 of 279.")).toBeTruthy()
+  })
+
   it("says so when nothing matches", async () => {
     render(
       <Combobox

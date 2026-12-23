@@ -6,13 +6,9 @@ import {
   normaliseMobile,
 } from "@/domain/students"
 import { normaliseEnrollment } from "@/domain/text"
+import { isOpen } from "@/domain/institute-choice"
 import { AppError, pgCode, pgConstraint } from "@/lib/app-error"
-import {
-  activePrograms,
-  getInstitute,
-  getProgram,
-  registrableInstitutes,
-} from "../repos/institutes.server"
+import { getInstitute, getProgram } from "../repos/institutes.server"
 import { getOwnFile } from "../repos/files.server"
 import {
   addMembership,
@@ -95,9 +91,10 @@ export async function saveAcademicDetails(
       // A student of an unlisted institute may still move to it once it goes live.
       if (s.firstConfirmedAt && s.instituteId)
         throw new AppError("CONFLICT", LOCKED)
+      let live = false
       if (instituteId) {
         const inst = await getInstitute(tx, instituteId)
-        if (inst?.stage !== "live")
+        if (!inst || !isOpen(inst.stage))
           throw new AppError(
             "VALIDATION",
             "Choose your institute from the list.",
@@ -105,6 +102,7 @@ export async function saveAcademicDetails(
               instituteId: "Choose your institute from the list.",
             }
           )
+        live = inst.stage === "live"
         if (!otherProgram) {
           const p = await getProgram(tx, input.programId)
           if (!p || p.instituteId !== instituteId || !p.active)
@@ -164,7 +162,7 @@ export async function saveAcademicDetails(
         instituteId,
         data: { other },
       })
-      return { limited: other }
+      return { limited: other || !live }
     })
   } catch (error) {
     // Two people saving the same number at once: the unique index decides.
@@ -174,16 +172,6 @@ export async function saveAcademicDetails(
         : new AppError("CONFLICT", TAKEN, { enrollmentNo: TAKEN })
     throw error
   }
-}
-
-/** Live institutes and their programs, for the registration lists. Public. */
-export async function registrationOptions(deps: Deps) {
-  const list = await registrableInstitutes(deps.db)
-  const progs = await activePrograms(
-    deps.db,
-    list.map((i) => i.id)
-  )
-  return { institutes: list, programs: progs }
 }
 
 /** The stored details in form shape, for the profile page. */
@@ -222,8 +210,10 @@ export async function studentHome(deps: Deps, viewer: Viewer) {
   const detailsDone = Boolean(s?.detailsCompletedAt)
   return {
     detailsDone,
-    limited: detailsDone && !s?.instituteId,
+    // Sending research waits until the student's institute is live.
+    limited: detailsDone && inst?.stage !== "live",
     instituteName: inst?.name ?? s?.otherInstituteName ?? null,
+    instituteLive: inst?.stage === "live",
     programName: prog?.name ?? s?.otherProgramName ?? null,
     semester: s?.semester ?? null,
     confirmedOnce: Boolean(s?.firstConfirmedAt),
