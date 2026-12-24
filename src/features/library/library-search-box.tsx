@@ -16,9 +16,11 @@ const MIN_CHARS = 2
  */
 export function LibrarySearchBox({
   value: initial,
+  placeholder = "Search by title, keyword or supervisor",
   onSearch,
 }: {
   value?: string
+  placeholder?: string
   onSearch: (query: string) => void
 }) {
   const navigate = useNavigate()
@@ -63,7 +65,7 @@ export function LibrarySearchBox({
           type="search"
           name="q"
           aria-label="Search research"
-          placeholder="Search by title, keyword or supervisor"
+          placeholder={placeholder}
         />
         <Button variant="primary" type="submit">
           Search

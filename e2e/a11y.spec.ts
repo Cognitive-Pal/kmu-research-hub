@@ -4,6 +4,7 @@ import { hydrated, stateFile } from "./fixtures"
 import type { Role } from "./fixtures"
 
 const PAGES: Array<{ path: string; as?: Role }> = [
+  { path: "/" },
   { path: "/library" },
   { path: "/people" },
   { path: "/sign-in" },
@@ -24,7 +25,8 @@ for (const { path, as } of PAGES)
       test(`${path} has no serious accessibility problems (${colorScheme})`, async ({
         page,
       }) => {
-        await page.emulateMedia({ colorScheme })
+        // Reduced motion: axe reads the finished page, not a frame of the homepage's entrance.
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" })
         await page.goto(path)
         await hydrated(page)
         const { violations } = await new AxeBuilder({ page })
