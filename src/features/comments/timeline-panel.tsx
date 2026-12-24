@@ -8,7 +8,9 @@ import {
   Panel,
   SkelFill,
   SkelText,
+  SkeletonScope,
   TextArea,
+  useInSkeleton,
 } from "@/components/rh"
 import { formatListDate } from "@/domain/dates"
 import { isAppError } from "@/lib/app-error"
@@ -24,6 +26,17 @@ const FIELD_LABEL: Record<string, string> = {
   keywords: "Keywords",
 }
 
+/** A short history of usual length, for a skeleton (oldest first, as the server sends it). */
+const SAMPLE_TIMELINE: Array<TimelineEntry> = [
+  "Idea saved as a draft",
+  "Sent to the supervisor",
+].map((text) => ({
+  at: new Date(2026, 11, 5),
+  who: "Research Hub",
+  kind: "sample",
+  text,
+}))
+
 /** History and comments in one list, newest first, with a comment box for those who may comment. */
 export function TimelinePanel({
   researchId,
@@ -35,19 +48,20 @@ export function TimelinePanel({
   /** Who a new comment reaches, shown next to the button. */
   notifyNote?: string
 }) {
-  const { data: items } = useQuery(timelineQuery(researchId))
+  // A page skeleton draws a sample history instead of fetching one.
+  const skeleton = useInSkeleton()
+  const { data: items } = useQuery({
+    ...timelineQuery(researchId),
+    enabled: !skeleton,
+  })
   return (
     <Panel title="Activity">
-      {!items ? (
-        <ThreadSkeleton />
-      ) : items.length ? (
-        <ul className="thread">
-          {[...items].reverse().map((e, i) => (
-            <Entry key={`${e.kind}-${i}`} entry={e} />
-          ))}
-        </ul>
+      {items ? (
+        <Thread items={items} />
       ) : (
-        <p className="muted-s">Nothing here yet.</p>
+        <SkeletonScope>
+          <Thread items={SAMPLE_TIMELINE} />
+        </SkeletonScope>
       )}
       {canComment ? (
         <CommentBox researchId={researchId} notifyNote={notifyNote} />
@@ -56,42 +70,14 @@ export function TimelinePanel({
   )
 }
 
-/** The activity while it loads: entries of usual size. */
-function ThreadSkeleton() {
+function Thread({ items }: { items: Array<TimelineEntry> }) {
+  if (!items.length) return <p className="muted-s">Nothing here yet.</p>
   return (
     <ul className="thread">
-      {["Sent to the supervisor", "Idea saved as a draft"].map((text) => (
-        <li key={text}>
-          <SkelFill>
-            <Avatar name="Research Hub" />
-          </SkelFill>
-          <div>
-            <p className="who">
-              <SkelText>{text}</SkelText>
-              <time>
-                <SkelText>5 Dec 2026</SkelText>
-              </time>
-            </p>
-          </div>
-        </li>
+      {[...items].reverse().map((e, i) => (
+        <Entry key={`${e.kind}-${i}`} entry={e} />
       ))}
     </ul>
-  )
-}
-
-/** The whole panel while the page loads. */
-export function TimelinePanelSkeleton({
-  canComment,
-  notifyNote,
-}: {
-  canComment: boolean
-  notifyNote?: string
-}) {
-  return (
-    <Panel title="Activity">
-      <ThreadSkeleton />
-      {canComment ? <CommentBox researchId="" notifyNote={notifyNote} /> : null}
-    </Panel>
   )
 }
 
@@ -99,16 +85,24 @@ function Entry({ entry: e }: { entry: TimelineEntry }) {
   const comment = e.kind === "comment"
   return (
     <li>
-      <Avatar name={e.who ?? "Research Hub"} />
+      <SkelFill>
+        <Avatar name={e.who ?? "Research Hub"} />
+      </SkelFill>
       <div>
         <p className="who">
-          {comment ? (e.who ?? "Someone") : e.text}
+          <SkelText>{comment ? (e.who ?? "Someone") : e.text}</SkelText>
           <time>
-            {e.role ? `${e.role} · ` : ""}
-            {formatListDate(e.at)}
+            <SkelText>
+              {e.role ? `${e.role} · ` : ""}
+              {formatListDate(e.at)}
+            </SkelText>
           </time>
         </p>
-        {comment ? <p>{e.text}</p> : null}
+        {comment ? (
+          <p>
+            <SkelText>{e.text}</SkelText>
+          </p>
+        ) : null}
         {e.fields?.length ? (
           <div className="diff">
             {e.fields.map((f) => (
@@ -171,7 +165,9 @@ function CommentBox({
         </p>
       ) : null}
       <div className="reply__foot">
-        <span className="muted-s">{notifyNote ?? ""}</span>
+        <span className="muted-s">
+          {notifyNote ? <SkelText>{notifyNote}</SkelText> : null}
+        </span>
         <Button
           type="submit"
           variant="primary"

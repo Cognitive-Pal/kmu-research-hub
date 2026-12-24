@@ -5,9 +5,12 @@ import {
   Combobox,
   DataTable,
   EmptyState,
+  SAMPLE,
   Select,
   SkelText,
+  useInSkeleton,
 } from "@/components/rh"
+import { PendingPage } from "@/components/app/route-states"
 import { AUDIT_ACTIONS, auditActionLabel } from "@/domain/audit"
 import { formatDateTime } from "@/domain/dates"
 import { auditLogQuery } from "./ops.queries"
@@ -18,10 +21,6 @@ const ACTION_OPTIONS = [
   ...Object.entries(AUDIT_ACTIONS).map(([value, label]) => ({ value, label })),
 ]
 
-/**
- * The audit log, newest first, 50 rows at a time. KMU admins pass `institutes` to get the
- * institute column and filter; an institute admin's list is limited to their institute on the server.
- */
 const auditColumns = (withInstitute: boolean) => [
   { key: "when", label: "When", width: 170 },
   { key: "what", label: "What" },
@@ -30,50 +29,22 @@ const auditColumns = (withInstitute: boolean) => [
   { key: "subject", label: "Record", width: 200 },
 ]
 
-/** The log while it loads: the same filters and columns, with rows of sample size. */
-export function AuditLogSkeleton({ withInstitute = false }) {
-  return (
-    <>
-      <div className="acc-tools">
-        <div className="audit-filters">
-          <Select aria-label="Action" options={ACTION_OPTIONS} value="" />
-          {withInstitute ? (
-            <Select
-              aria-label="Institute"
-              options={[{ value: "", label: "All institutes" }]}
-              value=""
-            />
-          ) : null}
-        </div>
-      </div>
-      <DataTable
-        className="audit-t"
-        columns={auditColumns(withInstitute)}
-        rows={["a", "b", "c", "d", "e", "f"].map((key) => ({
-          key,
-          when: (
-            <span className="audit-when">
-              <SkelText>5 Dec 2026, 14:32</SkelText>
-            </span>
-          ),
-          what: <SkelText>Supervisor added</SkelText>,
-          who: (
-            <Button variant="link">
-              <SkelText>Dr. Farah Naz</SkelText>
-            </Button>
-          ),
-          inst: <SkelText>IPMR</SkelText>,
-          subject: (
-            <code className="audit-subject">
-              <SkelText>3b5fb3ff-259a-40b5-bb2e-1b4d5e37e953</SkelText>
-            </code>
-          ),
-        }))}
-      />
-    </>
-  )
-}
+/** Rows of usual size, for a skeleton. */
+const SAMPLE_ROWS: Array<AuditRow> = [0, 1, 2, 3, 4, 5].map((i) => ({
+  id: `sample-${i}`,
+  action: "supervisor.registered",
+  subjectType: "profile",
+  subjectId: "3b5fb3ff-259a-40b5-bb2e-1b4d5e37e953",
+  createdAt: new Date(2026, 11, 5, 14, 32),
+  actorId: "sample",
+  actorName: SAMPLE.supervisor,
+  instituteCode: "IPMR",
+}))
 
+/**
+ * The audit log, newest first, 50 rows at a time. KMU admins pass `institutes` to get the
+ * institute column and filter; an institute admin's list is limited to their institute on the server.
+ */
 export function AuditLogView({
   institutes,
 }: {
@@ -81,26 +52,23 @@ export function AuditLogView({
 }) {
   const [filters, setFilters] = useState<AuditFilters>({})
   const [actorName, setActorName] = useState<string | null>(null)
-  const q = useInfiniteQuery(auditLogQuery(filters))
-  const rows = q.data?.pages.flatMap((p) => p.rows) ?? []
+  // A page skeleton draws sample rows instead of fetching.
+  const skeleton = useInSkeleton()
+  const q = useInfiniteQuery({ ...auditLogQuery(filters), enabled: !skeleton })
+  const rows = skeleton
+    ? SAMPLE_ROWS
+    : (q.data?.pages.flatMap((p) => p.rows) ?? [])
   const set = (patch: AuditFilters) => setFilters({ ...filters, ...patch })
-
-  const columns = auditColumns(!!institutes)
-
-  const who = (r: AuditRow) =>
-    r.actorId ? (
-      <Button
-        variant="link"
-        onClick={() => {
-          set({ actorId: r.actorId ?? undefined })
-          setActorName(r.actorName ?? r.actorId)
-        }}
-      >
-        {r.actorName ?? r.actorId}
-      </Button>
-    ) : (
-      <span className="muted-s">System</span>
-    )
+  const table = (rows: Array<AuditRow>) => (
+    <AuditTable
+      rows={rows}
+      withInstitute={!!institutes}
+      onActor={(r) => {
+        set({ actorId: r.actorId ?? undefined })
+        setActorName(r.actorName ?? r.actorId)
+      }}
+    />
+  )
 
   return (
     <>
@@ -139,21 +107,10 @@ export function AuditLogView({
         </div>
       </div>
       {rows.length ? (
-        <DataTable
-          className="audit-t"
-          columns={columns}
-          rows={rows.map((r) => ({
-            key: r.id,
-            when: (
-              <span className="audit-when">{formatDateTime(r.createdAt)}</span>
-            ),
-            what: auditActionLabel(r.action),
-            who: who(r),
-            inst: r.instituteCode ?? <span className="muted-s">–</span>,
-            subject: <code className="audit-subject">{r.subjectId}</code>,
-          }))}
-        />
-      ) : q.isPending ? null : (
+        table(rows)
+      ) : q.isPending ? (
+        <PendingPage>{table(SAMPLE_ROWS)}</PendingPage>
+      ) : (
         <EmptyState
           icon="table"
           title="Nothing logged here yet"
@@ -171,5 +128,46 @@ export function AuditLogView({
         </div>
       ) : null}
     </>
+  )
+}
+
+function AuditTable({
+  rows,
+  withInstitute,
+  onActor,
+}: {
+  rows: Array<AuditRow>
+  withInstitute: boolean
+  onActor: (r: AuditRow) => void
+}) {
+  return (
+    <DataTable
+      className="audit-t"
+      columns={auditColumns(withInstitute)}
+      rows={rows.map((r) => ({
+        key: r.id,
+        when: (
+          <span className="audit-when">
+            <SkelText>{formatDateTime(r.createdAt)}</SkelText>
+          </span>
+        ),
+        what: auditActionLabel(r.action),
+        who: r.actorId ? (
+          <Button variant="link" onClick={() => onActor(r)}>
+            <SkelText>{r.actorName ?? r.actorId}</SkelText>
+          </Button>
+        ) : (
+          <span className="muted-s">
+            <SkelText>System</SkelText>
+          </span>
+        ),
+        inst: r.instituteCode ?? <span className="muted-s">–</span>,
+        subject: (
+          <code className="audit-subject">
+            <SkelText>{r.subjectId}</SkelText>
+          </code>
+        ),
+      }))}
+    />
   )
 }

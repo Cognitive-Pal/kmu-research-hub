@@ -1,14 +1,7 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import {
-  Button,
-  Field,
-  Icon,
-  SkelFill,
-  SkelText,
-  TextInput,
-} from "@/components/rh"
+import { Button, Field, Icon, SkelText, TextInput } from "@/components/rh"
 import { AuthLayout } from "@/components/app/auth-layout"
 import { PendingPage } from "@/components/app/route-states"
 import { PasswordInput } from "@/components/app/password-input"
@@ -17,6 +10,7 @@ import { acceptInvitationFn } from "@/features/onboarding/onboarding.functions"
 import { invitationQuery } from "@/features/onboarding/onboarding.queries"
 import { newPasswordIssue } from "@/domain/passwords"
 import { isAppError } from "@/lib/app-error"
+import type { Invitation } from "@/features/onboarding/onboarding.queries"
 
 export const Route = createFileRoute("/invite/$token")({
   loader: ({ context, params }) =>
@@ -26,80 +20,63 @@ export const Route = createFileRoute("/invite/$token")({
   pendingComponent: InvitePending,
 })
 
-/** The password form with the invited person's name and email drawn as placeholders. */
+/** The password form with a sample name and email drawn as placeholders. */
 function InvitePending() {
   return (
-    <AuthLayout pitch="Every idea checked. Every thesis kept.">
+    <AuthLayout pitch={PITCH}>
       <PendingPage>
-        <h1 className="auth-h">
-          <SkelText>Welcome, Dr. Amina Yousafzai</SkelText>
-        </h1>
-        <p className="auth-sub">
-          Choose a password to finish setting up your account.
-        </p>
-        <div className="auth-form rh-skel-controls">
-          <Field
-            label="Email"
-            hint={
-              <SkelText>Ask the person who invited you to change it.</SkelText>
-            }
-          >
-            <TextInput readOnly />
-          </Field>
-          <Field label="New password">
-            <PasswordInput readOnly />
-          </Field>
-          <PasswordRules
-            rules={[
-              { label: "8 or more characters", ok: false },
-              { label: "Not your email or name", ok: false },
-            ]}
-          />
-          <div className="auth-actions">
-            <span />
-            <SkelFill>
-              <Button variant="primary" iconRight="arrow-right">
-                Set password and continue
-              </Button>
-            </SkelFill>
-          </div>
-        </div>
+        <InviteForm
+          token=""
+          invite={{
+            name: "Dr. Amina Yousafzai",
+            email: "amina@example.com",
+            purpose: "supervisor",
+            instituteCode: null,
+          }}
+        />
       </PendingPage>
     </AuthLayout>
   )
 }
 
+const PITCH = "Every idea checked. Every thesis kept."
 const GONE =
   "This link has expired or was already used. Ask your institute admin for a new one."
 
 function Invite() {
   const { token } = Route.useParams()
   const { data: invite } = useSuspenseQuery(invitationQuery(token))
+  return (
+    <AuthLayout pitch={PITCH}>
+      {invite ? (
+        <InviteForm token={token} invite={invite} />
+      ) : (
+        <>
+          <div className="bigic bigic--wait">
+            <Icon name="clock" />
+          </div>
+          <h1 className="auth-h">This link no longer works</h1>
+          <p className="auth-sub">{GONE}</p>
+          <p className="auth-small">
+            Already set your password? <Link to="/sign-in">Sign in</Link>
+          </p>
+        </>
+      )}
+    </AuthLayout>
+  )
+}
+
+function InviteForm({ token, invite }: { token: string; invite: Invitation }) {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-
-  if (!invite)
-    return (
-      <AuthLayout pitch="Every idea checked. Every thesis kept.">
-        <div className="bigic bigic--wait">
-          <Icon name="clock" />
-        </div>
-        <h1 className="auth-h">This link no longer works</h1>
-        <p className="auth-sub">{GONE}</p>
-        <p className="auth-small">
-          Already set your password? <Link to="/sign-in">Sign in</Link>
-        </p>
-      </AuthLayout>
-    )
-
   const pw = password.toLowerCase()
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const issue = newPasswordIssue(password, invite!)
+    const issue = newPasswordIssue(password, invite)
     setError(issue)
     if (issue) return
     setBusy(true)
@@ -119,8 +96,10 @@ function Invite() {
   }
 
   return (
-    <AuthLayout pitch="Every idea checked. Every thesis kept.">
-      <h1 className="auth-h">Welcome, {invite.name}</h1>
+    <>
+      <h1 className="auth-h">
+        Welcome, <SkelText>{invite.name}</SkelText>
+      </h1>
       <p className="auth-sub">
         Choose a password to finish setting up your account.
       </p>
@@ -174,6 +153,6 @@ function Invite() {
           </Button>
         </div>
       </form>
-    </AuthLayout>
+    </>
   )
 }

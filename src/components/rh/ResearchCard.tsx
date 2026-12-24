@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router"
 import { Icon } from "./Icon"
 import { ResearchId } from "./ResearchId"
 import { SkelFill, SkelText } from "./Skeleton"
-import { SAMPLE } from "./skeleton-samples"
 import { cx } from "./cx"
 import type { ReactNode } from "react"
 import type { LinkOptions } from "@tanstack/react-router"
@@ -44,32 +43,40 @@ export function ResearchCard(p: ResearchCardProps) {
   return (
     <article className={cx("rh-rcard", p.className)}>
       <Link {...p.link} className="rh-rcard__title">
-        {mark(p.title, p.highlight)}
+        <SkelText>{mark(p.title, p.highlight)}</SkelText>
       </Link>
       <p className="rh-rcard__people">
-        {p.student}
+        <SkelText>{p.student}</SkelText>
         <span> · Supervised by </span>
-        {p.supervisor}
+        <SkelText>{p.supervisor}</SkelText>
         {p.coSupervisor ? (
           <>
             <span>, co-supervised by </span>
-            {p.coSupervisor}
+            <SkelText>{p.coSupervisor}</SkelText>
           </>
         ) : null}
       </p>
       {p.abstract ? (
-        <p className="rh-rcard__abs">{mark(p.abstract, p.highlight)}</p>
+        <p className="rh-rcard__abs">
+          <SkelText>{mark(p.abstract, p.highlight)}</SkelText>
+        </p>
       ) : null}
       <div className="rh-rcard__meta">
         {p.status}
         {p.id ? <ResearchId value={p.id} /> : null}
-        <span>{p.program}</span>
+        <span>
+          <SkelText>{p.program}</SkelText>
+        </span>
         <i className="sep" />
-        <span>{p.institute}</span>
+        <span>
+          <SkelText>{p.institute}</SkelText>
+        </span>
         {p.year ? (
           <>
             <i className="sep" />
-            <span className="tnum">{p.year}</span>
+            <span className="tnum">
+              <SkelText>{p.year}</SkelText>
+            </span>
           </>
         ) : null}
         {p.pdf ? (
@@ -78,38 +85,6 @@ export function ResearchCard(p: ResearchCardProps) {
             Thesis PDF
           </span>
         ) : null}
-      </div>
-    </article>
-  )
-}
-
-/** A result while loading: sample text of usual length in the same places. */
-export function ResearchCardSkeleton({ className }: { className?: string }) {
-  return (
-    <article className={cx("rh-rcard", className)}>
-      <span className="rh-rcard__title">
-        <SkelText>{SAMPLE.title}</SkelText>
-      </span>
-      <p className="rh-rcard__people">
-        <SkelText>
-          {SAMPLE.student} · Supervised by {SAMPLE.supervisor}
-        </SkelText>
-      </p>
-      <div className="rh-rcard__meta">
-        <SkelFill>
-          <ResearchId value={SAMPLE.researchId} />
-        </SkelFill>
-        <span>
-          <SkelText>DPT</SkelText>
-        </span>
-        <i className="sep" />
-        <span>
-          <SkelText>IPMR</SkelText>
-        </span>
-        <i className="sep" />
-        <span className="tnum">
-          <SkelText>2025</SkelText>
-        </span>
       </div>
     </article>
   )

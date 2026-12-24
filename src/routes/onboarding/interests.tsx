@@ -3,11 +3,11 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { AuthLayout } from "@/components/app/auth-layout"
 import { PendingPage } from "@/components/app/route-states"
 import { homePathFor } from "@/domain/home"
+import { DirectoryForm } from "@/features/tags/directory-form"
 import {
-  DirectoryForm,
-  DirectoryFormSkeleton,
-} from "@/features/tags/directory-form"
-import { myDirectoryProfileQuery } from "@/features/tags/tags.queries"
+  EMPTY_DIRECTORY_PROFILE,
+  myDirectoryProfileQuery,
+} from "@/features/tags/tags.queries"
 import { requireRoleRoute } from "@/lib/guards"
 
 /** Where the route guard sends a student or supervisor who has no interest or no skill yet. */
@@ -46,7 +46,7 @@ function InterestsPending() {
   return (
     <PendingPage>
       <Layout>
-        <DirectoryFormSkeleton submitLabel="Continue" />
+        <DirectoryForm saved={EMPTY_DIRECTORY_PROFILE} submitLabel="Continue" />
       </Layout>
     </PendingPage>
   )

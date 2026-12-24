@@ -22,10 +22,12 @@ const needsAdmin = (r: Pick<InstituteListRow, "stage" | "admins">) =>
 
 export function NoAdminChip() {
   return (
-    <span className="no-admin">
-      <Icon name="alert" />
-      No admin
-    </span>
+    <SkelFill>
+      <span className="no-admin">
+        <Icon name="alert" />
+        No admin
+      </span>
+    </SkelFill>
   )
 }
 
@@ -39,19 +41,23 @@ export function InstitutesTable({ rows }: { rows: Array<InstituteListRow> }) {
         i: (
           <div className="inst">
             <Link to="/kmu/institutes/$id" params={{ id: r.id }}>
-              {r.name}
+              <SkelText>{r.name}</SkelText>
             </Link>
             <span>
-              {r.city}
-              {r.stage === "requested"
-                ? ` · requested ${dayLabel(r.createdAt, now)}`
-                : ""}
+              <SkelText>
+                {r.city}
+                {r.stage === "requested"
+                  ? ` · requested ${dayLabel(r.createdAt, now)}`
+                  : ""}
+              </SkelText>
             </span>
           </div>
         ),
         c: (
           <span className="code">
-            {r.stage === "declined" ? r.code.split("-")[0] : r.code}
+            <SkelText>
+              {r.stage === "declined" ? r.code.split("-")[0] : r.code}
+            </SkelText>
           </span>
         ),
         t: r.status === "constituent" ? "Constituent" : "Affiliated",
@@ -60,48 +66,6 @@ export function InstitutesTable({ rows }: { rows: Array<InstituteListRow> }) {
         p: count(r.programs),
         v: count(r.supervisors),
         n: count(r.students),
-      }))}
-    />
-  )
-}
-
-const SAMPLE = [
-  ["Institute of Physical Medicine and Rehabilitation", "IPMR", "live"],
-  ["Peshawar Institute of Cardiology", "PIC", "live"],
-  ["Institute of Public Health and Social Sciences", "IPHSS", "setting_up"],
-  ["Swat College of Rehabilitation Sciences", "SCRS", "live"],
-] as const
-
-/** The table while it loads: the same columns, with rows of typical size. */
-export function InstitutesTableSkeleton() {
-  return (
-    <DataTable
-      columns={COLUMNS}
-      rows={SAMPLE.map(([name, code, stage]) => ({
-        key: code,
-        i: (
-          <div className="inst">
-            <SkelText>{name}</SkelText>
-            <span>
-              <SkelText>Peshawar</SkelText>
-            </span>
-          </div>
-        ),
-        c: (
-          <span className="code">
-            <SkelText>{code}</SkelText>
-          </span>
-        ),
-        t: <SkelText>Constituent</SkelText>,
-        s: (
-          <SkelFill>
-            <StageChip stage={stage} />
-          </SkelFill>
-        ),
-        a: <SkelText>Assigned</SkelText>,
-        p: <SkelText>2</SkelText>,
-        v: <SkelText>5</SkelText>,
-        n: <SkelText>4</SkelText>,
       }))}
     />
   )

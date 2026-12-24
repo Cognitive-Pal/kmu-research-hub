@@ -5,13 +5,16 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query"
 import { useState } from "react"
-import { EmptyState, Notice, SearchBar, SkelText } from "@/components/rh"
+import {
+  EmptyState,
+  Notice,
+  SAMPLE,
+  SearchBar,
+  SkelText,
+} from "@/components/rh"
 import { LoadError, PendingPage } from "@/components/app/route-states"
 import { RowActionDialog } from "@/features/supervisors/row-action-dialog"
-import {
-  SupervisorsTable,
-  SupervisorsTableSkeleton,
-} from "@/features/supervisors/supervisors-table"
+import { SupervisorsTable } from "@/features/supervisors/supervisors-table"
 import { useMarkFacultySeen } from "@/features/supervisors/supervisors.mutations"
 import {
   adminInstituteQuery,
@@ -29,38 +32,42 @@ export const Route = createFileRoute("/_app/admin/supervisors")({
   pendingComponent: SupervisorsPending,
 })
 
-function Head({ code }: { code?: string }) {
+function Head({ code }: { code: string }) {
   return (
     <div className="rh-pagehead">
       <div className="rh-pagehead__txt">
         <h1>Supervisors</h1>
         <p>
-          Faculty who registered for {code ?? <SkelText>IPMR</SkelText>}.
-          Students can choose anyone active. Deactivate an account you do not
-          recognise.
+          Faculty who registered for <SkelText>{code}</SkelText>. Students can
+          choose anyone active. Deactivate an account you do not recognise.
         </p>
       </div>
     </div>
   )
 }
 
+const SAMPLE_ROWS: Array<SupervisorRow> = [
+  SAMPLE.supervisor,
+  "Dr. Imran Ullah",
+  "Dr. Saima Gul",
+  "Dr. Asad Khan",
+].map((name, i) => ({
+  userId: `sample-${i}`,
+  name,
+  designation: "Assistant Professor",
+  cnic: "1730112345671",
+  mobile: "03339182736",
+  registeredAt: new Date(2026, 11, 5),
+  isNew: false,
+  active: true,
+  lastSignInAt: null,
+  waitingRequests: 0,
+}))
+
 function SupervisorsPending() {
-  const { instituteId } = Route.useRouteContext()
-  const { data: inst } = useQuery(adminInstituteQuery(instituteId))
   return (
     <PendingPage>
-      <Head code={inst?.code} />
-      <div className="acc-tools">
-        <span className="acc-count">
-          <SkelText>5 supervisors</SkelText>
-        </span>
-        <SearchBar
-          size="md"
-          label="Search supervisors"
-          placeholder="Search supervisors"
-        />
-      </div>
-      <SupervisorsTableSkeleton />
+      <SupervisorsView code="IPMR" rows={SAMPLE_ROWS} search="" />
     </PendingPage>
   )
 }
@@ -78,6 +85,37 @@ function Supervisors() {
     ...supervisorsQuery(instituteId, search),
     placeholderData: keepPreviousData,
   })
+  return (
+    <SupervisorsView
+      code={inst.code}
+      rows={rows}
+      search={search}
+      onSearch={setSearch}
+      busy={isPlaceholderData}
+      failed={isError}
+      onRetry={() => void refetch()}
+    />
+  )
+}
+
+function SupervisorsView({
+  code,
+  rows,
+  search,
+  onSearch,
+  busy,
+  failed,
+  onRetry,
+}: {
+  code: string
+  rows: Array<SupervisorRow>
+  search: string
+  onSearch?: (q: string) => void
+  /** The rows belong to the previous search; the new ones are loading. */
+  busy?: boolean
+  failed?: boolean
+  onRetry?: () => void
+}) {
   const markSeen = useMarkFacultySeen()
   const fresh = rows.filter((r) => r.isNew).length
   const [rowAction, setRowAction] = useState<{
@@ -87,7 +125,7 @@ function Supervisors() {
 
   return (
     <>
-      <Head code={inst.code} />
+      <Head code={code} />
       {fresh ? (
         <Notice
           tone="info"
@@ -101,23 +139,22 @@ function Supervisors() {
         <>
           <div className="acc-tools">
             <span className="acc-count">
-              {rows.length} {rows.length === 1 ? "supervisor" : "supervisors"}
+              <SkelText>
+                {rows.length} {rows.length === 1 ? "supervisor" : "supervisors"}
+              </SkelText>
             </span>
             <SearchBar
               size="md"
               label="Search supervisors"
               placeholder="Search supervisors"
               value={search}
-              onSearch={setSearch}
+              onSearch={onSearch}
             />
           </div>
-          {isError ? (
-            <LoadError
-              what="The supervisor list"
-              onRetry={() => void refetch()}
-            />
+          {failed ? (
+            <LoadError what="The supervisor list" onRetry={() => onRetry?.()} />
           ) : rows.length ? (
-            <div className="rh-busy" aria-busy={isPlaceholderData}>
+            <div className="rh-busy" aria-busy={busy}>
               <SupervisorsTable
                 rows={rows}
                 onAction={(action, row) => setRowAction({ action, row })}

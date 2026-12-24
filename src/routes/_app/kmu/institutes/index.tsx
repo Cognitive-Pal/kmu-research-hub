@@ -14,13 +14,12 @@ import {
 import { INSTITUTE_PAGE_SIZE, instituteListInput } from "@/domain/institutes"
 import { pageList } from "@/domain/library"
 import { AddInstituteDialog } from "@/features/institutes/add-institute-dialog"
-import {
-  InstitutesTable,
-  InstitutesTableSkeleton,
-} from "@/features/institutes/institutes-table"
+import { InstitutesTable } from "@/features/institutes/institutes-table"
 import { institutesQuery } from "@/features/institutes/institutes.queries"
 import type {
+  InstituteListRow,
   InstituteListState,
+  InstitutesList,
   StageFilter,
 } from "@/features/institutes/institutes.queries"
 
@@ -60,7 +59,6 @@ const TABS = [
   { id: "suspended", label: "Suspended" },
   { id: "declined", label: "Declined" },
 ] as const
-const KPIS = ["Live", "Setting up", "Requests to review", "Students registered"]
 
 function Head({ onAdd }: { onAdd?: () => void }) {
   return (
@@ -76,57 +74,79 @@ function Head({ onAdd }: { onAdd?: () => void }) {
   )
 }
 
+const SAMPLE_LIST: InstitutesList = {
+  institutes: [
+    ["Institute of Physical Medicine and Rehabilitation", "IPMR", "live"],
+    ["Peshawar Institute of Cardiology", "PIC", "live"],
+    ["Institute of Public Health and Social Sciences", "IPHSS", "setting_up"],
+    ["Swat College of Rehabilitation Sciences", "SCRS", "live"],
+  ].map(([name, code, stage]) => ({
+    id: code!,
+    name: name!,
+    code: code!,
+    city: "Peshawar",
+    status: "constituent",
+    stage: stage as InstituteListRow["stage"],
+    requestRef: null,
+    createdAt: new Date(2026, 11, 5),
+    admins: 1,
+    research: 30,
+    programs: 2,
+    supervisors: 5,
+    students: 40,
+  })),
+  total: 4,
+  withoutAdmin: 0,
+  counts: {
+    requested: 0,
+    setting_up: 1,
+    live: 3,
+    suspended: 0,
+    declined: 0,
+  },
+  students: 160,
+  unlistedRequests: [],
+}
+
 function InstitutesPending() {
   return (
     <PendingPage>
-      <Head />
-      <div className="kpis">
-        {KPIS.map((label) => (
-          <div className="kpi" key={label}>
-            <b>
-              <SkelText>0</SkelText>
-            </b>
-            <span>{label}</span>
-          </div>
-        ))}
-      </div>
-      <Tabs
-        items={TABS.map((t) => ({ ...t, count: <SkelText>0</SkelText> }))}
-        active="all"
-      />
-      <div className="acc-tools">
-        <span className="acc-count">
-          <SkelText>7 institutes</SkelText>
-        </span>
-        <SearchBar
-          size="md"
-          label="Search institutes"
-          placeholder="Search by name, code or city"
-        />
-      </div>
-      <InstitutesTableSkeleton />
+      <InstitutesView data={SAMPLE_LIST} state={{}} />
     </PendingPage>
   )
 }
 
 function Institutes() {
   const state = Route.useSearch()
-  const navigate = Route.useNavigate()
-  const { stage = "all", q = "", page = 1 } = state
-  const show = (next: InstituteListState) =>
-    void navigate({ search: tidy(next), replace: next.q !== q })
-  const [adding, setAdding] = useState(false)
   const { data, isPlaceholderData, isError, refetch } = useQuery(
     institutesQuery(state)
   )
   if (!data && isError)
     return (
       <>
-        <Head onAdd={() => setAdding(true)} />
+        <Head />
         <LoadError what="The institute list" onRetry={() => void refetch()} />
       </>
     )
   if (!data) return <InstitutesPending />
+  return <InstitutesView data={data} state={state} busy={isPlaceholderData} />
+}
+
+function InstitutesView({
+  data,
+  state,
+  busy,
+}: {
+  data: InstitutesList
+  state: InstituteListState
+  /** The rows belong to the previous view; the new ones are loading. */
+  busy?: boolean
+}) {
+  const navigate = Route.useNavigate()
+  const { stage = "all", q = "", page = 1 } = state
+  const show = (next: InstituteListState) =>
+    void navigate({ search: tidy(next), replace: next.q !== q })
+  const [adding, setAdding] = useState(false)
   const { counts, institutes, total, withoutAdmin, unlistedRequests } = data
   const all = Object.values(counts).reduce((a, b) => a + b, 0)
   const last = Math.max(1, Math.ceil(total / INSTITUTE_PAGE_SIZE))
@@ -142,19 +162,27 @@ function Institutes() {
       <Head onAdd={() => setAdding(true)} />
       <div className="kpis">
         <div className="kpi">
-          <b>{counts.live}</b>
+          <b>
+            <SkelText>{counts.live}</SkelText>
+          </b>
           <span>Live</span>
         </div>
         <div className="kpi">
-          <b>{counts.setting_up}</b>
+          <b>
+            <SkelText>{counts.setting_up}</SkelText>
+          </b>
           <span>Setting up</span>
         </div>
         <div className="kpi">
-          <b>{counts.requested}</b>
+          <b>
+            <SkelText>{counts.requested}</SkelText>
+          </b>
           <span>Requests to review</span>
         </div>
         <div className="kpi">
-          <b>{data.students.toLocaleString("en-GB")}</b>
+          <b>
+            <SkelText>{data.students.toLocaleString("en-GB")}</SkelText>
+          </b>
           <span>Students registered</span>
         </div>
       </div>
@@ -165,8 +193,10 @@ function Institutes() {
       />
       <div className="acc-tools">
         <span className="acc-count" aria-live="polite">
-          {counted(total)}
-          {withoutAdmin ? ` · ${withoutAdmin} without an admin` : ""}
+          <SkelText>
+            {counted(total)}
+            {withoutAdmin ? ` · ${withoutAdmin} without an admin` : ""}
+          </SkelText>
         </span>
         <SearchBar
           size="md"
@@ -178,7 +208,7 @@ function Institutes() {
         />
       </div>
       {institutes.length ? (
-        <div className="rh-busy" aria-busy={isPlaceholderData}>
+        <div className="rh-busy" aria-busy={busy}>
           <InstitutesTable rows={institutes} />
         </div>
       ) : total ? (

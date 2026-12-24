@@ -1,11 +1,7 @@
 import { useState } from "react"
 import { Button, Notice } from "@/components/rh"
 import { formError } from "@/lib/form-error"
-import {
-  checkDirectoryDraft,
-  clearDirectoryErrors,
-  emptyDirectoryDraft,
-} from "./directory-draft"
+import { checkDirectoryDraft, clearDirectoryErrors } from "./directory-draft"
 import { DirectoryFields } from "./directory-fields"
 import { useSaveDirectoryProfile } from "./tags.mutations"
 import type { DirectoryDraft } from "./directory-draft"
@@ -69,26 +65,5 @@ export function DirectoryForm({
         </Button>
       </div>
     </form>
-  )
-}
-
-/** The form, empty, with its fields drawn as placeholders. */
-export function DirectoryFormSkeleton({
-  submitLabel,
-}: {
-  submitLabel: string
-}) {
-  return (
-    <div className="auth-form rh-skel-controls">
-      <DirectoryFields
-        value={emptyDirectoryDraft}
-        onChange={() => {}}
-        errors={{}}
-      />
-      <div className="auth-actions">
-        <span />
-        <Button variant="primary">{submitLabel}</Button>
-      </div>
-    </div>
   )
 }

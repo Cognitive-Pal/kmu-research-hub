@@ -5,10 +5,7 @@ import {
   Field,
   Notice,
   Person,
-  PersonSkeleton,
-  SAMPLE,
   Select,
-  SkelFill,
   SkelText,
   TextArea,
   TextInput,
@@ -19,7 +16,6 @@ import { onboardingKeys } from "@/features/onboarding/onboarding.queries"
 import {
   checkDirectoryDraft,
   clearDirectoryErrors,
-  emptyDirectoryDraft,
 } from "@/features/tags/directory-draft"
 import { DirectoryFields } from "@/features/tags/directory-fields"
 import { useSaveDirectoryProfile } from "@/features/tags/tags.mutations"
@@ -27,6 +23,16 @@ import { formError } from "@/lib/form-error"
 import type { SupervisorProfile } from "@/features/onboarding/onboarding.queries"
 import type { DirectoryDraft } from "@/features/tags/directory-draft"
 import type { MyDirectoryProfile } from "@/features/tags/tags.queries"
+
+/** A saved profile as skeletons draw it; the directory part starts empty. */
+export const sampleSupervisorProfile = (name: string): SupervisorProfile => ({
+  name,
+  instituteCode: "IPMR",
+  designation: "Assistant Professor",
+  placesPerSession: 8,
+  bio: "",
+  completed: true,
+})
 
 export const SUPERVISOR_PROFILE_INTRO =
   "Students read this when they choose a supervisor. You can change it later."
@@ -100,7 +106,11 @@ export function SupervisorProfileForm({
           <Field
             label="Designation"
             htmlFor="designation"
-            hint={`Institute: ${saved.instituteCode}.`}
+            hint={
+              <>
+                Institute: <SkelText>{saved.instituteCode}</SkelText>.
+              </>
+            }
             error={errors.designation}
           >
             <Select
@@ -180,73 +190,15 @@ export function SupervisorProfileForm({
             <div className="places">
               <span>Places this session</span>
               <b className="tnum">
-                {form.placesPerSession || 0} of {form.placesPerSession || 0}{" "}
-                open
+                <SkelText>
+                  {form.placesPerSession || 0} of {form.placesPerSession || 0}{" "}
+                  open
+                </SkelText>
               </b>
             </div>
           </div>
         </div>
       </div>
     </>
-  )
-}
-
-/** The form, empty, with its fields and the preview drawn as placeholders. */
-export function SupervisorProfileSkeleton({
-  secondary,
-  submitLabel,
-}: {
-  secondary?: string
-  submitLabel: string
-}) {
-  return (
-    <div className="prof">
-      <div className="prof-form rh-skel-controls">
-        <Field label="Designation" hint={<SkelText>Institute: IPMR.</SkelText>}>
-          <Select options={[]} value="" />
-        </Field>
-        <DirectoryFields
-          value={emptyDirectoryDraft}
-          onChange={() => {}}
-          errors={{}}
-        />
-        <Field
-          label="Students per session"
-          hint="When full, you are greyed out in the list."
-        >
-          <TextInput />
-        </Field>
-        <Field label="A line about your research" optional>
-          <TextArea rows={2} />
-        </Field>
-        <div className="auth-actions">
-          {secondary ? (
-            <SkelFill>
-              <Button variant="quiet">{secondary}</Button>
-            </SkelFill>
-          ) : (
-            <span />
-          )}
-          <SkelFill>
-            <Button variant="primary">{submitLabel}</Button>
-          </SkelFill>
-        </div>
-      </div>
-      <div className="seen">
-        <span className="rh-overline">How students see you</span>
-        <div className="seen-card">
-          <PersonSkeleton
-            name={SAMPLE.supervisor}
-            sub="Assistant Professor · IPMR"
-          />
-          <div className="places">
-            <span>Places this session</span>
-            <b className="tnum">
-              <SkelText>8 of 8 open</SkelText>
-            </b>
-          </div>
-        </div>
-      </div>
-    </div>
   )
 }

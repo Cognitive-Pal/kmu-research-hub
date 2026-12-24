@@ -1,9 +1,5 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router"
-import {
-  useQuery,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { z } from "zod"
 import { Button, Field, Notice, Select, TextInput } from "@/components/rh"
@@ -33,9 +29,10 @@ export const Route = createFileRoute("/register/faculty")({
   loader: ({ context }) => loadTurnstileKey(context.queryClient),
   head: () => ({ meta: [{ title: "Register as faculty · Research Hub" }] }),
   component: RegisterFaculty,
+  // The form starts empty and needs no data: the form itself, drawn as placeholders.
   pendingComponent: () => (
     <PendingPage>
-      <Layout />
+      <RegisterFaculty />
     </PendingPage>
   ),
 })

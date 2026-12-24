@@ -2,15 +2,14 @@ import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { Button, Notice } from "@/components/rh"
 import { PendingPage } from "@/components/app/route-states"
-import {
-  ResearchEditor,
-  ResearchEditorSkeleton,
-} from "@/features/research/research-editor"
+import { DEFAULT_RULES, pickClientRules } from "@/domain/rules"
+import { ResearchEditor } from "@/features/research/research-editor"
+import { ResearchPageSkeleton } from "@/features/research/research-page"
+import { SAMPLE_SUPERVISORS } from "@/features/research/research-samples"
 import {
   myResearchQuery,
   newResearchOptionsQuery,
 } from "@/features/research/research.queries"
-import { ResearchPageSkeleton } from "@/features/research/research-page-skeleton"
 
 /** A new idea. A student with research in progress is taken to it instead. */
 export const Route = createFileRoute("/_app/_student/my-research/new")({
@@ -35,7 +34,11 @@ function NewResearchPending() {
   return (
     <PendingPage>
       <Head />
-      <ResearchEditorSkeleton mode="new" />
+      <ResearchEditor
+        mode="new"
+        supervisors={SAMPLE_SUPERVISORS}
+        rules={pickClientRules(DEFAULT_RULES)}
+      />
     </PendingPage>
   )
 }

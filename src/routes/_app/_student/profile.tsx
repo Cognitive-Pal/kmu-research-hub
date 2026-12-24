@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { Button, Notice, Panel, SkelText } from "@/components/rh"
+import { Button, Notice, Panel } from "@/components/rh"
 import { PendingPage } from "@/components/app/route-states"
 import { AcademicForm } from "@/features/registration/academic-form"
 import {
@@ -15,13 +15,15 @@ import {
   myAcademicDetailsQuery,
   registrationKeys,
 } from "@/features/registration/registration.queries"
+import { DirectoryForm } from "@/features/tags/directory-form"
 import {
-  DirectoryForm,
-  DirectoryFormSkeleton,
-} from "@/features/tags/directory-form"
-import { myDirectoryProfileQuery } from "@/features/tags/tags.queries"
+  EMPTY_DIRECTORY_PROFILE,
+  myDirectoryProfileQuery,
+} from "@/features/tags/tags.queries"
 import { formError } from "@/lib/form-error"
+import type { MyDirectoryProfile } from "@/features/tags/tags.queries"
 import type { AcademicDraft } from "@/features/registration/academic-draft"
+import type { AcademicDetails } from "@/features/registration/registration.queries"
 
 export const Route = createFileRoute("/_app/_student/profile")({
   staticData: { crumbs: ["My details"] },
@@ -37,40 +39,35 @@ export const Route = createFileRoute("/_app/_student/profile")({
 
 const DIRECTORY_TITLE = "Research interests and skills"
 
-/** The real form, empty, with its fields drawn as placeholders. */
+/** The real forms, empty, with their fields drawn as placeholders. */
 function ProfilePending() {
   return (
     <PendingPage>
-      <div className="app-page__narrow profile-stack">
-        <div className="auth-form">
-          <h1 className="auth-h">My details</h1>
-          <p className="auth-sub">
-            <SkelText>
-              Your supervisor checks these against your student card.
-            </SkelText>
-          </p>
-          <fieldset className="app-fieldset rh-skel-controls">
-            <AcademicForm value={emptyDraft} onChange={() => {}} errors={{}} />
-          </fieldset>
-          <div className="auth-actions">
-            <span />
-            <Button variant="primary">Save details</Button>
-          </div>
-        </div>
-        <Panel title={DIRECTORY_TITLE}>
-          <DirectoryFormSkeleton submitLabel="Save" />
-        </Panel>
-      </div>
+      <ProfileView
+        mine={{ details: null, locked: false }}
+        directory={EMPTY_DIRECTORY_PROFILE}
+      />
     </PendingPage>
   )
 }
 
-/** Two forms with their own save: a supervisor's check locks the first and never the second. */
 function ProfilePage() {
+  const { data: mine } = useSuspenseQuery(myAcademicDetailsQuery)
   const { data: directory } = useSuspenseQuery(myDirectoryProfileQuery)
+  return <ProfileView mine={mine} directory={directory} />
+}
+
+/** Two forms with their own save: a supervisor's check locks the first and never the second. */
+function ProfileView({
+  mine,
+  directory,
+}: {
+  mine: AcademicDetails
+  directory: MyDirectoryProfile
+}) {
   return (
     <div className="app-page__narrow profile-stack">
-      <AcademicDetails />
+      <AcademicDetailsForm mine={mine} />
       <Panel title={DIRECTORY_TITLE}>
         <DirectoryForm saved={directory} submitLabel="Save" />
       </Panel>
@@ -78,8 +75,7 @@ function ProfilePage() {
   )
 }
 
-function AcademicDetails() {
-  const { data: mine } = useSuspenseQuery(myAcademicDetailsQuery)
+function AcademicDetailsForm({ mine }: { mine: AcademicDetails }) {
   const qc = useQueryClient()
   const [draft, setDraft] = useState<AcademicDraft>(
     mine.details ? draftFrom(mine.details) : emptyDraft

@@ -7,7 +7,6 @@ import {
   EmptyState,
   Icon,
   Notice,
-  SkelFill,
   SkelText,
   StatusBadge,
 } from "@/components/rh"
@@ -61,34 +60,23 @@ function LockNotice() {
   )
 }
 
+const SAMPLE_PROGRAMS: Array<ProgramRow> = [
+  ["Doctor of Physical Therapy", "DPT"],
+  ["MS Physical Therapy", "MSPT"],
+  ["BS Speech and Language Pathology", "BSSLP"],
+].map(([name, code]) => ({
+  id: code!,
+  name: name!,
+  code: code!,
+  level: "undergraduate",
+  active: true,
+  codeLocked: false,
+}))
+
 function ProgramsPending() {
   return (
     <PendingPage>
-      <Head />
-      <DataTable
-        columns={COLUMNS}
-        rows={["a", "b", "c"].map((key) => ({
-          key,
-          n: <SkelText>Doctor of Physical Therapy</SkelText>,
-          c: (
-            <span className="code">
-              <SkelText>DPT</SkelText>
-            </span>
-          ),
-          l: <SkelText>Undergraduate</SkelText>,
-          a: (
-            <SkelFill>
-              <StatusBadge status="accepted">Active</StatusBadge>
-            </SkelFill>
-          ),
-          e: (
-            <Button size="sm" variant="quiet">
-              Edit
-            </Button>
-          ),
-        }))}
-      />
-      <LockNotice />
+      <ProgramsView rows={SAMPLE_PROGRAMS} />
     </PendingPage>
   )
 }
@@ -96,6 +84,11 @@ function ProgramsPending() {
 function Programs() {
   const { instituteId } = Route.useRouteContext()
   const { data: rows } = useSuspenseQuery(programsQuery(instituteId))
+  return <ProgramsView rows={rows} />
+}
+
+function ProgramsView({ rows }: { rows: Array<ProgramRow> }) {
+  const { instituteId } = Route.useRouteContext()
   const [editing, setEditing] = useState<ProgramRow | "new" | null>(null)
   const add = () => setEditing("new")
 
@@ -110,7 +103,7 @@ function Programs() {
             n: p.name,
             c: (
               <span className="code">
-                {p.code}{" "}
+                <SkelText>{p.code}</SkelText>{" "}
                 {p.codeLocked && (
                   <Icon name="lock" size={14} title="Code locked" />
                 )}

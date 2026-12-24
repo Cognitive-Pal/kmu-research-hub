@@ -1,4 +1,4 @@
-import { JourneyTrack, SAMPLE, SkelText } from "@/components/rh"
+import { JourneyTrack } from "@/components/rh"
 import { formatListDate } from "@/domain/dates"
 import type { ResearchView } from "./research.queries"
 
@@ -36,29 +36,6 @@ export function ResearchJourney({ view }: { view: ResearchView }) {
         },
         { label: "Synopsis approval", meta: "Opens in Phase 2" },
       ].map((s) => ({ ...s, state: s.state ?? "later" }))}
-    />
-  )
-}
-
-/** The journey while it loads: the same steps, dates still to come. */
-export function ResearchJourneySkeleton() {
-  const step = (label: string, sample: string) => ({
-    label,
-    meta: <SkelText>{sample}</SkelText>,
-    state: "upcoming" as const,
-  })
-  return (
-    <JourneyTrack
-      steps={[
-        step("Idea submitted", SAMPLE.date),
-        step("Supervisor accepted", `${SAMPLE.supervisor} · ${SAMPLE.date}`),
-        step("Title approved", SAMPLE.date),
-        {
-          label: "Synopsis approval",
-          meta: "Opens in Phase 2",
-          state: "later",
-        },
-      ]}
     />
   )
 }

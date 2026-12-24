@@ -90,8 +90,7 @@
   }
   .rh-skel,
   .rh-skel-text,
-  .rh-skel-fill,
-  .rh-skel-controls * {
+  .rh-skel-fill {
     animation: none;
   }
 }
@@ -99,6 +98,17 @@
 /* A page skeleton lays out as the page itself would. */
 .route-pending {
   display: contents;
+}
+/* A skeleton shows no similarity band: the verdict box outlined, the scale and score bars empty. */
+.route-pending .rh-meter:not(.rh-meter--plain) {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.route-pending .rh-scale__track {
+  background: var(--surface-sunken);
+}
+.route-pending :is(.rh-scale__zone, .rh-scale__needle, .rh-bar > i) {
+  visibility: hidden;
 }
 
 /* A count pill still loading shimmers as a whole pill, not as a sliver of its digit. */

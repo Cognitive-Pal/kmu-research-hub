@@ -5,29 +5,24 @@ import {
   Button,
   Panel,
   ResearchId,
-  SAMPLE,
-  SkelFill,
   SkelText,
 } from "@/components/rh"
 import { PendingPage } from "@/components/app/route-states"
-import {
-  TimelinePanel,
-  TimelinePanelSkeleton,
-} from "@/features/comments/timeline-panel"
-import {
-  CoSupervisorPanel,
-  CoSupervisorPanelSkeleton,
-} from "@/features/cosupervisor/cosupervisor-panel"
+import { TimelinePanel } from "@/features/comments/timeline-panel"
+import { CoSupervisorPanel } from "@/features/cosupervisor/cosupervisor-panel"
 import { StageBadge } from "@/features/research/stage-badge"
+import { CaseSummary } from "@/features/supervision/case-summary"
 import {
-  CaseSummary,
-  CaseSummarySkeleton,
-} from "@/features/supervision/case-summary"
+  SAMPLE_PLACES,
+  sampleCaseFile,
+} from "@/features/supervision/supervision-samples"
 import {
   placesQuery,
   reviewDetailQuery,
 } from "@/features/supervision/supervision.queries"
 import { listNames } from "@/domain/team"
+import type { BandRules } from "@/components/rh"
+import type { CaseFile } from "@/features/supervision/supervision.queries"
 
 /** One supervised research: the case, the team, the co-supervisor and the activity. */
 export const Route = createFileRoute("/_app/supervisor/research/$id")({
@@ -52,42 +47,15 @@ function BackButton() {
   )
 }
 
-/** Shaped like one student's approved research, the usual case. */
+/** Shaped like one student's title, the usual case. */
 function SupervisedResearchPending() {
   return (
     <PendingPage>
-      <div className="rh-pagehead">
-        <div className="rh-pagehead__txt">
-          <h1>
-            <SkelText>{SAMPLE.student}</SkelText>
-          </h1>
-          <p>
-            <SkelText>
-              Institute of Physical Medicine and Rehabilitation
-            </SkelText>
-          </p>
-        </div>
-        <BackButton />
-      </div>
-      <div className="team-grid">
-        <Panel className="sv-detail" flush>
-          <div className="rh-panel__body">
-            <div className="team-line">
-              <SkelFill>
-                <StageBadge stage="title_approved" />
-              </SkelFill>
-              <SkelFill>
-                <ResearchId value={SAMPLE.researchId} copyable />
-              </SkelFill>
-            </div>
-            <CaseSummarySkeleton sub="Student" />
-          </div>
-        </Panel>
-        <div className="team-side">
-          <CoSupervisorPanelSkeleton />
-          <TimelinePanelSkeleton canComment notifyNote={NOTIFY} />
-        </div>
-      </div>
+      <SupervisedResearchView
+        id={Route.useParams().id}
+        d={sampleCaseFile()}
+        bands={SAMPLE_PLACES.bands}
+      />
     </PendingPage>
   )
 }
@@ -96,13 +64,31 @@ function SupervisedResearch() {
   const { id } = Route.useParams()
   const { data: d } = useSuspenseQuery(reviewDetailQuery(id))
   const { data: places } = useSuspenseQuery(placesQuery)
+  return <SupervisedResearchView id={id} d={d} bands={places.bands} />
+}
+
+function SupervisedResearchView({
+  id,
+  d,
+  bands,
+}: {
+  id: string
+  d: CaseFile
+  bands: BandRules
+}) {
   const r = d.research
   return (
     <>
       <div className="rh-pagehead">
         <div className="rh-pagehead__txt">
-          <h1>{d.team.length > 1 ? listNames(d.team) : d.student.name}</h1>
-          <p>{d.student.institute}</p>
+          <h1>
+            <SkelText>
+              {d.team.length > 1 ? listNames(d.team) : d.student.name}
+            </SkelText>
+          </h1>
+          <p>
+            <SkelText>{d.student.institute}</SkelText>
+          </p>
         </div>
         <BackButton />
       </div>
@@ -117,7 +103,7 @@ function SupervisedResearch() {
             </div>
             <CaseSummary
               file={d}
-              rules={places.bands}
+              rules={bands}
               sub={
                 d.team.length > 1
                   ? `Lead of a group of ${d.team.length}`
@@ -131,7 +117,9 @@ function SupervisedResearch() {
             <Panel title={`Group of ${d.team.length}`}>
               <div className="team-line">
                 <AvatarStack names={d.team} max={5} />
-                <span className="muted-s">{listNames(d.team)}</span>
+                <span className="muted-s">
+                  <SkelText>{listNames(d.team)}</SkelText>
+                </span>
               </div>
             </Panel>
           ) : null}

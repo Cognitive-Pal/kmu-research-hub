@@ -3,14 +3,13 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { Notice, SkelFill, SkelText } from "@/components/rh"
 import { PendingPage } from "@/components/app/route-states"
 import { formatListDate } from "@/domain/dates"
-import {
-  InstituteOverview,
-  InstituteOverviewSkeleton,
-} from "@/features/institutes/institute-overview"
+import { InstituteOverview } from "@/features/institutes/institute-overview"
 import { SetupChecklist } from "@/features/institutes/setup-checklist"
 import { StageChip } from "@/features/institutes/stage-chip"
 import { overviewQuery, setupQuery } from "@/features/institutes/setup.queries"
 import { adminInstituteQuery } from "@/features/supervisors/supervisors.queries"
+import { sampleSetup } from "@/features/institutes/setup-samples"
+import type { Setup } from "@/features/institutes/setup.queries"
 
 /** The setup checklist until the institute is live, then the institute overview. */
 export const Route = createFileRoute("/_app/admin/")({
@@ -25,28 +24,13 @@ export const Route = createFileRoute("/_app/admin/")({
   pendingComponent: AdminHomePending,
 })
 
-/** Shaped like a live institute, the usual case. */
+/** Shaped like a live institute, the usual case, named as the layout already knows it. */
 function AdminHomePending() {
   const { instituteId } = Route.useRouteContext()
-  const { data: inst } = useQuery(adminInstituteQuery(instituteId))
+  const { data: known } = useQuery(adminInstituteQuery(instituteId))
   return (
     <PendingPage>
-      <div className="rh-pagehead">
-        <div className="rh-pagehead__txt">
-          <h1>
-            {inst?.name ?? <SkelText>Institute of Nursing Sciences</SkelText>}
-          </h1>
-          <p>
-            <SkelText>
-              Live since 5 Dec 2026. Code IPMR, constituent, Peshawar.
-            </SkelText>
-          </p>
-        </div>
-        <SkelFill>
-          <StageChip stage="live" />
-        </SkelFill>
-      </div>
-      <InstituteOverviewSkeleton />
+      <AdminHomeView setup={sampleSetup(instituteId, known)} />
     </PendingPage>
   )
 }
@@ -54,6 +38,10 @@ function AdminHomePending() {
 function AdminHome() {
   const { instituteId } = Route.useRouteContext()
   const { data: setup } = useSuspenseQuery(setupQuery(instituteId))
+  return <AdminHomeView setup={setup} />
+}
+
+function AdminHomeView({ setup }: { setup: Setup }) {
   const inst = setup.institute
   const facts = `Code ${inst.code}, ${inst.status}, ${inst.city}.`
   const settingUp = inst.stage === "setting_up"
@@ -64,17 +52,23 @@ function AdminHome() {
     <>
       <div className="rh-pagehead">
         <div className="rh-pagehead__txt">
-          <h1>{settingUp ? `Set up ${inst.name}` : inst.name}</h1>
+          <h1>
+            <SkelText>{settingUp ? `Set up ${inst.name}` : inst.name}</SkelText>
+          </h1>
           <p>
-            {inst.liveAt
-              ? `Live since ${formatListDate(inst.liveAt)}. ${facts}`
-              : facts}
+            <SkelText>
+              {inst.liveAt
+                ? `Live since ${formatListDate(inst.liveAt)}. ${facts}`
+                : facts}
+            </SkelText>
           </p>
         </div>
         {settingUp ? (
-          <span className="stage stage--setting_up">
-            Setting up · {done} of {required.length} required
-          </span>
+          <SkelFill>
+            <span className="stage stage--setting_up">
+              Setting up · {done} of {required.length} required
+            </span>
+          </SkelFill>
         ) : (
           <StageChip stage={inst.stage} />
         )}

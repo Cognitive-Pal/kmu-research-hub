@@ -15,3 +15,5 @@ export const studentHomeQuery = queryOptions({
   queryKey: registrationKeys.home,
   queryFn: () => studentHomeFn(),
 })
+export type StudentHome = Awaited<ReturnType<typeof studentHomeFn>>
+export type AcademicDetails = Awaited<ReturnType<typeof myAcademicDetailsFn>>

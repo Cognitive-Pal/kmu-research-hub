@@ -7,9 +7,14 @@ import { supervisorProfileQuery } from "@/features/onboarding/onboarding.queries
 import {
   SUPERVISOR_PROFILE_INTRO,
   SupervisorProfileForm,
-  SupervisorProfileSkeleton,
+  sampleSupervisorProfile,
 } from "@/features/onboarding/supervisor-profile-form"
-import { myDirectoryProfileQuery } from "@/features/tags/tags.queries"
+import {
+  EMPTY_DIRECTORY_PROFILE,
+  myDirectoryProfileQuery,
+} from "@/features/tags/tags.queries"
+import type { SupervisorProfile } from "@/features/onboarding/onboarding.queries"
+import type { MyDirectoryProfile } from "@/features/tags/tags.queries"
 
 export const Route = createFileRoute("/_app/supervisor/profile")({
   staticData: { crumbs: ["Account", "My profile"] },
@@ -35,12 +40,13 @@ function Head() {
 }
 
 function ProfilePending() {
+  const { session } = Route.useRouteContext()
   return (
     <PendingPage>
-      <Head />
-      <div className="prof-page">
-        <SupervisorProfileSkeleton submitLabel="Save profile" />
-      </div>
+      <ProfileView
+        saved={sampleSupervisorProfile(session.name)}
+        savedDirectory={EMPTY_DIRECTORY_PROFILE}
+      />
     </PendingPage>
   )
 }
@@ -48,6 +54,16 @@ function ProfilePending() {
 function Profile() {
   const { data: saved } = useSuspenseQuery(supervisorProfileQuery)
   const { data: savedDirectory } = useSuspenseQuery(myDirectoryProfileQuery)
+  return <ProfileView saved={saved} savedDirectory={savedDirectory} />
+}
+
+function ProfileView({
+  saved,
+  savedDirectory,
+}: {
+  saved: SupervisorProfile
+  savedDirectory: MyDirectoryProfile
+}) {
   const [done, setDone] = useState(false)
   return (
     <>

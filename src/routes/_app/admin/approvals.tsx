@@ -2,14 +2,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { z } from "zod"
-import {
-  Button,
-  EmptyState,
-  Notice,
-  Panel,
-  SkelText,
-  Tabs,
-} from "@/components/rh"
+import { Button, EmptyState, Notice, Panel, Tabs } from "@/components/rh"
 import { PendingPage } from "@/components/app/route-states"
 import { TextDialog } from "@/components/app/text-dialog"
 import { formatListDate } from "@/domain/dates"
@@ -56,40 +49,33 @@ function Head() {
   )
 }
 
-/** Shaped like an empty list, the usual case. */
+/** Shaped like empty lists, the usual case. */
 function ApprovalsPending() {
   return (
     <PendingPage>
-      <Head />
-      <Tabs
-        items={[
-          { id: "students", label: "Students from other institutes" },
-          { id: "outside", label: "Outside co-supervisors" },
-        ]}
-        active={Route.useSearch().tab ?? "students"}
-      />
-      <EmptyState
-        icon="users"
-        title={<SkelText>No students waiting</SkelText>}
-        body={
-          <SkelText>
-            When a lead student invites a classmate from another institute, both
-            institute admins agree here before the invitation goes out.
-          </SkelText>
-        }
-      />
+      <ApprovalsView students={[]} outside={[]} />
     </PendingPage>
   )
 }
 
 function Approvals() {
   const { instituteId } = Route.useRouteContext()
-  const search = Route.useSearch()
-  const navigate = Route.useNavigate()
   const { data: students } = useSuspenseQuery(
     crossInstituteApprovalsQuery(instituteId)
   )
   const { data: outside } = useSuspenseQuery(outsideApprovalsQuery(instituteId))
+  return <ApprovalsView students={students} outside={outside} />
+}
+
+function ApprovalsView({
+  students,
+  outside,
+}: {
+  students: Array<CrossInstituteItem>
+  outside: Array<OutsideRequest>
+}) {
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
   const tab: Tab =
     search.tab ?? (students.length || !outside.length ? "students" : "outside")
   return (

@@ -1,6 +1,7 @@
 import { BAND_LABEL, bandFor } from "@/domain/similarity-bands"
 import { BAND_MARK, DEFAULT_BAND_RULES } from "./bands"
 import { Icon } from "./Icon"
+import { SkelText } from "./Skeleton"
 import { cx } from "./cx"
 import type { Band } from "@/domain/similarity-bands"
 import type { BandRules } from "./bands"
@@ -49,19 +50,25 @@ export function SimilarityMeter({
     >
       <div className="rh-meter__head">
         <div className="rh-meter__fig">
-          {score}
-          <small>%</small>
+          <SkelText>
+            {score}
+            <small>%</small>
+          </SkelText>
         </div>
         <div className="rh-meter__txt">
           <div className="rh-meter__verdict">
-            <Icon name={BAND_MARK[band].icon} />
-            {verdict ??
-              (band === "blocked"
-                ? "Blocked: very similar research exists"
-                : BAND_LABEL[band])}
+            <SkelText>
+              <Icon name={BAND_MARK[band].icon} />
+              {verdict ??
+                (band === "blocked"
+                  ? "Blocked: very similar research exists"
+                  : BAND_LABEL[band])}
+            </SkelText>
           </div>
           {compact ? null : (
-            <p className="rh-meter__expl">{explanation ?? EXPLAIN[band]}</p>
+            <p className="rh-meter__expl">
+              <SkelText>{explanation ?? EXPLAIN[band]}</SkelText>
+            </p>
           )}
         </div>
       </div>
@@ -80,7 +87,7 @@ export function SimilarityMeter({
         <div className="rh-scale__ticks">
           {[0, warnAt, blockAt, 100].map((t) => (
             <span key={t} style={{ left: `${t}%` }}>
-              {t}
+              <SkelText>{t}</SkelText>
             </span>
           ))}
         </div>

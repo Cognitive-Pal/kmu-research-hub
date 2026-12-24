@@ -1,4 +1,5 @@
 import { Tabs as BaseTabs } from "@base-ui/react/tabs"
+import { SkelText } from "./Skeleton"
 import { cx } from "./cx"
 import type { ReactNode } from "react"
 
@@ -25,7 +26,9 @@ export function Tabs({ items, active, onChange, className, label }: TabsProps) {
           <BaseTabs.Tab key={t.id} value={t.id} className="rh-tab">
             {t.label}
             {t.count !== undefined ? (
-              <span className="rh-count">{t.count}</span>
+              <span className="rh-count">
+                <SkelText>{t.count}</SkelText>
+              </span>
             ) : null}
           </BaseTabs.Tab>
         ))}

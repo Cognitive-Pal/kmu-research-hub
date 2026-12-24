@@ -84,7 +84,15 @@ export function AddCoAuthors({ team }: { team: TeamView }) {
         <Field
           label="Enrollment numbers"
           htmlFor="paste"
-          hint={`One per line, or copy a column from Excel. ${placesLeft} ${placesLeft === 1 ? "place" : "places"} left. Ctrl+Enter checks.`}
+          hint={
+            <>
+              One per line, or copy a column from Excel.{" "}
+              <SkelText>
+                {placesLeft} {placesLeft === 1 ? "place" : "places"} left.
+              </SkelText>{" "}
+              Ctrl+Enter checks.
+            </>
+          }
           error={fieldError}
         >
           <TextArea
@@ -126,30 +134,6 @@ export function AddCoAuthors({ team }: { team: TeamView }) {
           </Button>
         ) : null}
       </form>
-    </Panel>
-  )
-}
-
-/** The form while it loads; it starts empty, so only the places left are unknown. */
-export function AddCoAuthorsSkeleton() {
-  return (
-    <Panel title="Add co-authors">
-      <div className="invite-form">
-        <Field
-          label="Enrollment numbers"
-          hint={
-            <>
-              One per line, or copy a column from Excel.{" "}
-              <SkelText>19 places left.</SkelText>
-            </>
-          }
-        >
-          <TextArea className="paste" />
-        </Field>
-        <Button icon="search" disabled>
-          Check numbers
-        </Button>
-      </div>
     </Panel>
   )
 }

@@ -7,14 +7,19 @@ import { supervisorProfileQuery } from "@/features/onboarding/onboarding.queries
 import {
   SUPERVISOR_PROFILE_INTRO,
   SupervisorProfileForm,
-  SupervisorProfileSkeleton,
+  sampleSupervisorProfile,
 } from "@/features/onboarding/supervisor-profile-form"
 import {
   SUPERVISOR_PITCH,
   SupervisorTrack,
 } from "@/features/onboarding/supervisor-track"
-import { myDirectoryProfileQuery } from "@/features/tags/tags.queries"
+import {
+  EMPTY_DIRECTORY_PROFILE,
+  myDirectoryProfileQuery,
+} from "@/features/tags/tags.queries"
 import { requireRoleRoute } from "@/lib/guards"
+import type { SupervisorProfile } from "@/features/onboarding/onboarding.queries"
+import type { MyDirectoryProfile } from "@/features/tags/tags.queries"
 
 /** First-time supervisor profile. Later edits happen at /supervisor/profile. */
 export const Route = createFileRoute("/onboarding/profile")({
@@ -44,39 +49,51 @@ function Layout({ children }: { children: React.ReactNode }) {
   )
 }
 
+/** Shaped like a first visit: nothing saved yet. */
 function SupervisorProfilePending() {
+  const { name } = Route.useRouteContext()
   return (
-    <PendingPage>
-      <Layout>
-        <SupervisorProfileSkeleton
-          secondary="Skip for now"
-          submitLabel="Save and open requests"
+    <Layout>
+      <PendingPage>
+        <SupervisorProfileView
+          saved={{ ...sampleSupervisorProfile(name), completed: false }}
+          savedDirectory={EMPTY_DIRECTORY_PROFILE}
         />
-      </Layout>
-    </PendingPage>
+      </PendingPage>
+    </Layout>
   )
 }
 
 function SupervisorProfile() {
   const { data: saved } = useSuspenseQuery(supervisorProfileQuery)
   const { data: savedDirectory } = useSuspenseQuery(myDirectoryProfileQuery)
+  return (
+    <Layout>
+      <SupervisorProfileView saved={saved} savedDirectory={savedDirectory} />
+    </Layout>
+  )
+}
+
+function SupervisorProfileView({
+  saved,
+  savedDirectory,
+}: {
+  saved: SupervisorProfile
+  savedDirectory: MyDirectoryProfile
+}) {
   const navigate = useNavigate()
   const home = () => navigate({ to: "/supervisor" })
   return (
-    <Layout>
-      <SupervisorProfileForm
-        saved={saved}
-        savedDirectory={savedDirectory}
-        secondary={
-          <Button variant="quiet" onClick={home}>
-            {saved.completed ? "Cancel" : "Skip for now"}
-          </Button>
-        }
-        submitLabel={
-          saved.completed ? "Save profile" : "Save and open requests"
-        }
-        onSaved={home}
-      />
-    </Layout>
+    <SupervisorProfileForm
+      saved={saved}
+      savedDirectory={savedDirectory}
+      secondary={
+        <Button variant="quiet" onClick={home}>
+          {saved.completed ? "Cancel" : "Skip for now"}
+        </Button>
+      }
+      submitLabel={saved.completed ? "Save profile" : "Save and open requests"}
+      onSaved={home}
+    />
   )
 }

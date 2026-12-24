@@ -2,11 +2,8 @@ import { createFileRoute } from "@tanstack/react-router"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { libraryQuery } from "@/domain/library"
 import { LibraryHeader } from "@/features/library/library-header"
-import {
-  LibraryError,
-  LibrarySearch,
-  LibrarySkeleton,
-} from "@/features/library/library-search"
+import { LibraryError, LibrarySearch } from "@/features/library/library-search"
+import { LibrarySkeleton } from "@/features/library/library-skeleton"
 import { librarySearchQuery } from "@/features/library/library.queries"
 import type { LibrarySearchState } from "@/features/library/library-search"
 
@@ -62,7 +59,7 @@ function Library() {
         ) : isError ? (
           <LibraryError onRetry={() => void refetch()} />
         ) : (
-          <LibrarySkeleton q={search.q} />
+          <LibrarySkeleton search={search} />
         )}
       </main>
     </div>

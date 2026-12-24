@@ -4,15 +4,14 @@ import {
   EmptyState,
   Panel,
   Person,
-  PersonSkeleton,
   ResearchId,
   SAMPLE,
-  SkelFill,
   SkelText,
 } from "@/components/rh"
 import { PendingPage } from "@/components/app/route-states"
 import { coSupervisedListQuery } from "@/features/cosupervisor/cosupervisor.queries"
 import { StageBadge } from "@/features/research/stage-badge"
+import type { CoSupervisedItem } from "@/features/cosupervisor/cosupervisor.queries"
 
 export const Route = createFileRoute("/_app/co-supervised/")({
   staticData: { crumbs: ["Co-supervised"] },
@@ -37,39 +36,31 @@ function Head() {
   )
 }
 
+const SAMPLE_LIST: Array<CoSupervisedItem> = [0, 1].map((i) => ({
+  researchId: `sample-${i}`,
+  title: SAMPLE.title,
+  stage: "title_approved",
+  researchCode: SAMPLE.researchId,
+  institute: "IPMR",
+  leadName: SAMPLE.student,
+  supervisorName: SAMPLE.supervisor,
+  updatedAt: new Date(2026, 11, 5),
+}))
+
 function CoSupervisedPending() {
   return (
     <PendingPage>
-      <Head />
-      <Panel flush>
-        <ul className="st-list">
-          {[0, 1].map((i) => (
-            <li key={i}>
-              <PersonSkeleton
-                name={SAMPLE.student}
-                sub={`IPMR · Main supervisor ${SAMPLE.supervisor}`}
-              />
-              <span className="st-list__title">
-                <SkelText>{SAMPLE.title}</SkelText>
-              </span>
-              <div className="st-list__meta">
-                <SkelFill>
-                  <ResearchId value={SAMPLE.researchId} copyable />
-                </SkelFill>
-                <SkelFill>
-                  <StageBadge stage="title_approved" />
-                </SkelFill>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Panel>
+      <CoSupervisedView list={SAMPLE_LIST} />
     </PendingPage>
   )
 }
 
 function CoSupervised() {
   const { data: list } = useSuspenseQuery(coSupervisedListQuery)
+  return <CoSupervisedView list={list} />
+}
+
+function CoSupervisedView({ list }: { list: Array<CoSupervisedItem> }) {
   return (
     <>
       <Head />
@@ -87,7 +78,7 @@ function CoSupervised() {
                   to="/co-supervised/$id"
                   params={{ id: r.researchId }}
                 >
-                  {r.title}
+                  <SkelText>{r.title}</SkelText>
                 </Link>
                 <div className="st-list__meta">
                   {r.researchCode ? (

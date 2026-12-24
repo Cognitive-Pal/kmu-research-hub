@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import {
   Button,
@@ -8,23 +8,19 @@ import {
   MetaList,
   Notice,
   Person,
-  PersonSkeleton,
   ResearchId,
-  SAMPLE,
   SkelFill,
   SkelText,
   StatusBadge,
 } from "@/components/rh"
-import { PendingPage } from "@/components/app/route-states"
 import { formatRecordDate } from "@/domain/dates"
 import { sessionQuery } from "@/features/auth/auth.queries"
 import { isAppError } from "@/lib/app-error"
 import { LibraryHeader } from "./library-header"
 import { usePdfDownload } from "./library.mutations"
 import { recordLink } from "./record-link"
-import { libraryKeys } from "./library.queries"
 import type { ReactNode } from "react"
-import type { LibraryRecord, LibraryResult } from "./library.queries"
+import type { LibraryRecord } from "./library.queries"
 
 const KB = 1024
 const MB = KB * KB
@@ -83,12 +79,14 @@ export function RecordPage({ record: r }: { record: LibraryRecord }) {
           <Link to="/library">Library</Link>
           <Icon name="chevron-right" />
           <Link to="/library" search={{ institute: [r.institute.code] }}>
-            {r.institute.code}
+            <SkelText>{r.institute.code}</SkelText>
           </Link>
           {r.program ? (
             <>
               <Icon name="chevron-right" />
-              <b>{r.program}</b>
+              <b>
+                <SkelText>{r.program}</SkelText>
+              </b>
             </>
           ) : null}
         </nav>
@@ -101,44 +99,57 @@ export function RecordPage({ record: r }: { record: LibraryRecord }) {
                 <StatusBadge status="pending">Unverified</StatusBadge>
               )}
               {archived ? (
-                <span className="rh-tag rh-tag--static">
-                  <Icon name="library" />
-                  From the archive
-                </span>
+                <SkelFill>
+                  <span className="rh-tag rh-tag--static">
+                    <Icon name="library" />
+                    From the archive
+                  </span>
+                </SkelFill>
               ) : r.verified ? (
                 <StatusBadge
                   status={r.stage === "completed" ? "completed" : "approved"}
                 />
               ) : (
-                <span>Waiting for a supervisor to approve the title</span>
+                <span>
+                  <SkelText>
+                    Waiting for a supervisor to approve the title
+                  </SkelText>
+                </span>
               )}
               {r.approvedAt ? (
-                <span>Approved {formatRecordDate(r.approvedAt)}</span>
+                <span>
+                  <SkelText>Approved {formatRecordDate(r.approvedAt)}</SkelText>
+                </span>
               ) : r.year ? (
-                <span className="tnum">{r.year}</span>
+                <span className="tnum">
+                  <SkelText>{r.year}</SkelText>
+                </span>
               ) : null}
             </div>
-            <h1 className="rec-title">{r.title}</h1>
+            <h1 className="rec-title">
+              <SkelText>{r.title}</SkelText>
+            </h1>
             {people || supervisors.length ? (
               <p className="rec-people">
-                {people}
+                <SkelText>{people}</SkelText>
                 {supervisors.length ? (
                   <span>{people ? " · " : ""}Supervised by </span>
                 ) : null}
-                {supervisors.join(" and ")}
+                <SkelText>{supervisors.join(" and ")}</SkelText>
               </p>
             ) : null}
             {r.keywords.length ? (
               <div className="rec-kw">
                 {r.keywords.map((k) => (
-                  <Link
-                    key={k}
-                    to="/library"
-                    search={{ q: k }}
-                    className="rh-tag rh-tag--static"
-                  >
-                    {k}
-                  </Link>
+                  <SkelFill key={k}>
+                    <Link
+                      to="/library"
+                      search={{ q: k }}
+                      className="rh-tag rh-tag--static"
+                    >
+                      {k}
+                    </Link>
+                  </SkelFill>
                 ))}
               </div>
             ) : null}
@@ -147,12 +158,16 @@ export function RecordPage({ record: r }: { record: LibraryRecord }) {
                 <h2 className="rec-h">Abstract</h2>
                 <div className="rec-abs">
                   {r.abstract.split(/\n{2,}/).map((p, i) => (
-                    <p key={i}>{p}</p>
+                    <p key={i}>
+                      <SkelText>{p}</SkelText>
+                    </p>
                   ))}
                 </div>
               </>
             ) : null}
-            <ThesisPdf record={r} />
+            <SkelFill block>
+              <ThesisPdf record={r} />
+            </SkelFill>
             <p className="rec-check">
               Thinking of a similar topic?{" "}
               <Link to="/test-a-title" search={{ title: r.title }}>
@@ -177,7 +192,11 @@ export function RecordPage({ record: r }: { record: LibraryRecord }) {
                   ? [
                       {
                         label: "Year",
-                        value: <span className="tnum">{r.year}</span>,
+                        value: (
+                          <span className="tnum">
+                            <SkelText>{r.year}</SkelText>
+                          </span>
+                        ),
                       },
                     ]
                   : []),
@@ -290,7 +309,9 @@ function Citation({ text }: { text: string }) {
   return (
     <div className="rec-cite">
       <b>Cite this thesis</b>
-      <p>{text}</p>
+      <p>
+        <SkelText>{text}</SkelText>
+      </p>
       <Button
         size="sm"
         variant="quiet"
@@ -309,148 +330,6 @@ function Citation({ text }: { text: string }) {
 }
 
 /** Shown when a record id or Research ID is not in the library. */
-/** What a library result list already knows about a record, if one was loaded. */
-function useListedRecord(match: { code?: string; id?: string }) {
-  return useQueryClient()
-    .getQueriesData<LibraryResult>({ queryKey: libraryKeys.all })
-    .flatMap(([, data]) => data?.results ?? [])
-    .find((r) =>
-      match.code ? r.researchCode === match.code : r.id === match.id
-    )
-}
-
-/** A record while it loads, filled in with what the library list already showed. */
-export function RecordPageSkeleton(match: { code?: string; id?: string }) {
-  const known = useListedRecord(match)
-  const archived = !match.code
-  const text = (value: string | null | undefined, sample: string) =>
-    value ?? <SkelText>{sample}</SkelText>
-  return (
-    <PublicFrame>
-      <PendingPage>
-        <div className="rec">
-          <nav className="rh-crumbs" aria-label="Breadcrumb">
-            <Link to="/library">Library</Link>
-            <Icon name="chevron-right" />
-            <span>{text(known?.institute, "IPMR")}</span>
-            <Icon name="chevron-right" />
-            <b>
-              <SkelText>Doctor of Physical Therapy</SkelText>
-            </b>
-          </nav>
-          <div className="rec-grid">
-            <article className="rec-main">
-              <div className="rec-kicker">
-                <SkelFill>
-                  {archived ? (
-                    <span className="rh-tag rh-tag--static">
-                      <Icon name="library" />
-                      From the archive
-                    </span>
-                  ) : (
-                    <StatusBadge status="approved" />
-                  )}
-                </SkelFill>
-                <span>
-                  <SkelText>Approved {SAMPLE.date}</SkelText>
-                </span>
-              </div>
-              <h1 className="rec-title">{text(known?.title, SAMPLE.title)}</h1>
-              <p className="rec-people">
-                <SkelText>
-                  {known?.students || SAMPLE.student} · Supervised by{" "}
-                  {known?.supervisor ?? SAMPLE.supervisor}
-                </SkelText>
-              </p>
-              {archived ? null : (
-                <div className="rec-kw">
-                  {["low back pain", "nurses", "core stability"].map((k) => (
-                    <SkelFill key={k}>
-                      <span className="rh-tag rh-tag--static">{k}</span>
-                    </SkelFill>
-                  ))}
-                </div>
-              )}
-              <h2 className="rec-h">Abstract</h2>
-              <div className="rec-abs">
-                <p>
-                  <SkelText>
-                    {known?.abstractSnippet || SAMPLE.abstract}
-                  </SkelText>
-                </p>
-              </div>
-              <SkelFill block>
-                <Notice tone="info" icon="file" title="No thesis PDF yet">
-                  The full thesis has not been added to Research Hub.
-                </Notice>
-              </SkelFill>
-              <p className="rec-check">
-                Thinking of a similar topic? <a>Check a similar idea</a>
-              </p>
-            </article>
-            <aside className="rec-side">
-              {archived ? null : (
-                <SkelFill>
-                  <ResearchId
-                    value={match.code ?? SAMPLE.researchId}
-                    size="lg"
-                  />
-                </SkelFill>
-              )}
-              <MetaList
-                stacked
-                items={[
-                  {
-                    label: "Program",
-                    value: <SkelText>Doctor of Physical Therapy</SkelText>,
-                  },
-                  {
-                    label: "Institute",
-                    value: (
-                      <SkelText>
-                        Institute of Physical Medicine, Peshawar
-                      </SkelText>
-                    ),
-                  },
-                  {
-                    label: "Year",
-                    value: (
-                      <span className="tnum">
-                        {text(known?.year?.toString(), "2026")}
-                      </span>
-                    ),
-                  },
-                  {
-                    label: "Supervisor",
-                    value: (
-                      <PersonSkeleton
-                        name={known?.supervisor ?? SAMPLE.supervisor}
-                        sub="Assistant Professor"
-                      />
-                    ),
-                  },
-                ]}
-              />
-              <div className="rec-cite">
-                <b>Cite this thesis</b>
-                <p>
-                  <SkelText>
-                    Khan A. {known?.title ?? SAMPLE.title} [DPT thesis].
-                    Peshawar: Khyber Medical University; 2026.
-                  </SkelText>
-                </p>
-                <Button size="sm" variant="quiet" icon="copy">
-                  Copy citation
-                </Button>
-              </div>
-            </aside>
-          </div>
-        </div>
-      </PendingPage>
-    </PublicFrame>
-  )
-}
-
 export function RecordMissing() {
   return (
     <PublicFrame>

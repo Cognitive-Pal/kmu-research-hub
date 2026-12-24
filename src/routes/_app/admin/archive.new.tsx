@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { PendingPage } from "@/components/app/route-states"
 import {
   ImportWizard,
-  ImportWizardSkeleton,
+  ImportWizardView,
 } from "@/features/archive/import-wizard"
 import { programsQuery } from "@/features/institutes/setup.queries"
 
@@ -14,9 +14,14 @@ export const Route = createFileRoute("/_app/admin/archive/new")({
   component: () => (
     <ImportWizard instituteId={Route.useRouteContext().instituteId} />
   ),
+  // The first step needs no data: the wizard itself, before the programs arrive.
   pendingComponent: () => (
     <PendingPage>
-      <ImportWizardSkeleton />
+      <ImportWizardView
+        instituteId={Route.useRouteContext().instituteId}
+        programs={[]}
+        institute={{ code: "", name: "" }}
+      />
     </PendingPage>
   ),
 })

@@ -1,4 +1,4 @@
-import { Button, Notice, Panel, Person, PersonSkeleton } from "@/components/rh"
+import { Button, Notice, Panel, Person, SkelText } from "@/components/rh"
 import type { RequestDetails } from "./institutes.queries"
 
 /** Who runs the institute, and whether the admin has signed in yet. Without one, KMU can add one. */
@@ -17,7 +17,9 @@ export function InstituteAdmins({
             <li key={a.email}>
               <Person name={a.name} sub={a.email} />
               <p className="muted-s">
-                {a.joined ? "Signed in" : "Not signed in yet"}
+                <SkelText>
+                  {a.joined ? "Signed in" : "Not signed in yet"}
+                </SkelText>
               </p>
             </li>
           ))}
@@ -33,14 +35,6 @@ export function InstituteAdmins({
           </div>
         </Notice>
       )}
-    </Panel>
-  )
-}
-
-export function InstituteAdminsPending() {
-  return (
-    <Panel title="Institute admin">
-      <PersonSkeleton name="Asma Naz" sub="research@ipmr.edu.pk" />
     </Panel>
   )
 }

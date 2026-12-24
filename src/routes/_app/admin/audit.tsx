@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { PendingPage } from "@/components/app/route-states"
-import { AuditLogSkeleton, AuditLogView } from "@/features/ops/audit-log-view"
+import { AuditLogView } from "@/features/ops/audit-log-view"
 import { auditLogQuery } from "@/features/ops/ops.queries"
 
 export const Route = createFileRoute("/_app/admin/audit")({
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_app/admin/audit")({
   pendingComponent: () => (
     <PendingPage>
       <Head />
-      <AuditLogSkeleton />
+      <AuditLogView />
     </PendingPage>
   ),
 })

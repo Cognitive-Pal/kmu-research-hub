@@ -3,26 +3,22 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import {
   Notice,
   Panel,
-  Person,
-  PersonSkeleton,
   ResearchId,
   SAMPLE,
-  SkelFill,
   SkelText,
   Team,
 } from "@/components/rh"
 import { PendingPage } from "@/components/app/route-states"
 import {
   SimilarityReport,
-  SimilarityReportSkeleton,
+  sampleCheck,
 } from "@/components/app/similarity-report"
-import {
-  TimelinePanel,
-  TimelinePanelSkeleton,
-} from "@/features/comments/timeline-panel"
+import { DEFAULT_RULES } from "@/domain/rules"
+import { TimelinePanel } from "@/features/comments/timeline-panel"
 import { FOR_SUPERVISOR } from "@/features/supervision/case-summary"
 import { coSupervisedViewQuery } from "@/features/cosupervisor/cosupervisor.queries"
 import { StageBadge } from "@/features/research/stage-badge"
+import type { CoSupervisedView } from "@/features/cosupervisor/cosupervisor.queries"
 
 /** What a co-supervisor sees: everything to read, a comment box, no decision buttons. */
 export const Route = createFileRoute("/_app/co-supervised/$id")({
@@ -34,83 +30,52 @@ export const Route = createFileRoute("/_app/co-supervised/$id")({
   pendingComponent: CoSupervisedResearchPending,
 })
 
+/** One student's approved title, the usual case. */
+function sampleView(): CoSupervisedView {
+  return {
+    research: {
+      id: "sample",
+      title: SAMPLE.title,
+      abstract: SAMPLE.abstract,
+      keywords: ["low back pain", "nurses", "core stability"],
+      stage: "title_approved",
+      researchCode: SAMPLE.researchId,
+    },
+    institute: "Institute of Physical Medicine and Rehabilitation",
+    supervisorName: SAMPLE.supervisor,
+    team: [{ name: SAMPLE.student, sub: `${SAMPLE.program} · 2022` }],
+    check: {
+      ...sampleCheck(),
+      checkId: "sample",
+      band: "original",
+      at: new Date(2026, 11, 5),
+    },
+    bands: { warnAt: DEFAULT_RULES.warnAt, blockAt: DEFAULT_RULES.blockAt },
+  }
+}
+
 function CoSupervisedResearchPending() {
-  const { session } = Route.useRouteContext()
-  const people = [
-    ["Lead author", SAMPLE.student, "DPT · Semester 9"],
-    ["Main supervisor", SAMPLE.supervisor, undefined],
-  ] as const
   return (
     <PendingPage>
-      <Notice
-        tone="info"
-        icon="layers"
-        title="You are co-supervisor on this research"
-      >
-        <SkelText>
-          {SAMPLE.supervisor} makes approval decisions. Your comments go to{" "}
-          {SAMPLE.student} and {SAMPLE.supervisor}.
-        </SkelText>
-      </Notice>
-      <div className="team-grid">
-        <div className="team-side">
-          <div className="team-line">
-            <SkelFill>
-              <StageBadge stage="title_approved" />
-            </SkelFill>
-            <SkelFill>
-              <ResearchId value={SAMPLE.researchId} />
-            </SkelFill>
-          </div>
-          <p className="rs-title">
-            <SkelText>{SAMPLE.title}</SkelText>
-          </p>
-          <Panel title="Abstract">
-            <p className="rs-abs">
-              <SkelText>{SAMPLE.abstract}</SkelText>
-            </p>
-            <p className="rs-kw">
-              <SkelText>low back pain · nurses · core stability</SkelText>
-            </p>
-          </Panel>
-          <Panel flush title="Similarity check">
-            <SimilarityReportSkeleton showSupervisor />
-          </Panel>
-          <TimelinePanelSkeleton
-            canComment
-            notifyNote={`A comment reaches ${SAMPLE.student} and ${SAMPLE.supervisor}.`}
-          />
-        </div>
-        <Panel title="People">
-          <ul className="rh-team">
-            {people.map(([role, name, sub]) => (
-              <li className="rh-team__row" key={role}>
-                <PersonSkeleton name={name} sub={sub} />
-                <span className="rh-team__role">{role}</span>
-                <span className="rh-team__status" />
-                <span />
-              </li>
-            ))}
-            <li className="rh-team__row">
-              <Person name={session.name} />
-              <span className="rh-team__role">
-                Co-supervisor
-                <span className="rh-team__you">You</span>
-              </span>
-              <span className="rh-team__status" />
-              <span />
-            </li>
-          </ul>
-        </Panel>
-      </div>
+      <CoSupervisedResearchView id={Route.useParams().id} v={sampleView()} />
     </PendingPage>
   )
 }
 
 function CoSupervisedResearch() {
   const { id } = Route.useParams()
-  const { session } = Route.useRouteContext()
   const { data: v } = useSuspenseQuery(coSupervisedViewQuery(id))
+  return <CoSupervisedResearchView id={id} v={v} />
+}
+
+function CoSupervisedResearchView({
+  id,
+  v,
+}: {
+  id: string
+  v: CoSupervisedView
+}) {
+  const { session } = Route.useRouteContext()
   const r = v.research
   const students =
     v.team.length > 1 ? "the students" : (v.team[0]?.name ?? "the student")
@@ -122,8 +87,10 @@ function CoSupervisedResearch() {
         icon="layers"
         title="You are co-supervisor on this research"
       >
-        {v.supervisorName ?? "The main supervisor"} makes approval decisions.
-        Your comments go to {students} and {supervisor}.
+        <SkelText>
+          {v.supervisorName ?? "The main supervisor"} makes approval decisions.
+          Your comments go to {students} and {supervisor}.
+        </SkelText>
       </Notice>
       <div className="team-grid">
         <div className="team-side">
@@ -131,10 +98,16 @@ function CoSupervisedResearch() {
             <StageBadge stage={r.stage} />
             {r.researchCode ? <ResearchId value={r.researchCode} /> : null}
           </div>
-          <p className="rs-title">{r.title}</p>
+          <p className="rs-title">
+            <SkelText>{r.title}</SkelText>
+          </p>
           <Panel title="Abstract">
-            <p className="rs-abs">{r.abstract}</p>
-            <p className="rs-kw">{r.keywords.join(" · ")}</p>
+            <p className="rs-abs">
+              <SkelText>{r.abstract}</SkelText>
+            </p>
+            <p className="rs-kw">
+              <SkelText>{r.keywords.join(" · ")}</SkelText>
+            </p>
           </Panel>
           {v.check ? (
             <Panel flush title="Similarity check">

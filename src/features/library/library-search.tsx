@@ -4,11 +4,9 @@ import {
   Dialog,
   EmptyState,
   FacetGroup,
-  FacetGroupSkeleton,
   Icon,
   Notice,
   Pagination,
-  ResearchCardSkeleton,
   Select,
   SkelText,
 } from "@/components/rh"
@@ -142,7 +140,7 @@ export function LibrarySearch({
       <section className="lib-hero">
         <span className="rh-overline">Research library</span>
         <h1>
-          Search {count(result.libraryTotal)}{" "}
+          Search <SkelText>{count(result.libraryTotal)}</SkelText>{" "}
           {result.libraryTotal === 1 ? "thesis" : "theses"} from KMU institutes
         </h1>
         <p>{INTRO}</p>
@@ -162,7 +160,7 @@ export function LibrarySearch({
                   className="lib-link"
                   onClick={() => set({ q: k, sort: undefined })}
                 >
-                  {k}
+                  <SkelText>{k}</SkelText>
                 </button>
               </Fragment>
             ))}
@@ -192,7 +190,9 @@ export function LibrarySearch({
         >
           <div className="lib-bar">
             <p className="lib-bar__count" aria-live="polite">
-              <b className="tnum">{count(result.total)}</b>{" "}
+              <b className="tnum">
+                <SkelText>{count(result.total)}</SkelText>
+              </b>{" "}
               {result.total === 1 ? "result" : "results"}
               {search.q ? (
                 <>
@@ -313,78 +313,6 @@ export function LibrarySearch({
         <div className="lib-sheet">{facets}</div>
       </Dialog>
     </>
-  )
-}
-
-/** The first results while they load: the real hero and filters, with sample results. */
-export function LibrarySkeleton({ q }: { q?: string }) {
-  return (
-    <div className="route-pending" inert aria-busy="true">
-      <span className="rh-sr" role="status">
-        Loading the library
-      </span>
-      <section className="lib-hero">
-        <span className="rh-overline">Research library</span>
-        <h1>
-          Search <SkelText>1,284</SkelText> theses from KMU institutes
-        </h1>
-        <p>{INTRO}</p>
-        <LibrarySearchBox value={q} onSearch={() => {}} />
-        <div className="lib-hero__hint">
-          Popular:
-          <SkelText>field hockey · grip strength · sleep quality</SkelText>
-        </div>
-      </section>
-      <div className="lib-body">
-        <aside className="lib-side">
-          <div className="lib-side__title">
-            <span className="rh-overline">Filter results</span>
-          </div>
-          <FacetGroupSkeleton
-            title="Program"
-            options={["Doctor of Physical Therapy", "MS Physical Therapy"]}
-          />
-          <FacetGroupSkeleton
-            title="Year"
-            options={["2026", "2025", "2024", "2023", "2022"]}
-          />
-          <FacetGroupSkeleton
-            title="Supervisor"
-            options={["Dr. Farah Naz", "Dr. Imran Ullah", "Dr. Saima Gul"]}
-          />
-          <FacetGroupSkeleton
-            title="Institute"
-            options={["Institute of Physical Medicine and Rehabilitation"]}
-          />
-          <FacetGroupSkeleton
-            title="Availability"
-            options={["Has thesis PDF"]}
-          />
-        </aside>
-        <section className="lib-results">
-          <div className="lib-bar">
-            <p className="lib-bar__count">
-              <SkelText>1,284 results</SkelText>
-            </p>
-            <div className="lib-bar__tools">
-              <label className="lib-sort">
-                <span>Sort by</span>
-                <Select
-                  aria-label="Sort by"
-                  options={SORTS}
-                  value={q ? "relevance" : "newest"}
-                />
-              </label>
-            </div>
-          </div>
-          <div className="lib-list">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <ResearchCardSkeleton key={i} />
-            ))}
-          </div>
-        </section>
-      </div>
-    </div>
   )
 }
 

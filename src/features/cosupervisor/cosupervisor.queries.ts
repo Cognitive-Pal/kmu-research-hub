@@ -53,3 +53,7 @@ export type OutsideRequest = Awaited<
 export type FacultyMatch = Awaited<
   ReturnType<typeof searchCoSupervisorsFn>
 >[number]
+export type CoSupervisedItem = Awaited<
+  ReturnType<typeof coSupervisedListFn>
+>[number]
+export type CoSupervisedView = Awaited<ReturnType<typeof coSupervisedViewFn>>

@@ -1,4 +1,5 @@
 import { Icon } from "./Icon"
+import { SkelText } from "./Skeleton"
 import { cx } from "./cx"
 
 export type PaginationProps = {
@@ -19,7 +20,9 @@ export function Pagination({
   const last = Math.max(...pages.filter((p) => p !== "…"))
   return (
     <nav className={cx("rh-pager", className)} aria-label="Pages">
-      <span>{summary}</span>
+      <span>
+        <SkelText>{summary}</SkelText>
+      </span>
       <div className="rh-pager__pages">
         <button
           type="button"
@@ -41,7 +44,7 @@ export function Pagination({
               aria-current={p === current ? "page" : undefined}
               onClick={() => onPage?.(p)}
             >
-              {p}
+              <SkelText>{p}</SkelText>
             </button>
           )
         )}

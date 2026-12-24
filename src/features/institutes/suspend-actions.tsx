@@ -1,5 +1,14 @@
 import { useState } from "react"
-import { Button, Dialog, Field, Notice, Panel, TextArea } from "@/components/rh"
+import {
+  Button,
+  Dialog,
+  Field,
+  Notice,
+  Panel,
+  SkelFill,
+  SkelText,
+  TextArea,
+} from "@/components/rh"
 import { isAppError } from "@/lib/app-error"
 import { submitOnCtrlEnter } from "@/lib/on-enter"
 import {
@@ -29,15 +38,17 @@ export function SuspendActions({
     return (
       <Panel title="Access" className="access">
         <p className="muted-s">
-          Students cannot pick {code} or send research. Its records stay in the
-          library.
+          Students cannot pick <SkelText>{code}</SkelText> or send research. Its
+          records stay in the library.
         </p>
-        <Button
-          loading={reactivate.isPending}
-          onClick={() => reactivate.mutate({ id })}
-        >
-          Reactivate {code}
-        </Button>
+        <SkelFill>
+          <Button
+            loading={reactivate.isPending}
+            onClick={() => reactivate.mutate({ id })}
+          >
+            Reactivate {code}
+          </Button>
+        </SkelFill>
       </Panel>
     )
   if (stage !== "live" && stage !== "setting_up") return null
@@ -61,11 +72,14 @@ export function SuspendActions({
   return (
     <Panel title="Access" className="access">
       <p className="muted-s">
-        Suspending stops students from picking {code} or sending research.
+        Suspending stops students from picking <SkelText>{code}</SkelText> or
+        sending research.
       </p>
-      <Button icon="lock" onClick={() => setOpen(true)}>
-        Suspend {code}
-      </Button>
+      <SkelFill>
+        <Button icon="lock" onClick={() => setOpen(true)}>
+          Suspend {code}
+        </Button>
+      </SkelFill>
       <Dialog
         open={open}
         onOpenChange={setOpen}

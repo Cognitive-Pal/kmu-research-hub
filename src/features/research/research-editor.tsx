@@ -6,14 +6,12 @@ import {
   KeywordInput,
   Notice,
   Panel,
-  SkelFill,
   SkelText,
   TextArea,
 } from "@/components/rh"
 import { CheckPanel } from "@/components/app/check-panel"
 import { CoAuthorsField } from "@/features/team/co-authors-field"
 import { useInviteCoAuthors } from "@/features/team/team.mutations"
-import { SimilarityReportSkeleton } from "@/components/app/similarity-report"
 import { useTitleCheck } from "@/hooks/use-title-check"
 import { researchInput } from "@/domain/research"
 import { isAppError, toAppError } from "@/lib/app-error"
@@ -24,10 +22,9 @@ import {
   useSaveDraft,
   useSendToSupervisor,
 } from "./research.mutations"
-import { SupervisorPicker, SupervisorPickerSkeleton } from "./supervisor-picker"
+import { SupervisorPicker } from "./supervisor-picker"
 import type { ResearchView, SupervisorOption } from "./research.queries"
 import type { ClientRules } from "@/domain/rules"
-import type { ReactNode } from "react"
 
 type Check = Awaited<ReturnType<typeof checkTitleFn>>
 type Form = { title: string; keywords: Array<string>; abstract: string }
@@ -41,72 +38,13 @@ const timeFmt = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
 })
 
+const EMPTY_CHECK =
+  "Write your title, then press Check title. It is compared with every thesis KMU has."
+
 /**
  * The idea form with the live check beside it (below on a phone). A new or declined idea
  * goes to a chosen supervisor; a revised one goes back to the supervisor who asked.
  */
-const EMPTY_CHECK =
-  "Write your title, then press Check title. It is compared with every thesis KMU has."
-
-/** The editor while it loads. A new idea has an empty check; a draft has a report. */
-export function ResearchEditorSkeleton({ mode }: { mode: "new" | "draft" }) {
-  const field = (control: ReactNode) => <SkelFill block>{control}</SkelFill>
-  return (
-    <div className="sub-grid">
-      <Panel>
-        <div className="sub-form">
-          <Field
-            label="Proposed title"
-            count={<SkelText>0 words</SkelText>}
-            className="sub-title"
-            hint="Name the intervention, the condition and the population."
-          >
-            {field(<TextArea rows={2} />)}
-          </Field>
-          <Field
-            label="Keywords"
-            count={<SkelText>0 of 6</SkelText>}
-            hint={<SkelText>Add 3 to 6. Press Enter after each.</SkelText>}
-          >
-            {field(<KeywordInput keywords={[]} onChange={() => {}} />)}
-          </Field>
-          <div className="sub-actions sub-actions--start">
-            <Button icon="search">Check title</Button>
-          </div>
-          <Field
-            label="Abstract"
-            count={<SkelText>0 / 2,000</SkelText>}
-            hint="Aim, population, study design and main outcome."
-          >
-            {field(<TextArea rows={6} />)}
-          </Field>
-          <SupervisorPickerSkeleton />
-          <div className="sub-foot">
-            <p>
-              <SkelText>Not saved yet</SkelText>
-            </p>
-            <div>
-              <Button>Save draft</Button>
-              <SkelFill>
-                <Button variant="primary" iconRight="arrow-right">
-                  Send to supervisor
-                </Button>
-              </SkelFill>
-            </div>
-          </div>
-        </div>
-      </Panel>
-      <Panel className="sub-check" flush title="Similarity check">
-        {mode === "draft" ? (
-          <SimilarityReportSkeleton />
-        ) : (
-          <p className="sub-check__empty">{EMPTY_CHECK}</p>
-        )}
-      </Panel>
-    </div>
-  )
-}
-
 export function ResearchEditor({
   mode,
   view,
@@ -365,11 +303,13 @@ export function ResearchEditor({
           {errors._ ? <Notice tone="blocked">{errors._}</Notice> : null}
           <div className="sub-foot">
             <p>
-              {saved.at
-                ? `Draft saved at ${timeFmt.format(saved.at)}`
-                : saved.researchId
-                  ? "Draft saved"
-                  : "Not saved yet"}
+              <SkelText>
+                {saved.at
+                  ? `Draft saved at ${timeFmt.format(saved.at)}`
+                  : saved.researchId
+                    ? "Draft saved"
+                    : "Not saved yet"}
+              </SkelText>
             </p>
             {inviting ? (
               <div>

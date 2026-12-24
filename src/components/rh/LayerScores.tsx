@@ -1,4 +1,5 @@
 import { Bar } from "./Bar"
+import { SkelFill, SkelText } from "./Skeleton"
 import { StatusBadge } from "./StatusBadge"
 import { cx } from "./cx"
 import type { BandRules } from "./bands"
@@ -23,20 +24,26 @@ export function LayerScores({
       <span className="rh-layers__name">Exact title</span>
       <span>
         {exact ? (
-          <StatusBadge status="rejected">Same title</StatusBadge>
+          <SkelFill>
+            <StatusBadge status="rejected">Same title</StatusBadge>
+          </SkelFill>
         ) : (
           <span className="muted" style={{ fontSize: 13 }}>
-            No exact match
+            <SkelText>No exact match</SkelText>
           </span>
         )}
       </span>
       <span />
       <span className="rh-layers__name">Wording</span>
       <Bar value={wording} rules={rules} />
-      <span className="rh-layers__val">{wording}%</span>
+      <span className="rh-layers__val">
+        <SkelText>{wording}%</SkelText>
+      </span>
       <span className="rh-layers__name">Meaning</span>
       <Bar value={meaning} rules={rules} />
-      <span className="rh-layers__val">{meaning}%</span>
+      <span className="rh-layers__val">
+        <SkelText>{meaning}%</SkelText>
+      </span>
     </div>
   )
 }

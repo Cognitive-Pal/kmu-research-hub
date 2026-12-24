@@ -2,8 +2,6 @@ import {
   Button,
   DataTable,
   Person,
-  PersonSkeleton,
-  SkelFill,
   SkelText,
   StatusBadge,
 } from "@/components/rh"
@@ -26,9 +24,13 @@ const COLUMNS = [
 function identity(r: SupervisorRow) {
   return (
     <div>
-      <span className="tnum">{r.cnic ? formatCnic(r.cnic) : "Not given"}</span>
+      <span className="tnum">
+        <SkelText>{r.cnic ? formatCnic(r.cnic) : "Not given"}</SkelText>
+      </span>
       {r.mobile ? (
-        <span className="sub tnum">{formatMobile(r.mobile)}</span>
+        <span className="sub tnum">
+          <SkelText>{formatMobile(r.mobile)}</SkelText>
+        </span>
       ) : null}
     </div>
   )
@@ -41,7 +43,7 @@ function account(r: SupervisorRow, now: Date) {
       <StatusBadge status="accepted">Active</StatusBadge>
       {r.lastSignInAt ? (
         <span className="sub">
-          Last signed in {dayLabel(r.lastSignInAt, now)}
+          <SkelText>Last signed in {dayLabel(r.lastSignInAt, now)}</SkelText>
         </span>
       ) : null}
     </div>
@@ -49,10 +51,13 @@ function account(r: SupervisorRow, now: Date) {
 }
 
 function waiting(r: SupervisorRow) {
-  if (!r.waitingRequests) return <span className="wait muted">None</span>
   return (
-    <span className="wait">
-      {r.waitingRequests} {r.waitingRequests === 1 ? "request" : "requests"}
+    <span className={r.waitingRequests ? "wait" : "wait muted"}>
+      <SkelText>
+        {r.waitingRequests
+          ? `${r.waitingRequests} ${r.waitingRequests === 1 ? "request" : "requests"}`
+          : "None"}
+      </SkelText>
     </span>
   )
 }
@@ -77,7 +82,9 @@ export function SupervisorsTable({
         identity: identity(r),
         joined: (
           <div>
-            <span>{dayLabel(r.registeredAt, now)}</span>
+            <span>
+              <SkelText>{dayLabel(r.registeredAt, now)}</SkelText>
+            </span>
             {r.isNew ? (
               <span className="sub">
                 <StatusBadge status="pending">New</StatusBadge>
@@ -108,46 +115,6 @@ export function SupervisorsTable({
                     },
               ]}
             />
-          </div>
-        ),
-      }))}
-    />
-  )
-}
-
-/** The table while it loads: the same columns, with rows of typical size. */
-export function SupervisorsTableSkeleton() {
-  return (
-    <DataTable
-      className="acc-t"
-      columns={COLUMNS}
-      rows={["a", "b", "c", "d"].map((key) => ({
-        key,
-        who: <PersonSkeleton name="Dr. Farah Naz" sub="Assistant Professor" />,
-        identity: (
-          <div>
-            <SkelText>17301-1234567-1</SkelText>
-            <span className="sub">
-              <SkelText>0333-9182736</SkelText>
-            </span>
-          </div>
-        ),
-        joined: <SkelText>5 Dec</SkelText>,
-        account: (
-          <SkelFill>
-            <StatusBadge status="accepted">Active</StatusBadge>
-          </SkelFill>
-        ),
-        wait: (
-          <span className="wait">
-            <SkelText>None</SkelText>
-          </span>
-        ),
-        act: (
-          <div className="act">
-            <Button size="sm" variant="quiet" icon="more" iconOnly>
-              More
-            </Button>
           </div>
         ),
       }))}

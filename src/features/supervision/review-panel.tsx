@@ -9,48 +9,42 @@ import {
   Panel,
   ResearchId,
   TextArea,
+  useInSkeleton,
 } from "@/components/rh"
 import { isAppError } from "@/lib/app-error"
 import { TextDialog } from "@/components/app/text-dialog"
-import { CaseSummary, CaseSummarySkeleton } from "./case-summary"
+import { CaseSummary } from "./case-summary"
 import {
   useApproveTitle,
   useAskRevision,
   useRejectTitle,
 } from "./supervision.mutations"
+import { sampleCaseFile } from "./supervision-samples"
 import { reviewDetailQuery } from "./supervision.queries"
 import type { BandRules } from "@/components/rh"
+import type { CaseFile } from "./supervision.queries"
 
-/** Approve the title (with explicit permission when it is blocked), ask for a revision, or reject. */
-/** A title waiting for approval while it loads, the usual case. */
-export function ReviewPanelSkeleton() {
-  return (
-    <Panel className="sv-detail" flush>
-      <div className="rh-panel__body">
-        <CaseSummarySkeleton sub="DPT" />
-      </div>
-      <div className="sv-foot">
-        <p>Approving issues the permanent Research ID.</p>
-        <div>
-          <Button variant="quiet">Reject</Button>
-          <Button>Ask for revision</Button>
-          <Button variant="primary" icon="check">
-            Approve title
-          </Button>
-        </div>
-      </div>
-    </Panel>
+type PanelProps = { researchId: string; rules: BandRules }
+
+/** Approve the title (with explicit permission when it is blocked), ask for a revision, or reject. In a skeleton it draws a sample title. */
+export function ReviewPanel(props: PanelProps) {
+  return useInSkeleton() ? (
+    <ReviewPanelView {...props} d={sampleCaseFile()} />
+  ) : (
+    <LoadedReviewPanel {...props} />
   )
 }
 
-export function ReviewPanel({
+function LoadedReviewPanel(props: PanelProps) {
+  const { data: d } = useSuspenseQuery(reviewDetailQuery(props.researchId))
+  return <ReviewPanelView {...props} d={d} />
+}
+
+function ReviewPanelView({
   researchId,
   rules,
-}: {
-  researchId: string
-  rules: BandRules
-}) {
-  const { data: d } = useSuspenseQuery(reviewDetailQuery(researchId))
+  d,
+}: PanelProps & { d: CaseFile }) {
   const navigate = useNavigate()
   const approve = useApproveTitle()
   const revise = useAskRevision()

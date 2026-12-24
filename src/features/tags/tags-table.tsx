@@ -1,11 +1,5 @@
 import { RowMenu } from "@/components/app/row-menu"
-import {
-  Button,
-  DataTable,
-  SkelFill,
-  SkelText,
-  StatusBadge,
-} from "@/components/rh"
+import { DataTable, StatusBadge } from "@/components/rh"
 import type { TagRow } from "./tags.queries"
 
 const COLUMNS = [
@@ -59,30 +53,6 @@ export function TagsTable({
                 },
               ]}
             />
-          </div>
-        ),
-      }))}
-    />
-  )
-}
-
-/** The table while it loads: the same columns, with rows of typical size. */
-export function TagsTableSkeleton() {
-  return (
-    <DataTable
-      className="acc-t"
-      columns={COLUMNS}
-      rows={["a", "b", "c", "d", "e", "f"].map((key) => ({
-        key,
-        name: <SkelText>Musculoskeletal Pain</SkelText>,
-        source: <SkelText>MeSH</SkelText>,
-        people: <SkelText>12</SkelText>,
-        status: <SkelFill>{status(false)}</SkelFill>,
-        act: (
-          <div className="act">
-            <Button size="sm" variant="quiet" icon="more" iconOnly>
-              More
-            </Button>
           </div>
         ),
       }))}

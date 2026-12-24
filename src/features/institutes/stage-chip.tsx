@@ -1,4 +1,4 @@
-import { Icon } from "@/components/rh"
+import { Icon, SkelFill } from "@/components/rh"
 import type { IconName } from "@/components/rh/icon-paths"
 import type { Stage } from "@/domain/institutes"
 
@@ -17,11 +17,14 @@ const ICON: Record<Stage, IconName> = {
   declined: "x",
 }
 
+/** An institute's stage; it shimmers in a skeleton, as a status badge does. */
 export function StageChip({ stage }: { stage: Stage }) {
   return (
-    <span className={`stage stage--${stage}`}>
-      <Icon name={ICON[stage]} />
-      {STAGE_LABEL[stage]}
-    </span>
+    <SkelFill>
+      <span className={`stage stage--${stage}`}>
+        <Icon name={ICON[stage]} />
+        {STAGE_LABEL[stage]}
+      </span>
+    </SkelFill>
   )
 }

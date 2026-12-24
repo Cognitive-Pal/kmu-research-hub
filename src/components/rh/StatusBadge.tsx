@@ -1,4 +1,5 @@
 import { Icon } from "./Icon"
+import { SkelFill } from "./Skeleton"
 import { cx } from "./cx"
 import type { ReactNode } from "react"
 import type { IconName } from "./icon-paths"
@@ -34,12 +35,15 @@ export type StatusBadgeProps = {
   className?: string
 }
 
+/** A status always comes from data, so in a skeleton the badge shimmers at its own size. */
 export function StatusBadge({ status, children, className }: StatusBadgeProps) {
   const [label, icon] = STATUS[status]
   return (
-    <span className={cx("rh-status", `rh-status--${status}`, className)}>
-      <Icon name={icon} />
-      {children ?? label}
-    </span>
+    <SkelFill>
+      <span className={cx("rh-status", `rh-status--${status}`, className)}>
+        <Icon name={icon} />
+        {children ?? label}
+      </span>
+    </SkelFill>
   )
 }

@@ -68,7 +68,7 @@ function People() {
             onRetry={() => void refetch()}
           />
         ) : (
-          <PeopleSkeleton q={search.q} />
+          <PeopleSkeleton search={search} />
         )}
       </main>
     </div>

@@ -30,11 +30,12 @@ const COLUMNS = [
   { key: "e", label: "", width: 100 },
 ]
 
+// Fragments mark fixed text: DataTable shimmers plain strings in a skeleton, as those are data.
 const RESEARCH_ID_ROW = {
   key: "research-id",
-  r: "Research ID",
+  r: <>Research ID</>,
   v: <span className="code">CODE-PROG-YYYY-NNN</span>,
-  n: "Number restarts each year for each program.",
+  n: <>Number restarts each year for each program.</>,
   e: (
     <span className="lockline">
       <Icon name="lock" />
@@ -54,39 +55,6 @@ function Head() {
   )
 }
 
-/** The default rules stand in for the real values, so each row has its usual size. */
-function RulesPending() {
-  return (
-    <PendingPage>
-      <Head />
-      <DataTable
-        className="rules-t"
-        columns={COLUMNS}
-        rows={[
-          ...RULE_ROWS.map((row) => ({
-            key: row.id,
-            r: row.label,
-            v: <SkelText>{row.value(DEFAULT_RULES)}</SkelText>,
-            n: <SkelText>{row.meaning(DEFAULT_RULES)}</SkelText>,
-            e: (
-              <Button size="sm" variant="quiet">
-                Change
-              </Button>
-            ),
-          })),
-          RESEARCH_ID_ROW,
-        ]}
-      />
-      <p className="muted-s">
-        <SkelText>
-          Changes apply to new research only and are recorded with who made
-          them.
-        </SkelText>
-      </p>
-    </PendingPage>
-  )
-}
-
 function lastChange(h: RulesPage["history"][number]) {
   const what = h.changes
     .map(
@@ -97,8 +65,31 @@ function lastChange(h: RulesPage["history"][number]) {
   return `Last changed ${formatListDate(h.at)}${h.by ? ` by ${h.by}` : ""}: ${what}. “${h.note}”`
 }
 
+/** The default rules stand in for the real values, so each row has its usual size. */
+function RulesPending() {
+  return (
+    <PendingPage>
+      <RulesView
+        data={{
+          current: {
+            rules: DEFAULT_RULES,
+            version: 1,
+            updatedAt: null,
+            updatedBy: null,
+          },
+          history: [],
+        }}
+      />
+    </PendingPage>
+  )
+}
+
 function Rules() {
   const { data } = useSuspenseQuery(rulesPageQuery)
+  return <RulesView data={data} />
+}
+
+function RulesView({ data }: { data: RulesPage }) {
   const [editing, setEditing] = useState<RuleRow | null>(null)
   const { rules, version } = data.current
   const latest = data.history[0]
@@ -112,7 +103,7 @@ function Rules() {
         rows={[
           ...RULE_ROWS.map((row) => ({
             key: row.id,
-            r: row.label,
+            r: <>{row.label}</>,
             v: row.value(rules),
             n: row.meaning(rules),
             e: (
@@ -125,9 +116,11 @@ function Rules() {
         ]}
       />
       <p className="muted-s">
-        {latest
-          ? lastChange(latest)
-          : "Changes apply to new research only and are recorded with who made them."}
+        <SkelText>
+          {latest
+            ? lastChange(latest)
+            : "Changes apply to new research only and are recorded with who made them."}
+        </SkelText>
       </p>
       {editing && (
         <ChangeRuleDialog

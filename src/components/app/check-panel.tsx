@@ -1,5 +1,6 @@
 import { Button, Icon, Notice, Panel } from "@/components/rh"
-import { SimilarityReport, SimilarityReportSkeleton } from "./similarity-report"
+import { PendingPage } from "./route-states"
+import { SimilarityReport, sampleCheck } from "./similarity-report"
 import type { BandRules } from "@/components/rh"
 import type { ReportCheck } from "./similarity-report"
 
@@ -70,7 +71,9 @@ export function CheckPanel<T extends ReportCheck>({
           <SimilarityReport check={result} rules={rules} />
         </div>
       ) : pending ? (
-        <SimilarityReportSkeleton />
+        <PendingPage label="Checking">
+          <SimilarityReport check={sampleCheck()} rules={rules} />
+        </PendingPage>
       ) : error ? null : (
         <p className="sub-check__empty">{empty}</p>
       )}

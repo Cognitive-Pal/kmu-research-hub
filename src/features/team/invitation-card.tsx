@@ -1,5 +1,11 @@
 import { useState } from "react"
-import { AvatarStack, Button, Notice, SimilarityBadge } from "@/components/rh"
+import {
+  AvatarStack,
+  Button,
+  Notice,
+  SimilarityBadge,
+  SkelText,
+} from "@/components/rh"
 import { formatListDate } from "@/domain/dates"
 import { listNames } from "@/domain/team"
 import { isAppError } from "@/lib/app-error"
@@ -24,15 +30,21 @@ export function InvitationCard({ invitation: i }: { invitation: Invitation }) {
 
   return (
     <article className="invite-card">
-      <span className="rh-overline">{i.leadName} invited you to co-author</span>
-      <p className="invite-card__title">{i.title}</p>
+      <span className="rh-overline">
+        <SkelText>{i.leadName} invited you to co-author</SkelText>
+      </span>
+      <p className="invite-card__title">
+        <SkelText>{i.title}</SkelText>
+      </p>
       {i.score !== null ? <SimilarityBadge score={i.score} /> : null}
       <div className="team-line">
         <AvatarStack names={i.team} max={4} />
         <span className="muted-s">
-          {i.teamSize > 1
-            ? `Team of ${i.teamSize}: ${listNames(i.team)}`
-            : `Only ${listNames(i.team)} so far`}
+          <SkelText>
+            {i.teamSize > 1
+              ? `Team of ${i.teamSize}: ${listNames(i.team)}`
+              : `Only ${listNames(i.team)} so far`}
+          </SkelText>
         </span>
       </div>
       <Notice tone="info">

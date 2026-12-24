@@ -1,4 +1,5 @@
 import { Icon } from "./Icon"
+import { SkelFill, SkelText } from "./Skeleton"
 import { cx } from "./cx"
 import type { ReactNode } from "react"
 
@@ -13,7 +14,10 @@ export type FieldProps = {
   children: ReactNode
 }
 
-/** Label, control, then either the error or the hint. Ids `<htmlFor>-err` / `-hint` are for aria-describedby. */
+/**
+ * Label, control, then either the error or the hint. Ids `<htmlFor>-err` / `-hint` are for aria-describedby.
+ * In a skeleton the control and its count shimmer: a form opens filled in with saved data.
+ */
 export function Field({
   label,
   htmlFor,
@@ -34,10 +38,14 @@ export function Field({
               <span className="rh-field__opt"> (optional)</span>
             ) : null}
           </label>
-          {count ? <span className="rh-field__count">{count}</span> : null}
+          {count ? (
+            <span className="rh-field__count">
+              <SkelText>{count}</SkelText>
+            </span>
+          ) : null}
         </div>
       ) : null}
-      {children}
+      <SkelFill block>{children}</SkelFill>
       {error ? (
         <p
           className="rh-field__error"

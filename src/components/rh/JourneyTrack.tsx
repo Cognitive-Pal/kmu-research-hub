@@ -1,4 +1,5 @@
 import { Icon } from "./Icon"
+import { SkelText, useInSkeleton } from "./Skeleton"
 import { cx } from "./cx"
 import type { ReactNode } from "react"
 
@@ -12,11 +13,24 @@ export type JourneyTrackProps = {
   className?: string
 }
 
+/** In a skeleton no step shows progress and each meta shimmers; `later` steps are fixed text and stay. */
 export function JourneyTrack({
-  steps,
+  steps: given,
   direction = "column",
   className,
 }: JourneyTrackProps) {
+  const skeleton = useInSkeleton()
+  const steps = skeleton
+    ? given.map((s) =>
+        s.state === "later"
+          ? s
+          : {
+              ...s,
+              state: "upcoming" as const,
+              meta: s.meta ? <SkelText>{s.meta}</SkelText> : undefined,
+            }
+      )
+    : given
   return (
     <ol
       className={cx(

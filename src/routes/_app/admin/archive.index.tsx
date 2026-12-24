@@ -4,6 +4,7 @@ import { Button, DataTable, EmptyState, SkelText } from "@/components/rh"
 import { PendingPage } from "@/components/app/route-states"
 import { formatListDate } from "@/domain/dates"
 import { archiveImportsQuery } from "@/features/archive/archive.queries"
+import type { archiveImportsFn } from "@/features/archive/archive.functions"
 import type { ReactNode } from "react"
 
 export const Route = createFileRoute("/_app/admin/archive/")({
@@ -47,23 +48,26 @@ function Head({ children }: { children?: ReactNode }) {
   )
 }
 
+type ImportRow = Pick<
+  Awaited<ReturnType<typeof archiveImportsFn>>[number],
+  "id" | "fileName" | "rowCount" | "importedCount" | "status" | "undoUntil"
+>
+
+/** Two finished imports that can still be undone. */
+const sampleImports = (): Array<ImportRow> =>
+  [0, 1].map((i) => ({
+    id: `sample-${i}`,
+    fileName: "ipmr-theses-2015-2025.xlsx",
+    rowCount: 1284,
+    importedCount: 1284,
+    status: "done",
+    undoUntil: new Date(Date.now() + 86_400_000),
+  }))
+
 function ArchivePending() {
   return (
     <PendingPage>
-      <Head>
-        <ImportButton />
-      </Head>
-      <DataTable
-        columns={COLUMNS}
-        rows={["a", "b"].map((key) => ({
-          key,
-          file: <SkelText>ipmr-theses-2015-2025.xlsx</SkelText>,
-          rows: <SkelText>1,284</SkelText>,
-          added: <SkelText>1,284</SkelText>,
-          status: <SkelText>Imported</SkelText>,
-          undo: <SkelText>12 Dec 2026</SkelText>,
-        }))}
-      />
+      <ArchiveView imports={sampleImports()} />
     </PendingPage>
   )
 }
@@ -71,6 +75,10 @@ function ArchivePending() {
 function Archive() {
   const { instituteId } = Route.useRouteContext()
   const { data: imports } = useSuspenseQuery(archiveImportsQuery(instituteId))
+  return <ArchiveView imports={imports} />
+}
+
+function ArchiveView({ imports }: { imports: Array<ImportRow> }) {
   const now = new Date()
   const importButton = <ImportButton />
   return (
@@ -83,7 +91,7 @@ function Archive() {
             key: i.id,
             file: (
               <Link to="/admin/archive/$importId" params={{ importId: i.id }}>
-                {i.fileName}
+                <SkelText>{i.fileName}</SkelText>
               </Link>
             ),
             rows: n(i.rowCount),

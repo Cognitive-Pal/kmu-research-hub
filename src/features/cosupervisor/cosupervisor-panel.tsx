@@ -7,48 +7,48 @@ import {
   Person,
   SkelFill,
   SkelText,
+  SkeletonScope,
   StatusBadge,
+  useInSkeleton,
 } from "@/components/rh"
 import { formatListDate } from "@/domain/dates"
 import { isAppError } from "@/lib/app-error"
 import { AddCoSupervisorDialog } from "./add-cosupervisor-dialog"
 import { useRemoveCoSupervisor } from "./cosupervisor.mutations"
 import { coSupervisorPanelQuery } from "./cosupervisor.queries"
+import type { coSupervisorPanelFn } from "./cosupervisor.functions"
+
+type Props = { researchId: string; studentName: string }
+type PanelData = Awaited<ReturnType<typeof coSupervisorPanelFn>>
+
+/** A research without a co-supervisor, the usual case, for a skeleton. */
+const SAMPLE_PANEL: PanelData = {
+  canChange: true,
+  coSupervisor: null,
+  pending: null,
+}
 
 /** The main supervisor's view of the co-supervisor: add one, see the pending request, or remove. */
-/** Shaped like a research without a co-supervisor, the usual case. */
-export function CoSupervisorPanelSkeleton() {
-  return (
-    <Panel title="Co-supervisor">
-      <div className="cosup-empty">
-        <p className="muted-s">
-          <SkelText>
-            Add one co-supervisor who brings expertise you do not have. They
-            read the research and comment; decisions stay with you.
-          </SkelText>
-        </p>
-        <SkelFill>
-          <Button size="sm" icon="plus">
-            Add a co-supervisor
-          </Button>
-        </SkelFill>
-      </div>
-    </Panel>
+export function CoSupervisorPanel(props: Props) {
+  // A page skeleton draws the sample instead of fetching.
+  const skeleton = useInSkeleton()
+  const { data: p } = useQuery({
+    ...coSupervisorPanelQuery(props.researchId),
+    enabled: !skeleton,
+  })
+  return p ? (
+    <PanelView {...props} p={p} />
+  ) : (
+    <SkeletonScope>
+      <PanelView {...props} p={SAMPLE_PANEL} />
+    </SkeletonScope>
   )
 }
 
-export function CoSupervisorPanel({
-  researchId,
-  studentName,
-}: {
-  researchId: string
-  studentName: string
-}) {
-  const { data: p } = useQuery(coSupervisorPanelQuery(researchId))
+function PanelView({ researchId, studentName, p }: Props & { p: PanelData }) {
   const remove = useRemoveCoSupervisor()
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  if (!p) return <CoSupervisorPanelSkeleton />
 
   async function onRemove() {
     setError(null)
@@ -83,13 +83,17 @@ export function CoSupervisorPanel({
       ) : (
         <div className="cosup-empty">
           <p className="muted-s">
-            Add one co-supervisor who brings expertise you do not have. They
-            read the research and comment; decisions stay with you.
+            <SkelText>
+              Add one co-supervisor who brings expertise you do not have. They
+              read the research and comment; decisions stay with you.
+            </SkelText>
           </p>
           {p.canChange ? (
-            <Button size="sm" icon="plus" onClick={() => setAdding(true)}>
-              Add a co-supervisor
-            </Button>
+            <SkelFill>
+              <Button size="sm" icon="plus" onClick={() => setAdding(true)}>
+                Add a co-supervisor
+              </Button>
+            </SkelFill>
           ) : null}
         </div>
       )}

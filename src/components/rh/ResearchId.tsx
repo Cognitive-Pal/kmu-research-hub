@@ -1,4 +1,5 @@
 import { Icon } from "./Icon"
+import { SkelFill } from "./Skeleton"
 import { cx } from "./cx"
 
 export type ResearchIdProps = {
@@ -10,7 +11,16 @@ export type ResearchIdProps = {
   className?: string
 }
 
-export function ResearchId({
+/** A Research ID always comes from data, so in a skeleton it shimmers at its own size. */
+export function ResearchId(props: ResearchIdProps) {
+  return (
+    <SkelFill>
+      <Mark {...props} />
+    </SkelFill>
+  )
+}
+
+function Mark({
   value,
   size = "md",
   label,

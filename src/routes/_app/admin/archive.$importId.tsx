@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router"
 import { PendingPage } from "@/components/app/route-states"
 import {
   ImportDetail,
-  ImportDetailSkeleton,
+  ImportDetailView,
+  sampleImport,
 } from "@/features/archive/import-detail"
 import { archiveImportQuery } from "@/features/archive/archive.queries"
 
@@ -14,7 +15,7 @@ export const Route = createFileRoute("/_app/admin/archive/$importId")({
   component: () => <ImportDetail importId={Route.useParams().importId} />,
   pendingComponent: () => (
     <PendingPage>
-      <ImportDetailSkeleton />
+      <ImportDetailView imp={sampleImport(Route.useParams().importId)} />
     </PendingPage>
   ),
 })

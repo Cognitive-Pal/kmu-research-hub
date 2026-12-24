@@ -1,22 +1,29 @@
 import { useMatches, useRouter } from "@tanstack/react-router"
 import { Button } from "@/components/rh/Button"
 import { EmptyState } from "@/components/rh/EmptyState"
-import { Skeleton } from "@/components/rh/Skeleton"
+import { Skeleton, SkeletonScope } from "@/components/rh/Skeleton"
 import { isAppError } from "@/lib/app-error"
 import type { ErrorComponentProps } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 
 /**
- * Wraps a page's loading skeleton. It takes no room of its own, so the skeleton lays out exactly like
- * the page; it cannot be clicked or focused, and screen readers hear "Loading" once.
+ * Wraps a page's loading skeleton: usually the real page drawn with sample data. It takes no room of
+ * its own, so the skeleton lays out exactly like the page; it cannot be clicked or focused, and
+ * screen readers hear "Loading" once.
  */
-export function PendingPage({ children }: { children: ReactNode }) {
+export function PendingPage({
+  children,
+  label = "Loading",
+}: {
+  children: ReactNode
+  label?: string
+}) {
   return (
     <div className="route-pending" inert aria-busy="true">
       <span className="rh-sr" role="status">
-        Loading
+        {label}
       </span>
-      {children}
+      <SkeletonScope>{children}</SkeletonScope>
     </div>
   )
 }

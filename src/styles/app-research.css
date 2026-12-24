@@ -629,11 +629,3 @@
   justify-content: flex-start;
   margin-top: -8px;
 }
-
-/* The report skeleton: the verdict box outlined, the scale as an empty track. */
-.report-skel__meter {
-  border: 1px solid var(--line);
-}
-.report-skel__track {
-  background: var(--surface-sunken);
-}

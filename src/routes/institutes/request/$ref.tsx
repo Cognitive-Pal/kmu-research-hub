@@ -24,22 +24,22 @@ function RequestChangesPending() {
   return (
     <RequestPage
       intro={
-        <Notice tone="review" title="KMU asks for changes">
-          <SkelText>
-            Please attach the signed authorisation letter and correct the
-            affiliation number.
-          </SkelText>
-        </Notice>
+        <PendingPage>
+          <Notice tone="review" title="KMU asks for changes">
+            <SkelText>
+              Please attach the signed authorisation letter and correct the
+              affiliation number.
+            </SkelText>
+          </Notice>
+        </PendingPage>
       }
     >
       <PendingPage>
-        <div className="rh-skel-controls">
-          <RequestForm
-            siteKey={undefined}
-            submitLabel="Send the updated request"
-            onSubmit={async () => {}}
-          />
-        </div>
+        <RequestForm
+          siteKey={undefined}
+          submitLabel="Send the updated request"
+          onSubmit={async () => {}}
+        />
       </PendingPage>
     </RequestPage>
   )

@@ -16,8 +16,7 @@ import { formError } from "@/lib/form-error"
 import { TagNameDialog } from "./tag-name-dialog"
 import { useRetireTag } from "./tags.mutations"
 import { adminTagsQuery } from "./tags.queries"
-import { TagsTable, TagsTableSkeleton } from "./tags-table"
-import type { ReactNode } from "react"
+import { TagsTable } from "./tags-table"
 import type { TagKind } from "@/domain/tags"
 import type { TagListState, TagRow } from "./tags.queries"
 
@@ -54,14 +53,14 @@ function Tools({
   q,
   onSearch,
 }: {
-  count: ReactNode
+  count: string
   q?: string
   onSearch?: (q: string) => void
 }) {
   return (
     <div className="acc-tools">
       <span className="acc-count" aria-live="polite">
-        {count}
+        <SkelText>{count}</SkelText>
       </span>
       <SearchBar
         key={q ?? ""}
@@ -75,14 +74,24 @@ function Tools({
   )
 }
 
+type TagList = { rows: Array<TagRow>; total: number }
+
+/** A page of usual entries, for a skeleton. */
+const SAMPLE_TAGS: TagList = {
+  rows: ["a", "b", "c", "d", "e", "f"].map((id) => ({
+    id,
+    name: "Musculoskeletal Pain",
+    source: "mesh",
+    people: 12,
+    retired: false,
+  })),
+  total: 12700,
+}
+
 export function TagsAdminPending({ state = {} }: { state?: TagListState }) {
-  const kind = state.kind ?? "interest"
   return (
     <PendingPage>
-      <Head kind={kind} />
-      <Tabs items={TABS} active={kind} />
-      <Tools count={<SkelText>12,700 interests</SkelText>} q={state.q} />
-      <TagsTableSkeleton />
+      <TagsAdminView state={state} data={SAMPLE_TAGS} onChange={() => {}} />
     </PendingPage>
   )
 }
@@ -95,24 +104,44 @@ export function TagsAdmin({
   state: TagListState
   onChange: (next: TagListState) => void
 }) {
-  const { kind = "interest", q, page = 1 } = state
-  /** The entry being renamed, "new" while adding one. */
-  const [editing, setEditing] = useState<TagRow | "new" | null>(null)
-  const retire = useRetireTag()
   const { data, isPlaceholderData, isError, refetch } = useQuery({
     ...adminTagsQuery(state),
     placeholderData: keepPreviousData,
   })
-  if (!data)
-    return isError ? (
-      <>
-        <Head kind={kind} onAdd={() => setEditing("new")} />
-        <LoadError what="The list" onRetry={() => void refetch()} />
-      </>
-    ) : (
-      <TagsAdminPending state={state} />
+  if (data)
+    return (
+      <TagsAdminView
+        state={state}
+        data={data}
+        busy={isPlaceholderData}
+        onChange={onChange}
+      />
     )
+  if (!isError) return <TagsAdminPending state={state} />
+  return (
+    <>
+      <Head kind={state.kind ?? "interest"} />
+      <LoadError what="The list" onRetry={() => void refetch()} />
+    </>
+  )
+}
 
+function TagsAdminView({
+  state,
+  data,
+  busy,
+  onChange,
+}: {
+  state: TagListState
+  data: TagList
+  /** The rows belong to the previous view; the new ones are loading. */
+  busy?: boolean
+  onChange: (next: TagListState) => void
+}) {
+  const { kind = "interest", q, page = 1 } = state
+  /** The entry being renamed, "new" while adding one. */
+  const [editing, setEditing] = useState<TagRow | "new" | null>(null)
+  const retire = useRetireTag()
   const { rows, total } = data
   const last = Math.max(1, Math.ceil(total / TAG_PAGE_SIZE))
   const from = (page - 1) * TAG_PAGE_SIZE + 1
@@ -135,7 +164,7 @@ export function TagsAdmin({
         <Notice tone="blocked">{formError(retire.error).notice}</Notice>
       ) : null}
       {rows.length ? (
-        <div className="rh-busy" aria-busy={isPlaceholderData}>
+        <div className="rh-busy" aria-busy={busy}>
           <TagsTable
             rows={rows}
             onRename={setEditing}

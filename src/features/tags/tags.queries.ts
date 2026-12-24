@@ -41,3 +41,10 @@ export const adminTagsQuery = (state: TagListState) =>
   })
 
 export type TagRow = Awaited<ReturnType<typeof listTagsFn>>["rows"][number]
+
+/** A directory profile with nothing picked yet, as a first visit (and a skeleton) has it. */
+export const EMPTY_DIRECTORY_PROFILE: MyDirectoryProfile = {
+  interests: [],
+  skills: [],
+  listed: true,
+}

@@ -1,10 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useSuspenseQuery } from "@tanstack/react-query"
-import {
-  RecordMissing,
-  RecordPage,
-  RecordPageSkeleton,
-} from "@/features/library/record-page"
+import { RecordMissing, RecordPage } from "@/features/library/record-page"
+import { RecordPageSkeleton } from "@/features/library/record-skeleton"
 import { recordDescription } from "@/features/library/record-description"
 import { orNotFound } from "@/lib/or-not-found"
 import { archiveRecordQuery } from "@/features/library/library.queries"

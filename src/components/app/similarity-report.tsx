@@ -15,6 +15,29 @@ export type ReportCheck = {
   meaningSkipped: boolean
 }
 
+const sampleMatch = (id: string): MatchView => ({
+  id,
+  title: SAMPLE.title,
+  researchCode: SAMPLE.researchId,
+  year: 2021,
+  program: SAMPLE.program,
+  institute: "IPMR",
+  supervisor: SAMPLE.supervisor,
+  exact: 0,
+  wording: 24,
+  meaning: 31,
+  score: 31,
+})
+
+/** A usual report, for a skeleton: an original idea with its closest past research. */
+export const sampleCheck = (matches = 2): ReportCheck => ({
+  overall: 31,
+  matches: Array.from({ length: matches }, (_, i) =>
+    sampleMatch(`sample-${i}`)
+  ),
+  meaningSkipped: false,
+})
+
 /**
  * The verdict, the layer scores of the closest record, and the closest past research.
  * The page decides the frame (a panel on the submit page, inline on a request).
@@ -57,9 +80,11 @@ export function SimilarityReport({
       <div className="report__head">
         <h3>Closest past research</h3>
         <span>
-          {check.matches.length
-            ? `${check.matches.length} shown`
-            : "None close"}
+          <SkelText>
+            {check.matches.length
+              ? `${check.matches.length} shown`
+              : "None close"}
+          </SkelText>
         </span>
       </div>
       {check.matches.length ? (
@@ -82,127 +107,6 @@ export function SimilarityReport({
           ))}
         </div>
       ) : null}
-      <p className="report__note">
-        <Icon name="info" />
-        The score is the highest of three checks: exact title, wording and
-        meaning.
-      </p>
-    </div>
-  )
-}
-
-/** A score bar while it loads: the track, empty. */
-const BarSkel = () => <span className="rh-bar" aria-hidden="true" />
-
-/**
- * The report while it loads, drawn with the report's own blocks: the verdict box with its
- * score, verdict and explanation as text-shaped shimmer, the scale, the layer rows and the
- * closest matches. Every line keeps the size it has once loaded.
- */
-export function SimilarityReportSkeleton({
-  matches = 2,
-  explanation = "No past research is close to this idea. You can send it to your supervisor.",
-  showSupervisor,
-}: {
-  matches?: number
-  explanation?: string
-  showSupervisor?: boolean
-}) {
-  return (
-    <div className="report report--skel">
-      <div className="rh-meter report-skel__meter">
-        <div className="rh-meter__head">
-          <div className="rh-meter__fig">
-            <SkelText>
-              00<small>%</small>
-            </SkelText>
-          </div>
-          <div className="rh-meter__txt">
-            <div className="rh-meter__verdict">
-              <SkelText>Looks original</SkelText>
-            </div>
-            <p className="rh-meter__expl">
-              <SkelText>{explanation}</SkelText>
-            </p>
-          </div>
-        </div>
-        <div className="rh-scale" aria-hidden="true">
-          <div className="rh-scale__track report-skel__track" />
-          <div className="rh-scale__ticks">
-            {[0, 50, 80, 100].map((t) => (
-              <span key={t} style={{ left: `${t}%` }}>
-                <SkelText>{t}</SkelText>
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="rh-layers report__layers">
-        <span className="rh-layers__name">Exact title</span>
-        <span>
-          <SkelText>No exact match</SkelText>
-        </span>
-        <span />
-        <span className="rh-layers__name">Wording</span>
-        <BarSkel />
-        <span className="rh-layers__val">
-          <SkelText>00%</SkelText>
-        </span>
-        <span className="rh-layers__name">Meaning</span>
-        <BarSkel />
-        <span className="rh-layers__val">
-          <SkelText>00%</SkelText>
-        </span>
-      </div>
-      <div className="report__head">
-        <h3>Closest past research</h3>
-        <span>
-          <SkelText>{matches} shown</SkelText>
-        </span>
-      </div>
-      <div className="report__matches">
-        {Array.from({ length: matches }, (_, i) => (
-          <div className="rh-match" key={i}>
-            <div className="rh-match__main">
-              <span className="rh-match__title">
-                <SkelText>{SAMPLE.title}</SkelText>
-              </span>
-              <span className="rh-match__meta">
-                <SkelText>{SAMPLE.researchId}</SkelText>
-                <SkelText>2021</SkelText>
-                <SkelText>DPT · IPMR</SkelText>
-                {showSupervisor ? (
-                  <SkelText>{SAMPLE.supervisor}</SkelText>
-                ) : null}
-              </span>
-              <span className="rh-match__layers">
-                <span className="rh-match__layer">
-                  Wording
-                  <BarSkel />
-                  <b>
-                    <SkelText>00%</SkelText>
-                  </b>
-                </span>
-                <span className="rh-match__layer">
-                  Meaning
-                  <BarSkel />
-                  <b>
-                    <SkelText>00%</SkelText>
-                  </b>
-                </span>
-              </span>
-            </div>
-            <div className="rh-match__score">
-              <span className="rh-match__pct">
-                <SkelText>00%</SkelText>
-              </span>
-              <span className="rh-match__band">
-                <SkelText>Original</SkelText>
-              </span>
-            </div>
-          </div>
-        ))}
-      </div>
       <p className="report__note">
         <Icon name="info" />
         The score is the highest of three checks: exact title, wording and

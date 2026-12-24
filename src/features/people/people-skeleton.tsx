@@ -1,56 +1,46 @@
-import {
-  FacetGroupSkeleton,
-  PersonSkeleton,
-  SearchBar,
-  SkelText,
-} from "@/components/rh"
-import { PeopleHero } from "./people-hero"
+import { PendingPage } from "@/components/app/route-states"
+import { PeopleSearch } from "./people-search"
+import type { PeopleResult, PeopleSearchState } from "./people.queries"
 
-/** The directory while its first people load: the real hero, with sample filters and cards. */
-export function PeopleSkeleton({ q }: { q?: string }) {
+const interests = ["Stroke", "Low Back Pain", "Exercise Therapy"]
+const skills = ["statistics", "data analysis", "clinical research"]
+
+/** A usual first page, sized like real people and filters. */
+const SAMPLE_PEOPLE: PeopleResult = {
+  people: ["Ayesha Khan", "Muhammad Bilal", "Sana Gul", "Hamza Yousaf"].map(
+    (name, i) => ({
+      id: `sample-${i}`,
+      name,
+      institute: "Institute of Physical Medicine and Rehabilitation",
+      line: "Doctor of Physical Therapy · Semester 9",
+      interests,
+      skills,
+    })
+  ),
+  total: 4,
+  page: 1,
+  facets: {
+    interest: interests.map((label) => ({ value: label, label, count: 12 })),
+    skill: skills.map((label) => ({ value: label, label, count: 8 })),
+    institute: ["Institute of Physical Medicine and Rehabilitation"].map(
+      (label) => ({ value: label, label, count: 24 })
+    ),
+  },
+  chosenTags: [],
+}
+
+const ignore = () => undefined
+
+/** The directory while its first people load: the real page, drawn with sample people. */
+export function PeopleSkeleton({ search }: { search: PeopleSearchState }) {
   return (
-    <div className="route-pending" inert aria-busy="true">
-      <span className="rh-sr" role="status">
-        Loading people
-      </span>
-      <PeopleHero>
-        <SearchBar
-          label="Search people by name"
-          placeholder="Search by name"
-          value={q}
-        />
-      </PeopleHero>
-      <div className="lib-body">
-        <aside className="lib-side">
-          <div className="lib-side__title">
-            <span className="rh-overline">Filter people</span>
-          </div>
-          <FacetGroupSkeleton
-            title="Research interests"
-            options={["Stroke", "Low Back Pain", "Asthma", "Exercise Therapy"]}
-          />
-          <FacetGroupSkeleton
-            title="Skills"
-            options={["statistics", "data analysis", "clinical research"]}
-          />
-        </aside>
-        <section className="lib-results">
-          <p className="lib-bar__count">
-            <SkelText>1,284 people</SkelText>
-          </p>
-          {[0, 1, 2, 3].map((i) => (
-            <div className="person-card" key={i}>
-              <PersonSkeleton
-                name="Ayesha Khan"
-                sub="Doctor of Physical Therapy · Semester 9"
-              />
-              <p>
-                <SkelText>Stroke, Low Back Pain, Exercise Therapy</SkelText>
-              </p>
-            </div>
-          ))}
-        </section>
-      </div>
-    </div>
+    <PendingPage label="Loading people">
+      <PeopleSearch
+        search={search}
+        result={SAMPLE_PEOPLE}
+        onRetry={ignore}
+        onChange={ignore}
+      />
+    </PendingPage>
   )
 }

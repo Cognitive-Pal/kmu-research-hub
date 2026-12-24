@@ -1,14 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
-import { Button, Icon, Panel, SkelFill, SkelText } from "@/components/rh"
+import { Button, Icon, Panel, SkelText } from "@/components/rh"
 import { PendingPage } from "@/components/app/route-states"
 import { formatListDate } from "@/domain/dates"
 import { PROGRAM_LEVEL_LABELS, formatMobile } from "@/domain/students"
-import {
-  InstituteAdmins,
-  InstituteAdminsPending,
-} from "@/features/institutes/institute-admins"
+import { InstituteAdmins } from "@/features/institutes/institute-admins"
 import { EditInstituteDialog } from "@/features/institutes/edit-institute-dialog"
 import { ReviewDecision } from "@/features/institutes/review-decision"
 import { StageChip } from "@/features/institutes/stage-chip"
@@ -39,95 +36,47 @@ function useListedInstitute(id: string) {
     .find((r) => r.id === id)
 }
 
+/** A live institute, the usual case, with what the institutes list already showed. */
 function InstituteReviewPending() {
-  const row = useListedInstitute(Route.useParams().id)
-  const stage = row?.stage ?? "live"
-  const text = (value: string | undefined, sample: string) =>
-    value ?? <SkelText>{sample}</SkelText>
+  const { id } = Route.useParams()
+  const row = useListedInstitute(id)
+  const sample: RequestDetails = {
+    institute: {
+      id,
+      name: row?.name ?? "Institute of Physical Medicine and Rehabilitation",
+      code: row?.code ?? "IPMR",
+      status: row?.status ?? "constituent",
+      city: row?.city ?? "Peshawar",
+      stage: row?.stage ?? "live",
+      requestRef: row?.requestRef ?? null,
+      createdAt: row?.createdAt ?? new Date(2026, 10, 24),
+    },
+    request: {
+      focal: {
+        name: "Asma Naz",
+        email: "research@ipmr.edu.pk",
+        mobile: "03001234567",
+      },
+    },
+    admins: [
+      {
+        userId: "sample",
+        name: "Asma Naz",
+        email: "research@ipmr.edu.pk",
+        joined: true,
+      },
+    ],
+    awaitingChanges: false,
+    checks: Object.keys(CHECK_TITLE).map((key) => ({
+      key: key as RequestDetails["checks"][number]["key"],
+      ok: true,
+      note: "No other institute uses it.",
+    })),
+    letter: null,
+  }
   return (
     <PendingPage>
-      <div className="rh-pagehead">
-        <div className="rh-pagehead__txt">
-          <h1>{text(row?.name, "Institute of Physical Medicine")}</h1>
-          <p>
-            <SkelText>Request INST-2026-014 · sent 24 Nov 2026</SkelText>
-          </p>
-        </div>
-        {row ? (
-          <StageChip stage={stage} />
-        ) : (
-          <SkelFill>
-            <StageChip stage={stage} />
-          </SkelFill>
-        )}
-      </div>
-      <div className="two-col">
-        <div className="stack">
-          <Panel title="Institute">
-            <dl className="dl2">
-              <dt>Short code</dt>
-              <dd>
-                <span className="code">{text(row?.code, "IPMR")}</span>
-              </dd>
-              <dt>Status</dt>
-              <dd>
-                {row ? (
-                  row.status === "constituent" ? (
-                    "Constituent"
-                  ) : (
-                    "Affiliated"
-                  )
-                ) : (
-                  <SkelText>Constituent</SkelText>
-                )}
-              </dd>
-              <dt>City</dt>
-              <dd>{text(row?.city, "Peshawar")}</dd>
-              <dt>Focal person</dt>
-              <dd>
-                <SkelText>
-                  Asma Naz · research@ipmr.edu.pk · 0300 1234567
-                </SkelText>
-              </dd>
-            </dl>
-          </Panel>
-        </div>
-        <div className="stack">
-          {stage === "requested" ? (
-            <>
-              <Panel title="Checks">
-                <ul className="checks">
-                  {Object.values(CHECK_TITLE).map((title) => (
-                    <li key={title}>
-                      <Icon name="check-circle" className="ok" />
-                      <div>
-                        {title}
-                        <small>
-                          <SkelText>No other institute uses it.</SkelText>
-                        </small>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </Panel>
-              <ReviewDecision
-                id={row?.id ?? ""}
-                focalName="the focal person"
-                awaitingChanges={false}
-              />
-            </>
-          ) : (
-            <>
-              <InstituteAdminsPending />
-              <SuspendActions
-                id={row?.id ?? ""}
-                code={row?.code ?? ""}
-                stage={stage}
-              />
-            </>
-          )}
-        </div>
-      </div>
+      <InstituteReviewView data={sample} />
     </PendingPage>
   )
 }
@@ -135,6 +84,10 @@ function InstituteReviewPending() {
 function InstituteReview() {
   const { id } = Route.useParams()
   const { data } = useSuspenseQuery(requestDetailsQuery(id))
+  return <InstituteReviewView data={data} />
+}
+
+function InstituteReviewView({ data }: { data: RequestDetails }) {
   const { institute: inst, request: d, checks, letter } = data
   const isRequest = inst.stage === "requested"
   const [editing, setEditing] = useState(false)
@@ -150,8 +103,12 @@ function InstituteReview() {
     <>
       <div className="rh-pagehead">
         <div className="rh-pagehead__txt">
-          <h1>{inst.name}</h1>
-          <p>{sub}</p>
+          <h1>
+            <SkelText>{inst.name}</SkelText>
+          </h1>
+          <p>
+            <SkelText>{sub}</SkelText>
+          </p>
         </div>
         <div className="head-actions">
           <StageChip stage={inst.stage} />
@@ -177,17 +134,23 @@ function InstituteReview() {
             <dl className="dl2">
               <dt>Short code</dt>
               <dd>
-                <span className="code">{inst.code}</span>
+                <span className="code">
+                  <SkelText>{inst.code}</SkelText>
+                </span>
               </dd>
               <dt>Status</dt>
               <dd>
-                {inst.status === "constituent" ? "Constituent" : "Affiliated"}
-                {d.affiliationNumber
-                  ? ` · notification ${d.affiliationNumber}`
-                  : ""}
+                <SkelText>
+                  {inst.status === "constituent" ? "Constituent" : "Affiliated"}
+                  {d.affiliationNumber
+                    ? ` · notification ${d.affiliationNumber}`
+                    : ""}
+                </SkelText>
               </dd>
               <dt>City</dt>
-              <dd>{inst.city}</dd>
+              <dd>
+                <SkelText>{inst.city}</SkelText>
+              </dd>
               {d.head && (
                 <>
                   <dt>Head</dt>
@@ -200,8 +163,10 @@ function InstituteReview() {
                 <>
                   <dt>Focal person</dt>
                   <dd>
-                    {d.focal.name} · {d.focal.email} ·{" "}
-                    {formatMobile(d.focal.mobile)}
+                    <SkelText>
+                      {d.focal.name} · {d.focal.email} ·{" "}
+                      {formatMobile(d.focal.mobile)}
+                    </SkelText>
                   </dd>
                 </>
               )}
@@ -254,7 +219,9 @@ function InstituteReview() {
                       />
                       <div>
                         {CHECK_TITLE[c.key]}
-                        <small>{c.note}</small>
+                        <small>
+                          <SkelText>{c.note}</SkelText>
+                        </small>
                       </div>
                     </li>
                   ))}

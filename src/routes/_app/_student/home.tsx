@@ -6,29 +6,24 @@ import {
   Icon,
   Notice,
   Panel,
-  Person,
   ResearchId,
-  SAMPLE,
   SkelFill,
   SkelText,
 } from "@/components/rh"
 import { PendingPage } from "@/components/app/route-states"
 import { dayLabel } from "@/domain/dates"
 import { eventLine } from "@/domain/research-events"
-import {
-  ResearchJourney,
-  ResearchJourneySkeleton,
-} from "@/features/research/research-journey"
+import { ResearchJourney } from "@/features/research/research-journey"
 import { myResearchQuery } from "@/features/research/research.queries"
-import {
-  SupervisorPeople,
-  SupervisorPeopleSkeleton,
-} from "@/features/research/supervisor-people"
+import { SupervisorPeople } from "@/features/research/supervisor-people"
+import { sampleResearchView } from "@/features/research/research-samples"
 import { StageBadge } from "@/features/research/stage-badge"
 import { studentHomeQuery } from "@/features/registration/registration.queries"
 import { InvitationCard } from "@/features/team/invitation-card"
 import { myInvitationsQuery } from "@/features/team/team.queries"
+import type { StudentHome } from "@/features/registration/registration.queries"
 import type { ResearchView } from "@/features/research/research.queries"
+import type { Invitation } from "@/features/team/team.queries"
 
 export const Route = createFileRoute("/_app/_student/home")({
   staticData: { crumbs: ["Home"] },
@@ -43,55 +38,27 @@ export const Route = createFileRoute("/_app/_student/home")({
   pendingComponent: HomePending,
 })
 
+const SAMPLE_HOME: StudentHome = {
+  detailsDone: true,
+  limited: false,
+  instituteName: "Institute of Physical Medicine and Rehabilitation",
+  instituteLive: true,
+  programName: "Doctor of Physical Therapy",
+  semester: 9,
+  confirmedOnce: true,
+}
+
 /** Shaped like a student with research under way, the usual case. */
 function HomePending() {
   const { session } = Route.useRouteContext()
   return (
     <PendingPage>
-      <div className="home">
-        <div className="home__greet">
-          <h1>Assalam-o-Alaikum, {session.name.split(" ")[0]}</h1>
-          <span>
-            <SkelText>Doctor of Physical Therapy · Semester 9</SkelText>
-          </span>
-        </div>
-        <section className="home-card">
-          <div className="home-card__top">
-            <span className="rh-overline">My research</span>
-            <SkelFill>
-              <StageBadge stage="title_approved" />
-            </SkelFill>
-          </div>
-          <p className="home-card__title">
-            <SkelText>{SAMPLE.title}</SkelText>
-          </p>
-          <SkelFill>
-            <ResearchId value={SAMPLE.researchId} size="lg" copyable />
-          </SkelFill>
-          <ResearchJourneySkeleton />
-          <SupervisorPeopleSkeleton />
-          <Button size="sm" iconRight="arrow-right">
-            Open
-          </Button>
-        </section>
-        <section className="home-card home-card--feed">
-          <ul className="feed">
-            {["Sent to the supervisor", "Idea saved as a draft"].map((text) => (
-              <li key={text}>
-                <SkelFill>
-                  <FeedIcon kind="sent" />
-                </SkelFill>
-                <div>
-                  <SkelText>{text}</SkelText>
-                  <time>
-                    <SkelText>5 Dec</SkelText>
-                  </time>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
+      <HomeView
+        name={session.name}
+        home={SAMPLE_HOME}
+        mine={sampleResearchView()}
+        invitations={[]}
+      />
     </PendingPage>
   )
 }
@@ -101,7 +68,27 @@ function Home() {
   const { data: home } = useSuspenseQuery(studentHomeQuery)
   const { data: mine } = useSuspenseQuery(myResearchQuery)
   const { data: invitations } = useSuspenseQuery(myInvitationsQuery)
-  const firstName = session.name.split(" ")[0]
+  return (
+    <HomeView
+      name={session.name}
+      home={home}
+      mine={mine}
+      invitations={invitations}
+    />
+  )
+}
+
+function HomeView({
+  name,
+  home,
+  mine,
+  invitations,
+}: {
+  name: string
+  home: StudentHome
+  mine: ResearchView | null
+  invitations: Array<Invitation>
+}) {
   const about = [
     home.programName,
     home.semester ? `Semester ${home.semester}` : null,
@@ -112,8 +99,12 @@ function Home() {
   return (
     <div className="home">
       <div className="home__greet">
-        <h1>Assalam-o-Alaikum, {firstName}</h1>
-        {about ? <span>{about}</span> : null}
+        <h1>Assalam-o-Alaikum, {name.split(" ")[0]}</h1>
+        {about ? (
+          <span>
+            <SkelText>{about}</SkelText>
+          </span>
+        ) : null}
       </div>
       {invitations.map((i) => (
         <InvitationCard key={i.memberId} invitation={i} />
@@ -204,7 +195,9 @@ function ResearchCard({ view }: { view: ResearchView }) {
           </span>
           <StageBadge stage={r.stage} />
         </div>
-        <p className="home-card__title">{r.title}</p>
+        <p className="home-card__title">
+          <SkelText>{r.title}</SkelText>
+        </p>
         {r.researchCode ? (
           <ResearchId value={r.researchCode} size="lg" copyable />
         ) : null}
@@ -242,10 +235,14 @@ function ResearchCard({ view }: { view: ResearchView }) {
           <ul className="feed">
             {recent.map((e) => (
               <li key={e.id}>
-                <FeedIcon kind={e.kind} />
+                <SkelFill>
+                  <FeedIcon kind={e.kind} />
+                </SkelFill>
                 <div>
-                  {eventLine(e)}
-                  <time>{dayLabel(e.at, now)}</time>
+                  <SkelText>{eventLine(e)}</SkelText>
+                  <time>
+                    <SkelText>{dayLabel(e.at, now)}</SkelText>
+                  </time>
                 </div>
               </li>
             ))}

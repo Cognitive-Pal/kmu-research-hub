@@ -9,6 +9,7 @@ import {
   Notice,
   Pagination,
   SearchBar,
+  SkelText,
   Tabs,
 } from "@/components/rh"
 import { FilterPane } from "@/components/app/filter-pane"
@@ -161,7 +162,9 @@ export function PeopleSearch({
           />
           <div className="lib-bar people-bar">
             <p className="lib-bar__count" aria-live="polite">
-              <b className="tnum">{people(total)}</b>
+              <b className="tnum">
+                <SkelText>{people(total)}</SkelText>
+              </b>
               {search.q ? (
                 <>
                   {" "}

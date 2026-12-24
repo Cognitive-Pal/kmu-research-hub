@@ -26,6 +26,7 @@ import { useImportRunner } from "./archive.mutations"
 import { FilePicker } from "./file-picker"
 import { ImportProgress } from "./import-progress"
 import { rememberMapping } from "./saved-mapping"
+import type { ProgramRow } from "@/features/institutes/setup.queries"
 import type { ArchiveField } from "@/domain/archive"
 
 export const FIELD_LABELS: Record<ArchiveField, string> = {
@@ -52,10 +53,31 @@ type Sheet = {
   rows: Array<Array<string>>
 }
 
-/** Upload, match columns, check, import. Nothing is written until the last step. */
 export function ImportWizard({ instituteId }: { instituteId: string }) {
   const { data: programs } = useSuspenseQuery(programsQuery(instituteId))
   const { data: institute } = useSuspenseQuery(adminInstituteQuery(instituteId))
+  return (
+    <ImportWizardView
+      instituteId={instituteId}
+      programs={programs}
+      institute={institute}
+    />
+  )
+}
+
+/**
+ * Upload, match columns, check, import. Nothing is written until the last step.
+ * The first step needs neither programs nor the institute, so a skeleton can draw it without them.
+ */
+export function ImportWizardView({
+  instituteId,
+  programs,
+  institute,
+}: {
+  instituteId: string
+  programs: Array<ProgramRow>
+  institute: { code: string; name: string }
+}) {
   const navigate = useNavigate()
   const runner = useImportRunner()
   const [step, setStep] = useState(0)
@@ -407,23 +429,6 @@ function SavedNotice() {
       Records are added only when you press Import on the last step. You can
       undo an import for 24 hours.
     </Notice>
-  )
-}
-
-/** The first step needs no data, so its loading state is the step itself. */
-export function ImportWizardSkeleton() {
-  return (
-    <>
-      <Head step={0} />
-      <div className="im-grid">
-        <div className="im-main">
-          <Drop />
-        </div>
-        <aside className="im-side">
-          <SavedNotice />
-        </aside>
-      </div>
-    </>
   )
 }
 

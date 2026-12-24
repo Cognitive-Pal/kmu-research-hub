@@ -91,15 +91,17 @@ export function FacetGroup({
                 className={cx("rh-facet__opt", none && "rh-facet__opt--none")}
                 key={o.value}
               >
-                <Checkbox
-                  label={o.label}
-                  checked={!!o.checked}
-                  disabled={none}
-                  onChange={(c) => onChange?.(o.value, c)}
-                />
+                <SkelFill>
+                  <Checkbox
+                    label={o.label}
+                    checked={!!o.checked}
+                    disabled={none}
+                    onChange={(c) => onChange?.(o.value, c)}
+                  />
+                </SkelFill>
                 {o.count === undefined ? null : (
                   <span className="rh-facet__count">
-                    {o.count.toLocaleString("en-US")}
+                    <SkelText>{o.count.toLocaleString("en-US")}</SkelText>
                   </span>
                 )}
               </div>
@@ -141,33 +143,4 @@ function useFound(
     }
   }, [findMore, q])
   return found
-}
-/** A facet while loading: its title and sample options of usual length. */
-export function FacetGroupSkeleton({
-  title,
-  options,
-}: {
-  title: string
-  options: Array<string>
-}) {
-  return (
-    <div className="rh-facet" data-open="true">
-      <span className="rh-facet__head">
-        {title}
-        <Icon name="chevron-down" />
-      </span>
-      <div className="rh-facet__list">
-        {options.map((label) => (
-          <div className="rh-facet__opt" key={label}>
-            <SkelFill>
-              <Checkbox label={label} checked={false} />
-            </SkelFill>
-            <span className="rh-facet__count">
-              <SkelText>12</SkelText>
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
 }

@@ -1,4 +1,4 @@
-import { Button, Person } from "@/components/rh"
+import { Button, Person, SkelFill } from "@/components/rh"
 import type { PersonCard as Card } from "@/domain/directory"
 
 const SHOWN_TAGS = 6
@@ -56,9 +56,9 @@ function TagList({ tags }: { tags: Array<string> }) {
   return (
     <div className="person-card__list">
       {tags.map((t) => (
-        <span className="rh-tag rh-tag--static" key={t}>
-          {t}
-        </span>
+        <SkelFill key={t}>
+          <span className="rh-tag rh-tag--static">{t}</span>
+        </SkelFill>
       ))}
     </div>
   )

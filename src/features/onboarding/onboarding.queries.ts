@@ -18,3 +18,6 @@ export const supervisorProfileQuery = queryOptions({
 })
 
 export type SupervisorProfile = Awaited<ReturnType<typeof supervisorProfileFn>>
+export type Invitation = NonNullable<
+  Awaited<ReturnType<typeof invitationInfoFn>>
+>

@@ -6,13 +6,13 @@ import {
   Field,
   Notice,
   Select,
-  SkelFill,
   SkelText,
   TextInput,
 } from "@/components/rh"
 import { PendingPage } from "@/components/app/route-states"
 import { profileInput } from "@/domain/institutes"
 import { useUpdateProfile } from "@/features/institutes/setup.mutations"
+import { sampleSetup } from "@/features/institutes/setup-samples"
 import { setupQuery } from "@/features/institutes/setup.queries"
 import { issuesByPath } from "@/lib/zod-issues"
 import { formError } from "@/lib/form-error"
@@ -39,34 +39,11 @@ function Head() {
 }
 
 function ProfilePending() {
-  const input = (
-    <SkelFill block>
-      <TextInput />
-    </SkelFill>
-  )
+  const { instituteId } = Route.useRouteContext()
   return (
     <PendingPage>
       <Head />
-      <div className="dialog-form form-narrow">
-        <Field label="Institute name">{input}</Field>
-        <div className="g2">
-          <Field
-            label="Short code"
-            hint={
-              <SkelText>Used in Research IDs, so it cannot change.</SkelText>
-            }
-          >
-            {input}
-          </Field>
-          <Field label="City">{input}</Field>
-        </div>
-        <Field label="Status">{input}</Field>
-        <div>
-          <SkelFill>
-            <Button variant="primary">Save</Button>
-          </SkelFill>
-        </div>
-      </div>
+      <ProfileForm setup={sampleSetup(instituteId)} />
     </PendingPage>
   )
 }
@@ -135,11 +112,13 @@ function ProfileForm({ setup }: { setup: Setup }) {
           htmlFor="code"
           error={errors.code}
           hint={
-            inst.codeLocked
-              ? "Used in Research IDs, so it cannot change."
-              : codeEditable
-                ? "Starts every Research ID. Locks once the first ID uses it."
-                : "Ask KMU to change the code after go-live."
+            <SkelText>
+              {inst.codeLocked
+                ? "Used in Research IDs, so it cannot change."
+                : codeEditable
+                  ? "Starts every Research ID. Locks once the first ID uses it."
+                  : "Ask KMU to change the code after go-live."}
+            </SkelText>
           }
         >
           <TextInput

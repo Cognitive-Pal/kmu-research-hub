@@ -1,6 +1,6 @@
 import { Outlet, createFileRoute } from "@tanstack/react-router"
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { AppShell, SkelText } from "@/components/rh"
+import { AppShell, SkelText, SkeletonScope } from "@/components/rh"
 import { PendingOutlet } from "@/components/app/route-states"
 import { instituteIdsFor } from "@/domain/authz"
 import { useSignOut } from "@/features/auth/auth.mutations"
@@ -68,7 +68,14 @@ function AdminLayoutPending() {
   return (
     <AppShell
       nav={NAV}
-      user={{ name: session.name, role: <SkelText>Admin · IPMR</SkelText> }}
+      user={{
+        name: session.name,
+        role: (
+          <SkeletonScope>
+            <SkelText>Admin · IPMR</SkelText>
+          </SkeletonScope>
+        ),
+      }}
     >
       <PendingOutlet />
     </AppShell>

@@ -13,6 +13,7 @@ import {
   Panel,
   SkelFill,
   SkelText,
+  useInSkeleton,
 } from "@/components/rh"
 import { readSpreadsheet } from "@/components/app/spreadsheet-reader"
 import { duplicateTitles, guessArchiveColumns } from "@/domain/archive"
@@ -40,56 +41,48 @@ const message = (err: unknown, fallback: string) =>
 const timeOf = (d: Date) =>
   d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
 
+export function ImportDetail({ importId }: { importId: string }) {
+  const { data: imp } = useSuspenseQuery(archiveImportQuery(importId))
+  return <ImportDetailView imp={imp} />
+}
+
+/** A finished import, the usual case, for a skeleton. */
+export function sampleImport(importId: string): ArchiveImport {
+  const at = new Date(2026, 11, 5)
+  return {
+    id: importId,
+    instituteId: "sample",
+    fileName: "ipmr-theses-2015-2025.xlsx",
+    status: "done",
+    rowCount: 1284,
+    importedCount: 1284,
+    skipped: [],
+    createdBy: "sample",
+    createdAt: at,
+    finishedAt: at,
+    // Still open, so the undo button has its place.
+    undoUntil: new Date(Date.now() + 86_400_000),
+    undoneAt: null,
+    undoneBy: null,
+    processed: 1284,
+  }
+}
+
 /** One import: carry on an interrupted one, add its PDFs, or undo it. */
-/** A finished import while it loads, the usual case. */
-export function ImportDetailSkeleton() {
+export function ImportDetailView({ imp }: { imp: ArchiveImport }) {
   return (
     <>
       <div className="rh-pagehead">
         <div className="rh-pagehead__txt">
           <h1>
-            <SkelText>ipmr-theses-2015-2025.xlsx</SkelText>
+            <SkelText>{imp.fileName}</SkelText>
           </h1>
           <p>
-            <SkelText>Started 5 Dec 2026 · 1,284 added</SkelText>
-          </p>
-        </div>
-        <SkelFill>
-          <Button variant="danger" icon="x">
-            Undo import
-          </Button>
-        </SkelFill>
-      </div>
-      <div className="im-main">
-        <SkelFill block>
-          <Notice tone="success" title="1,284 theses are in the library">
-            New titles are now checked against them. You can undo this import
-            until 6 Dec 2026, 14:32.
-          </Notice>
-        </SkelFill>
-        <Panel title="Add thesis PDFs">
-          <div className="im-panel">
-            <p className="muted-s">
-              <SkelText>Every PDF this import names is uploaded.</SkelText>
-            </p>
-          </div>
-        </Panel>
-      </div>
-    </>
-  )
-}
-
-export function ImportDetail({ importId }: { importId: string }) {
-  const { data: imp } = useSuspenseQuery(archiveImportQuery(importId))
-  return (
-    <>
-      <div className="rh-pagehead">
-        <div className="rh-pagehead__txt">
-          <h1>{imp.fileName}</h1>
-          <p>
-            Started {formatListDate(imp.createdAt)} · {n(imp.importedCount)}{" "}
-            added
-            {imp.skipped.length ? ` · ${n(imp.skipped.length)} left out` : ""}
+            <SkelText>
+              Started {formatListDate(imp.createdAt)} · {n(imp.importedCount)}{" "}
+              added
+              {imp.skipped.length ? ` · ${n(imp.skipped.length)} left out` : ""}
+            </SkelText>
           </p>
         </div>
         {imp.status !== "undone" ? <UndoButton imp={imp} /> : null}
@@ -104,15 +97,17 @@ export function ImportDetail({ importId }: { importId: string }) {
         ) : null}
         {imp.status === "done" ? (
           <>
-            <Notice
-              tone="success"
-              title={`${n(imp.importedCount)} theses are in the library`}
-            >
-              New titles are now checked against them.
-              {imp.undoUntil
-                ? ` You can undo this import until ${formatListDate(imp.undoUntil)}, ${timeOf(imp.undoUntil)}.`
-                : ""}
-            </Notice>
+            <SkelFill block>
+              <Notice
+                tone="success"
+                title={`${n(imp.importedCount)} theses are in the library`}
+              >
+                New titles are now checked against them.
+                {imp.undoUntil
+                  ? ` You can undo this import until ${formatListDate(imp.undoUntil)}, ${timeOf(imp.undoUntil)}.`
+                  : ""}
+              </Notice>
+            </SkelFill>
             <AddPdfs importId={imp.id} />
           </>
         ) : null}
@@ -201,7 +196,12 @@ const PARALLEL_UPLOADS = 3
 /** Matches chosen PDFs to rows by file name and uploads them three at a time. */
 function AddPdfs({ importId }: { importId: string }) {
   const qc = useQueryClient()
-  const { data: missing = [] } = useQuery(archivePdfsQuery(importId))
+  // A page skeleton has no PDFs to list.
+  const skeleton = useInSkeleton()
+  const { data: missing = [] } = useQuery({
+    ...archivePdfsQuery(importId),
+    enabled: !skeleton,
+  })
   const [files, setFiles] = useState<Array<FileState>>([])
   const [busy, setBusy] = useState(false)
 
@@ -291,9 +291,11 @@ function UndoButton({ imp }: { imp: ArchiveImport }) {
   if (late) return null
   return (
     <>
-      <Button variant="danger" icon="x" onClick={() => setOpen(true)}>
-        Undo import
-      </Button>
+      <SkelFill>
+        <Button variant="danger" icon="x" onClick={() => setOpen(true)}>
+          Undo import
+        </Button>
+      </SkelFill>
       <Dialog
         open={open}
         onOpenChange={setOpen}

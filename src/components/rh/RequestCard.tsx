@@ -1,9 +1,8 @@
 import { AvatarStack } from "./AvatarStack"
 import { Button } from "./Button"
 import { Icon } from "./Icon"
-import { Person, PersonSkeleton } from "./Person"
-import { SkelFill, SkelText } from "./Skeleton"
-import { SAMPLE } from "./skeleton-samples"
+import { Person } from "./Person"
+import { SkelText } from "./Skeleton"
 import { SimilarityBadge } from "./SimilarityBadge"
 import { cx } from "./cx"
 import type { LinkOptions } from "@tanstack/react-router"
@@ -49,9 +48,13 @@ export function RequestCard(p: RequestCardProps) {
           <div className="rh-person">
             <AvatarStack names={team} />
             <div className="rh-person__txt">
-              <span className="rh-person__name">{listNames(team)}</span>
+              <span className="rh-person__name">
+                <SkelText>{listNames(team)}</SkelText>
+              </span>
               <span className="rh-person__sub">
-                Group of {team.length} · {p.program} · Semester {p.semester}
+                <SkelText>
+                  Group of {team.length} · {p.program} · Semester {p.semester}
+                </SkelText>
               </span>
             </div>
           </div>
@@ -62,25 +65,29 @@ export function RequestCard(p: RequestCardProps) {
           />
         )}
         <span className="rh-req__time">
-          <Icon name="clock" />
-          {p.when}
+          <SkelText>
+            <Icon name="clock" />
+            {p.when}
+          </SkelText>
         </span>
       </div>
-      <p className="rh-req__title">{p.title}</p>
+      <p className="rh-req__title">
+        <SkelText>{p.title}</SkelText>
+      </p>
       <div className="rh-req__row">
         <SimilarityBadge score={p.score} rules={p.rules} />
         {team ? (
           <span className="muted" style={small}>
-            All {team.length} joined
+            <SkelText>All {team.length} joined</SkelText>
           </span>
         ) : (
           <span className="rh-mono muted" style={small}>
-            {p.enrollment}
+            <SkelText>{p.enrollment}</SkelText>
           </span>
         )}
         {p.keywords ? (
           <span className="muted" style={small}>
-            {p.keywords.join(" · ")}
+            <SkelText>{p.keywords.join(" · ")}</SkelText>
           </span>
         ) : null}
       </div>
@@ -109,31 +116,6 @@ export function RequestCard(p: RequestCardProps) {
           </div>
         </div>
       )}
-    </article>
-  )
-}
-
-/** A request card while loading, without the footer (as in the supervisor's list). */
-export function RequestCardSkeleton({ className }: { className?: string }) {
-  return (
-    <article className={cx("rh-req", className)}>
-      <div className="rh-req__head">
-        <PersonSkeleton name={SAMPLE.student} sub="DPT · Semester 9" />
-        <span className="rh-req__time">
-          <SkelText>2 days ago</SkelText>
-        </span>
-      </div>
-      <p className="rh-req__title">
-        <SkelText>{SAMPLE.title}</SkelText>
-      </p>
-      <div className="rh-req__row">
-        <SkelFill>
-          <SimilarityBadge score={0} />
-        </SkelFill>
-        <span className="rh-mono muted" style={{ fontSize: 12.5 }}>
-          <SkelText>{SAMPLE.enrollment}</SkelText>
-        </span>
-      </div>
     </article>
   )
 }

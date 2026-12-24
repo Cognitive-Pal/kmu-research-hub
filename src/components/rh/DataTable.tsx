@@ -1,3 +1,4 @@
+import { SkelText } from "./Skeleton"
 import { cx } from "./cx"
 import type { ReactNode } from "react"
 
@@ -13,6 +14,7 @@ export type DataTableProps = {
   className?: string
 }
 
+/** A table of rows. A plain text or number cell is data, so it shimmers in a skeleton. */
 export function DataTable({ columns, rows, className }: DataTableProps) {
   return (
     <div className={cx("rh-tablewrap", className)}>
@@ -35,7 +37,12 @@ export function DataTable({ columns, rows, className }: DataTableProps) {
             <tr key={typeof r.key === "string" ? r.key : i}>
               {columns.map((c) => (
                 <td key={c.key} className={c.numeric ? "num" : undefined}>
-                  {r[c.key]}
+                  {typeof r[c.key] === "string" ||
+                  typeof r[c.key] === "number" ? (
+                    <SkelText>{r[c.key]}</SkelText>
+                  ) : (
+                    r[c.key]
+                  )}
                 </td>
               ))}
             </tr>

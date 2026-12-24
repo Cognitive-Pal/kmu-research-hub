@@ -9,72 +9,48 @@ import {
   SkelFill,
   SkelText,
   StatusBadge,
+  useInSkeleton,
 } from "@/components/rh"
 import { TextDialog } from "@/components/app/text-dialog"
 import { formatListDate } from "@/domain/dates"
 import { isAppError } from "@/lib/app-error"
-import { CaseSummary, CaseSummarySkeleton } from "./case-summary"
+import { CaseSummary } from "./case-summary"
 import { ConfirmStudentDialog } from "./confirm-student-dialog"
 import { useAcceptRequest, useDeclineRequest } from "./supervision.mutations"
+import { SAMPLE_PLACES, sampleRequestDetail } from "./supervision-samples"
 import { placesQuery, requestDetailQuery } from "./supervision.queries"
 import type { BandRules } from "@/components/rh"
 import type { RequestDetail } from "./supervision.queries"
 
 type Member = RequestDetail["members"][number]
 
-/** The whole case on the right, the decision at the bottom. */
-/** A waiting request from one student while it loads, the usual case. */
-export function RequestPanelSkeleton() {
-  return (
-    <Panel className="sv-detail" flush>
-      <div className="rh-panel__body">
-        <CaseSummarySkeleton
-          badge={
-            <SkelFill>
-              <StatusBadge status="pending">Not confirmed yet</StatusBadge>
-            </SkelFill>
-          }
-        />
-        <div className="sv-confirm">
-          <SkelFill block>
-            <Notice
-              tone="review"
-              title="Is Ayesha Khan your student?"
-              action={
-                <Button size="sm" icon="shield">
-                  Confirm student
-                </Button>
-              }
-            >
-              Check their details and student card before you accept.
-            </Notice>
-          </SkelFill>
-        </div>
-      </div>
-      <div className="sv-foot">
-        <p>
-          <SkelText>Confirm the student first, then accept.</SkelText>
-        </p>
-        <div>
-          <Button>Decline</Button>
-          <Button variant="primary" icon="check" disabled>
-            Accept student
-          </Button>
-        </div>
-      </div>
-    </Panel>
+type PanelProps = { requestId: string; rules: BandRules }
+
+/** The whole case on the right, the decision at the bottom. In a skeleton it draws a sample request. */
+export function RequestPanel(props: PanelProps) {
+  return useInSkeleton() ? (
+    <RequestPanelView
+      {...props}
+      d={sampleRequestDetail()}
+      places={SAMPLE_PLACES}
+    />
+  ) : (
+    <LoadedRequestPanel {...props} />
   )
 }
 
-export function RequestPanel({
+function LoadedRequestPanel(props: PanelProps) {
+  const { data: d } = useSuspenseQuery(requestDetailQuery(props.requestId))
+  const { data: places } = useSuspenseQuery(placesQuery)
+  return <RequestPanelView {...props} d={d} places={places} />
+}
+
+function RequestPanelView({
   requestId,
   rules,
-}: {
-  requestId: string
-  rules: BandRules
-}) {
-  const { data: d } = useSuspenseQuery(requestDetailQuery(requestId))
-  const { data: places } = useSuspenseQuery(placesQuery)
+  d,
+  places,
+}: PanelProps & { d: RequestDetail; places: { places: number } }) {
   const accept = useAcceptRequest()
   const decline = useDeclineRequest()
   const [confirming, setConfirming] = useState<Member | null>(null)
@@ -138,13 +114,15 @@ export function RequestPanel({
       {pending ? (
         <div className="sv-foot">
           <p>
-            {!allConfirmed
-              ? group
-                ? `Confirm every student first: ${confirmed} of ${d.members.length} confirmed.`
-                : "Confirm the student first, then accept."
-              : group
-                ? `Uses 1 of your ${places.places} places. All ${d.members.length} are notified.`
-                : `Accepting adds ${first} to My students. You review the title next.`}
+            <SkelText>
+              {!allConfirmed
+                ? group
+                  ? `Confirm every student first: ${confirmed} of ${d.members.length} confirmed.`
+                  : "Confirm the student first, then accept."
+                : group
+                  ? `Uses 1 of your ${places.places} places. All ${d.members.length} are notified.`
+                  : `Accepting adds ${first} to My students. You review the title next.`}
+            </SkelText>
           </p>
           <div>
             <Button onClick={() => setDeclining(true)}>Decline</Button>
@@ -192,25 +170,27 @@ function SingleConfirm({
   onConfirm: (m: Member) => void
 }) {
   return (
-    <div className="sv-confirm">
-      {m.confirmedAt ? (
-        <p className="sv-confirm__done">
-          {m.name}: confirmed by you on {formatListDate(m.confirmedAt)}
-        </p>
-      ) : (
-        <Notice
-          tone="review"
-          title={`Is ${m.name} your student?`}
-          action={
-            <Button size="sm" icon="shield" onClick={() => onConfirm(m)}>
-              Confirm student
-            </Button>
-          }
-        >
-          Check their details and student card before you accept.
-        </Notice>
-      )}
-    </div>
+    <SkelFill block>
+      <div className="sv-confirm">
+        {m.confirmedAt ? (
+          <p className="sv-confirm__done">
+            {m.name}: confirmed by you on {formatListDate(m.confirmedAt)}
+          </p>
+        ) : (
+          <Notice
+            tone="review"
+            title={`Is ${m.name} your student?`}
+            action={
+              <Button size="sm" icon="shield" onClick={() => onConfirm(m)}>
+                Confirm student
+              </Button>
+            }
+          >
+            Check their details and student card before you accept.
+          </Notice>
+        )}
+      </div>
+    </SkelFill>
   )
 }
 

@@ -4,15 +4,14 @@ import {
   EmptyState,
   Panel,
   Person,
-  PersonSkeleton,
   ResearchId,
-  SAMPLE,
-  SkelFill,
   SkelText,
 } from "@/components/rh"
 import { PendingPage } from "@/components/app/route-states"
 import { StageBadge } from "@/features/research/stage-badge"
+import { SAMPLE_SUPERVISED } from "@/features/supervision/supervision-samples"
 import { supervisedQuery } from "@/features/supervision/supervision.queries"
+import type { SupervisedItem } from "@/features/supervision/supervision.queries"
 
 export const Route = createFileRoute("/_app/supervisor/students")({
   staticData: { crumbs: ["My students"] },
@@ -37,33 +36,17 @@ function Head() {
 function StudentsPending() {
   return (
     <PendingPage>
-      <Head />
-      <Panel flush>
-        <ul className="st-list">
-          {[0, 1, 2].map((i) => (
-            <li key={i}>
-              <PersonSkeleton name={SAMPLE.student} sub="DPT · Semester 9" />
-              <span className="st-list__title">
-                <SkelText>{SAMPLE.title}</SkelText>
-              </span>
-              <div className="st-list__meta">
-                <SkelFill>
-                  <ResearchId value={SAMPLE.researchId} copyable />
-                </SkelFill>
-                <SkelFill>
-                  <StageBadge stage="title_approved" />
-                </SkelFill>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Panel>
+      <StudentsView list={SAMPLE_SUPERVISED} />
     </PendingPage>
   )
 }
 
 function Students() {
   const { data: list } = useSuspenseQuery(supervisedQuery("students"))
+  return <StudentsView list={list} />
+}
+
+function StudentsView({ list }: { list: Array<SupervisedItem> }) {
   return (
     <>
       <Head />
@@ -81,7 +64,7 @@ function Students() {
                   to="/supervisor/research/$id"
                   params={{ id: r.researchId }}
                 >
-                  {r.title}
+                  <SkelText>{r.title}</SkelText>
                 </Link>
                 <div className="st-list__meta">
                   {r.researchCode ? (
