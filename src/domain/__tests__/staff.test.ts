@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { supervisorProfileInput } from "@/domain/staff"
+import { DESIGNATIONS, supervisorProfileInput } from "@/domain/staff"
 
 describe("supervisorProfileInput", () => {
   const ok = {
@@ -14,12 +14,46 @@ describe("supervisorProfileInput", () => {
     ).toBe(false)
   })
 
-  it("keeps places per session between 4 and 12", () => {
+  it("takes any number of places from 1 up", () => {
+    for (const placesPerSession of [1, 3, 13, 250])
+      expect(
+        supervisorProfileInput.parse({ ...ok, placesPerSession })
+          .placesPerSession
+      ).toBe(placesPerSession)
+  })
+
+  it("takes places as typed text and explains a bad value", () => {
     expect(
-      supervisorProfileInput.safeParse({ ...ok, placesPerSession: 3 }).success
-    ).toBe(false)
-    expect(
-      supervisorProfileInput.safeParse({ ...ok, placesPerSession: 13 }).success
-    ).toBe(false)
+      supervisorProfileInput.parse({ ...ok, placesPerSession: "7" })
+        .placesPerSession
+    ).toBe(7)
+    for (const placesPerSession of [
+      "",
+      "abc",
+      "4.5",
+      "0",
+      "-2",
+      "99999999999",
+    ]) {
+      const r = supervisorProfileInput.safeParse({ ...ok, placesPerSession })
+      expect(r.error?.issues[0]?.message).toBe(
+        "Enter a whole number, 1 or more."
+      )
+    }
+  })
+
+  it("offers teaching, clinical and visiting designations, Other last", () => {
+    expect(DESIGNATIONS).toEqual([
+      "Lecturer",
+      "Assistant Professor",
+      "Associate Professor",
+      "Professor",
+      "Demonstrator",
+      "Teaching Assistant",
+      "Clinical Supervisor",
+      "Visiting Faculty",
+      "Co Supervisor",
+      "Other",
+    ])
   })
 })

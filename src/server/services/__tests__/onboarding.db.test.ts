@@ -208,7 +208,7 @@ describe("supervisor profile", () => {
       bio: input.bio,
     })
     await expect(
-      saveSupervisorProfile(t.deps, s.viewer, { ...input, placesPerSession: 3 })
+      saveSupervisorProfile(t.deps, s.viewer, { ...input, placesPerSession: 0 })
     ).rejects.toMatchObject({ code: "VALIDATION" })
   })
 })

@@ -11,6 +11,7 @@ import {
   SkelFill,
   SkelText,
   TextArea,
+  TextInput,
 } from "@/components/rh"
 import { DESIGNATIONS, supervisorProfileInput } from "@/domain/staff"
 import { saveSupervisorProfileFn } from "@/features/onboarding/onboarding.functions"
@@ -26,8 +27,6 @@ import { formError } from "@/lib/form-error"
 import type { SupervisorProfile } from "@/features/onboarding/onboarding.queries"
 import type { DirectoryDraft } from "@/features/tags/directory-draft"
 import type { MyDirectoryProfile } from "@/features/tags/tags.queries"
-
-const PLACES = ["4", "6", "8", "10", "12"]
 
 export const SUPERVISOR_PROFILE_INTRO =
   "Students read this when they choose a supervisor. You can change it later."
@@ -123,12 +122,21 @@ export function SupervisorProfileForm({
             label="Students per session"
             htmlFor="places"
             hint="When full, you are greyed out in the list."
+            error={errors.placesPerSession}
           >
-            <Select
+            <TextInput
               id="places"
+              inputMode="numeric"
+              autoComplete="off"
               value={form.placesPerSession}
-              options={withValue(PLACES, form.placesPerSession)}
-              onValueChange={(v) => setForm({ ...form, placesPerSession: v })}
+              invalid={!!errors.placesPerSession}
+              aria-describedby={
+                errors.placesPerSession ? "places-err" : undefined
+              }
+              onChange={(e) => {
+                setForm({ ...form, placesPerSession: e.target.value })
+                setErrors({ ...errors, placesPerSession: "" })
+              }}
             />
           </Field>
           <Field
@@ -172,7 +180,8 @@ export function SupervisorProfileForm({
             <div className="places">
               <span>Places this session</span>
               <b className="tnum">
-                {form.placesPerSession} of {form.placesPerSession} open
+                {form.placesPerSession || 0} of {form.placesPerSession || 0}{" "}
+                open
               </b>
             </div>
           </div>
@@ -205,7 +214,7 @@ export function SupervisorProfileSkeleton({
           label="Students per session"
           hint="When full, you are greyed out in the list."
         >
-          <Select options={[]} value="" />
+          <TextInput />
         </Field>
         <Field label="A line about your research" optional>
           <TextArea rows={2} />
