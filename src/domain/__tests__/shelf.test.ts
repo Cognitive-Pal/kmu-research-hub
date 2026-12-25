@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { SHELF_SIZE, shelfSpines } from "@/domain/shelf"
+import { SHELF_SIZE, emptyShelf, shelfSpines } from "@/domain/shelf"
 
 const record = (n: number, year: number | null = 2020 + n) => ({
   id: `res_${n}`,
@@ -41,5 +41,24 @@ describe("shelfSpines", () => {
 
   it("draws nothing for an empty library", () => {
     expect(shelfSpines([])).toEqual([])
+  })
+})
+
+describe("emptyShelf", () => {
+  it("fills a whole shelf with outlines in the same sizes as real books", () => {
+    const outlines = emptyShelf()
+    const books = shelfSpines(
+      Array.from({ length: SHELF_SIZE }, (_, i) => record(i))
+    )
+    expect(outlines.map((o) => [o.width, o.height])).toEqual(
+      books.map((b) => [b.width, b.height])
+    )
+  })
+
+  it("leans only the last outline", () => {
+    expect(emptyShelf().map((o) => o.lean)).toEqual([
+      ...Array<boolean>(SHELF_SIZE - 1).fill(false),
+      true,
+    ])
   })
 })

@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { useState } from "react"
-import { shelfSpines } from "@/domain/shelf"
+import { emptyShelf, shelfSpines } from "@/domain/shelf"
 import { recordLink } from "@/features/library/record-link"
 import type { CSSProperties } from "react"
 import type { LibraryResult } from "@/features/library/library.queries"
@@ -12,7 +12,7 @@ import type { LibraryResult } from "@/features/library/library.queries"
 export function HomeShelf({ result }: { result: LibraryResult }) {
   const spines = shelfSpines(result.results)
   const [hovered, setHovered] = useState<number | null>(null)
-  if (!spines.length) return null
+  if (!spines.length) return <EmptyShelf />
   const open = hovered === null ? null : spines[hovered]?.record
 
   return (
@@ -56,6 +56,37 @@ export function HomeShelf({ result }: { result: LibraryResult }) {
             </Link>
           </p>
         )}
+      </div>
+    </div>
+  )
+}
+
+/** Before the first thesis: outlines of books on the plank, and where to start. */
+function EmptyShelf() {
+  return (
+    <div className="front-shelf front-shelf--empty">
+      <div className="front-shelf__row" aria-hidden="true">
+        {emptyShelf().map((o, i) => (
+          <span
+            key={i}
+            className={`front-spine front-spine--ghost${o.lean ? " front-spine--lean" : ""}`}
+            style={
+              {
+                width: o.width,
+                height: `${o.height}%`,
+                "--i": i,
+              } as CSSProperties
+            }
+          />
+        ))}
+      </div>
+      <div className="front-shelf__cap">
+        <p className="front-cap front-cap--idle">
+          <span>
+            No theses on the shelf yet. They appear here once approved.
+          </span>
+          <Link to="/register">Register your research</Link>
+        </p>
       </div>
     </div>
   )

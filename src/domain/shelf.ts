@@ -27,3 +27,15 @@ export function shelfSpines<T extends { year: number | null }>(
     height: HEIGHTS[i] ?? 90,
   }))
 }
+
+/**
+ * A shelf of outlines for an empty library: the same sizes as real books, so the
+ * hero keeps its shape before the first thesis arrives.
+ */
+export function emptyShelf() {
+  return Array.from({ length: SHELF_SIZE }, (_, i) => ({
+    width: WIDTHS[i] ?? 40,
+    height: HEIGHTS[i] ?? 90,
+    lean: i === SHELF_SIZE - 1,
+  }))
+}
