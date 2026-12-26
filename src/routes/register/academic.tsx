@@ -62,7 +62,6 @@ function WorkSection({ children }: { children: React.ReactNode }) {
     <div className="sect">
       <div className="sect-h">
         <h3>What you work on</h3>
-        <span>Required</span>
       </div>
       {children}
     </div>
@@ -216,8 +215,8 @@ function RegisterAcademic() {
               </Button>
             }
             rows={[
-              ["Research interests", names(directory.interests)],
-              ["Skills", names(directory.skills)],
+              ["Research interests", names(directory.interests) || "Not given"],
+              ["Skills", names(directory.skills) || "Not given"],
             ]}
           />
           <ReviewList
@@ -229,7 +228,11 @@ function RegisterAcademic() {
           />
           <div className="auth-actions">
             <Checkbox
-              label="These details match my student card"
+              label={
+                <span data-required="">
+                  These details match my student card
+                </span>
+              }
               checked={matches}
               onChange={setMatches}
             />

@@ -5,7 +5,6 @@ import {
   addTag,
   adminListTags,
   myDirectoryProfile,
-  needsTags,
   renameTagAsAdmin,
   retireTag,
   saveDirectoryProfile,
@@ -149,25 +148,6 @@ describe("directory profile", () => {
     await expect(myDirectoryProfile(deps, admin)).rejects.toMatchObject({
       code: "FORBIDDEN",
     })
-  })
-})
-
-describe("needsTags", () => {
-  it("is true for a finished student or supervisor without both kinds", async () => {
-    const { deps } = testDeps()
-    expect(await needsTags(deps, student)).toBe(true)
-    expect(await needsTags(deps, supervisor)).toBe(true)
-    await tagPerson(testDb(), "u_amna", ["tag_stroke", "tag_spss"])
-    expect(await needsTags(deps, student)).toBe(false)
-  })
-  it("is false for a student still registering and for admins", async () => {
-    const { deps } = testDeps()
-    await seedStudent(testDb(), "u_new", { detailsDone: false })
-    const fresh = viewerFor("u_new", [
-      { role: "student", instituteId: "ins_ipmr" },
-    ])
-    expect(await needsTags(deps, fresh)).toBe(false)
-    expect(await needsTags(deps, admin)).toBe(false)
   })
 })
 

@@ -15,7 +15,7 @@ export async function issueResearchId(
   if (!r.programId)
     throw new AppError(
       "VALIDATION",
-      "This research has no program, so it cannot get a Research ID."
+      "The lead student has not chosen a listed program. Ask the institute admin to set it, then approve again."
     )
   const [i] = await tx
     .select({ code: institutes.code })

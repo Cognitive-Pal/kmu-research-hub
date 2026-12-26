@@ -12,9 +12,6 @@ export type Viewer = {
   name: string
   email: string
   memberships: Array<Membership>
-  mustChangePassword: boolean
-  /** The one-time password from a sign-in slip has expired. */
-  slipExpired: boolean
 }
 
 export function hasRole(v: Viewer, role: Role, instituteId?: string): boolean {

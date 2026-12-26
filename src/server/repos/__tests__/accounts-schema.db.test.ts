@@ -1,7 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import { closeTestDb, resetTestDb, testDb } from "@/server/db/test-db.server"
 import { institutes, profiles, students } from "@/server/db/schema.server"
-import { getMustChangePassword } from "@/server/repos/people.server"
 
 afterAll(closeTestDb)
 beforeEach(() =>
@@ -66,27 +65,5 @@ describe("accounts schema", () => {
       await testDb()
         .insert(students)
         .values({ userId, createdAt: at(), updatedAt: at() })
-  })
-
-  it("reports a one-time password and whether it expired", async () => {
-    await seed()
-    await testDb()
-      .update(profiles)
-      .set({
-        mustChangePassword: true,
-        oneTimeExpiresAt: new Date(Date.now() - 1000),
-      })
-    expect(await getMustChangePassword(testDb(), "usr_a")).toEqual({
-      mustChange: true,
-      expired: true,
-    })
-  })
-
-  it("reports no one-time password for a normal account", async () => {
-    await seed()
-    expect(await getMustChangePassword(testDb(), "usr_a")).toEqual({
-      mustChange: false,
-      expired: false,
-    })
   })
 })

@@ -53,7 +53,7 @@ export const MOVED_ON =
   "This research has moved on. Reload to see where it is now."
 const STALE = "Someone else changed this research. Reload to see the latest."
 const ALREADY_ACTIVE =
-  "You already have a research in progress. Open it from your home page."
+  "You already have a research in progress. Open it from your dashboard."
 const NO_DETAILS = "Enter your academic details before sending."
 const NO_PLACES = "No places left this year"
 const NOT_LISTED = "Choose a supervisor from the list."
@@ -116,6 +116,7 @@ export async function saveDraft(
   const { rules } = await readRules(deps)
   const fields = parseInput(researchInput(rules), input)
   const titleNorm = normaliseTitle(fields.title)
+  const stored = { ...fields, abstract: fields.abstract || null }
 
   if (!input.researchId) {
     const s = await getStudent(deps.db, viewer.userId)
@@ -125,7 +126,7 @@ export async function saveDraft(
     if (!s || inst?.stage !== "live")
       throw new AppError(
         "FORBIDDEN",
-        "Research Hub takes research from students of live institutes. You can still test a title."
+        "Research Hub takes research from students of live institutes. You can still test title similarity."
       )
     try {
       return await deps.db.transaction(async (tx) => {
@@ -134,7 +135,7 @@ export async function saveDraft(
           programId: s.programId,
           leadStudentId: viewer.userId,
           titleNorm,
-          ...fields,
+          ...stored,
         })
         const at = new Date()
         // The unique index on joined, active members refuses a second active research.
@@ -188,7 +189,7 @@ export async function saveDraft(
     const version = await updateResearch(
       tx,
       researchId,
-      { ...fields, titleNorm },
+      { ...stored, titleNorm },
       input.expectedVersion
     )
     if (version === null) throw new AppError("CONFLICT", STALE)
@@ -309,6 +310,8 @@ export async function sendToSupervisor(
     // The library lists it from now on, so it needs a year; approval sets it again.
     await moveStage(tx, locked, "awaiting_supervisor", {
       year: karachiYear(new Date()),
+      // The draft may be older than the student's program choice; the Research ID needs it.
+      programId: s.programId,
     })
     await insertEvent(tx, {
       researchId: r.id,
@@ -470,7 +473,7 @@ export async function researchView(
   }
 }
 
-/** The student's research in progress, for the home page; null when there is none. */
+/** The student's research in progress, for the dashboard; null when there is none. */
 export async function myResearch(deps: Deps, viewer: Viewer) {
   requireRole(viewer, "student")
   const r = await activeResearchOf(deps.db, viewer.userId)

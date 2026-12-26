@@ -2,11 +2,11 @@ import { createServerFn } from "@tanstack/react-start"
 import { z } from "zod"
 import { researchRef } from "@/domain/research"
 import {
-  checkNumbersInput,
   crossInstituteInput,
-  inviteNumbersInput,
+  inviteCoAuthorsInput,
   memberInput,
   respondInput,
+  searchCoAuthorsInput,
 } from "@/domain/team"
 import { authedMiddleware } from "@/features/shared/middleware"
 import { validate } from "@/lib/validate"
@@ -22,18 +22,21 @@ export const teamViewFn = createServerFn({ method: "GET" })
     return teamView(currentDeps(), context.viewer, data.researchId)
   })
 
-export const checkCoAuthorsFn = createServerFn({ method: "POST" })
+/** POST, so a typed CNIC never ends up in a URL or a request log. */
+export const searchCoAuthorsFn = createServerFn({ method: "POST" })
   .middleware([authedMiddleware])
-  .validator(validate(checkNumbersInput))
+  .validator(validate(searchCoAuthorsInput))
   .handler(async ({ data, context }) => {
     const { currentDeps } = await import("@/server/deps.server")
-    const { checkCoAuthors } = await import("@/server/services/team.server")
-    return checkCoAuthors(currentDeps(), context.viewer, data)
+    const { searchCoAuthors } = await import("@/server/services/team.server")
+    const { enforceRateLimit } = await import("@/server/rate-limit.server")
+    await enforceRateLimit("check", `co-authors:${context.viewer.userId}`)
+    return searchCoAuthors(currentDeps(), context.viewer, data)
   })
 
 export const inviteCoAuthorsFn = createServerFn({ method: "POST" })
   .middleware([authedMiddleware])
-  .validator(validate(inviteNumbersInput))
+  .validator(validate(inviteCoAuthorsInput))
   .handler(async ({ data, context }) => {
     const { currentDeps } = await import("@/server/deps.server")
     const { inviteCoAuthors } = await import("@/server/services/team.server")

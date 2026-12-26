@@ -1,8 +1,8 @@
 /**
- * Creates the first KMU admin and prints their sign-in slip once.
+ * Creates a KMU admin with the email and password we choose for them.
  *   bun scripts/bootstrap-kmu-admin.ts --name "Dr. Nadia Rehman" --email nadia@example.com [--another]
- * DATABASE_URL picks the database (production's session pooler URL); auth
- * calls go to the Supabase project in SUPABASE_URL with its secret key.
+ * It asks for the password, so the password stays out of the shell history.
+ * DATABASE_URL picks the database (production's session pooler URL), sign-in accounts included.
  */
 import { parseArgs } from "node:util"
 import { createDb } from "@/server/db/client.server"
@@ -21,8 +21,11 @@ const { values } = parseArgs({
 if (!values.name || !values.email)
   throw new Error('Usage: --name "Full Name" --email person@example.com')
 
+const password = prompt("Password for this admin (8 or more characters):")
+if (!password) throw new Error("Enter a password.")
+
 const { db, pool } = createDb(dbEnv().DATABASE_URL, { max: 1 })
-const { auth, origin } = scriptAuth()
+const { auth, origin } = scriptAuth(db)
 const unused = () => {
   throw new Error("Not available in this script.")
 }
@@ -38,16 +41,19 @@ const ports: Ports = {
 }
 
 try {
-  const r = await bootstrapKmuAdmin(
+  await bootstrapKmuAdmin(
     { db, ports },
-    { fullName: values.name, email: values.email, another: values.another }
+    {
+      fullName: values.name,
+      email: values.email,
+      password,
+      another: values.another,
+    }
   )
   console.info(`
-KMU admin created. Give this slip to ${values.name} in person:
-  Sign in at:        ${new URL(origin).host}
-  Sign-in name:      ${values.email.toLowerCase()}
-  One-time password: ${r.password}
-  Works once, until ${r.expiresOn}.
+KMU admin created. Give ${values.name} the password you typed, and:
+  Sign in at: ${new URL(origin).host}
+  Email:      ${values.email.toLowerCase()}
 `)
 } finally {
   await pool.end()

@@ -152,6 +152,17 @@ describe("supervisor decisions", () => {
     expect(t.mailer.outbox.at(-1)?.subject).toContain(r?.researchCode)
   })
 
+  it("approves research drafted before the student chose a program", async () => {
+    const t = testDeps()
+    const { researchId } = await accepted(t)
+    const where = eq(research.id, researchId)
+    await testDb().update(research).set({ programId: null }).where(where)
+    await approveTitle(t.deps, farah, { researchId })
+    const [r] = await testDb().select().from(research).where(where)
+    expect(r?.programId).toBe("prg_dpt")
+    expect(r?.researchCode).toMatch(/^IPMR-DPT-/)
+  })
+
   it("only the chosen supervisor can confirm or decide", async () => {
     const t = testDeps()
     const { requestId, researchId } = await sentResearch(t)

@@ -20,7 +20,7 @@ import type {
 } from "@/features/institutes/institutes.queries"
 
 export const Route = createFileRoute("/_app/kmu/institutes/$id")({
-  staticData: { crumbs: ["Institutes", "Institute"] },
+  staticData: { crumbs: ["Dashboard", "Institute"] },
   loader: ({ context, params }) =>
     context.queryClient.ensureQueryData(requestDetailsQuery(params.id)),
   head: () => ({ meta: [{ title: "Institute · Research Hub" }] }),

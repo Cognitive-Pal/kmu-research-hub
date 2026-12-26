@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { AppShell, SkelText, SkeletonScope } from "@/components/rh"
 import { PendingOutlet } from "@/components/app/route-states"
 import { instituteIdsFor } from "@/domain/authz"
+import { LIBRARY_NAV } from "@/components/app/library-nav"
 import { useSignOut } from "@/features/auth/auth.mutations"
 import { adminInstituteQuery } from "@/features/supervisors/supervisors.queries"
 import { requireRoleRoute } from "@/lib/guards"
@@ -12,8 +13,8 @@ const NAV: Array<{ label?: string; items: Array<NavItem> }> = [
   {
     items: [
       {
-        label: "Setup",
-        icon: "check-circle",
+        label: "Dashboard",
+        icon: "home",
         link: { to: "/admin", activeOptions: { exact: true } },
       },
       {
@@ -26,6 +27,7 @@ const NAV: Array<{ label?: string; items: Array<NavItem> }> = [
         icon: "shield",
         link: { to: "/admin/approvals" },
       },
+      LIBRARY_NAV,
     ],
   },
   {

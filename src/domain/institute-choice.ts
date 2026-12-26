@@ -23,7 +23,7 @@ export const STANDING = {
     label: "Getting ready",
     title: "Your institute is getting ready",
     detail:
-      "Your institute is still setting up Research Hub. You can register, search the library and test titles now. Sending a title to a supervisor opens when it goes live.",
+      "Your institute is still setting up Research Hub. You can register, search the library and test title similarity now. Sending a title to a supervisor opens when it goes live.",
   },
 } as const
 

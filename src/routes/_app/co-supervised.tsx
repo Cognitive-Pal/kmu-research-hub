@@ -1,5 +1,6 @@
 import { Outlet, createFileRoute } from "@tanstack/react-router"
 import { AppShell } from "@/components/rh"
+import { LIBRARY_NAV } from "@/components/app/library-nav"
 import { hasRole } from "@/domain/authz"
 import { useSignOut } from "@/features/auth/auth.mutations"
 import { useSupervisorNav } from "@/features/supervision/supervisor-nav"
@@ -10,10 +11,11 @@ const OUTSIDE_NAV: NavSections = [
   {
     items: [
       {
-        label: "Co-supervised",
-        icon: "layers",
+        label: "Dashboard",
+        icon: "home",
         link: { to: "/co-supervised" },
       },
+      LIBRARY_NAV,
     ],
   },
 ]
@@ -25,6 +27,9 @@ export const Route = createFileRoute("/_app/co-supervised")({
       "supervisor",
       "external_cosupervisor",
     ]),
+  // No skeleton of its own (it would be the generic one): the page's skeleton shows inside it.
+  pendingMs: Infinity,
+  wrapInSuspense: false,
   component: CoSupervisedLayout,
 })
 

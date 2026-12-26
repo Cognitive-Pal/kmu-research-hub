@@ -12,6 +12,7 @@ const forbidden = [
   /SUPABASE_SECRET_KEY/,
   /RESEND_API_KEY/,
   /TOKEN_PEPPER/,
+  /BETTER_AUTH_SECRET/,
 ]
 
 const files = readdirSync(dir).filter((f) => f.endsWith(".js"))

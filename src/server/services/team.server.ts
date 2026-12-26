@@ -1,13 +1,16 @@
 import { hasRole, requireRole } from "@/domain/authz"
+import { maskCnic } from "@/domain/students"
 import {
-  checkInvites,
-  checkNumbersInput,
+  MAX_FOUND,
+  checkInvite,
   crossInstituteInput,
-  inviteNumbersInput,
+  invitable,
+  inviteCoAuthorsInput,
   memberInput,
   respondInput,
+  searchCoAuthorsInput,
+  searchKey,
 } from "@/domain/team"
-import { normaliseEnrollment } from "@/domain/text"
 import { AppError, pgCode } from "@/lib/app-error"
 import { parseInput } from "@/lib/validate"
 import { appEnv } from "../env.server"
@@ -22,13 +25,14 @@ import { writeAudit } from "../repos/audit.server"
 import { getInstitute } from "../repos/institutes.server"
 import {
   LIVE_STATUSES,
+  candidatesByIds,
   countMembers,
   crossInstituteWaiting,
   insertMember,
-  inviteCandidates,
   joinedMembers,
   lockMember,
   openInvitationsOf,
+  searchCandidates,
   teamRows,
   updateMember,
 } from "../repos/members.server"
@@ -62,55 +66,57 @@ const approvalsLink = () => `${appEnv().APP_ORIGIN}/admin/approvals`
 const inviteExpiry = (at: Date, rules: UniversityRules) =>
   new Date(at.getTime() + rules.coAuthorInviteDays * DAY_MS)
 
-/**
- * Places left in the team and what each pasted number would become.
- * A research not saved yet (no id) has only the lead in it.
- */
-async function explainNumbers(
+/** What the team can still take. A research not saved yet (no id) has only the lead in it. */
+async function teamPlaces(
   ex: Executor,
   r: { id: string | null; instituteId: string },
   viewer: Viewer,
-  numbers: Array<string>,
   rules: UniversityRules
 ) {
   const used = r.id ? await countMembers(ex, r.id, LIVE_STATUSES) : 1
-  const placesLeft = Math.max(0, rules.maxStudents - used)
-  const found = await inviteCandidates(
-    ex,
-    r.id,
-    numbers.map(normaliseEnrollment)
-  )
-  const checks = checkInvites({
+  return {
     leadUserId: viewer.userId,
     leadInstituteId: r.instituteId,
-    placesLeft,
+    placesLeft: Math.max(0, rules.maxStudents - used),
     maxStudents: rules.maxStudents,
-    numbers,
-    found,
-  })
-  return { placesLeft, found, checks }
+  }
 }
 
-/** The lead's look at pasted numbers before inviting, on a draft or a research not saved yet. Changes nothing. */
-export async function checkCoAuthors(
+/**
+ * The lead looks a classmate up by registration, CNIC or enrollment number, on a draft or a
+ * research not saved yet. The closest numbers come first; a CNIC is never shown in full.
+ */
+export async function searchCoAuthors(
   deps: Deps,
   viewer: Viewer,
-  input: z.input<typeof checkNumbersInput>
+  input: z.input<typeof searchCoAuthorsInput>
 ) {
   requireRole(viewer, "student")
-  const { researchId, numbers } = parseInput(checkNumbersInput, input)
+  const { researchId, query } = parseInput(searchCoAuthorsInput, input)
   const r = researchId
     ? await draftToInviteTo(deps, viewer, researchId)
     : await newResearchOf(deps, viewer)
   const { rules } = await readRules(deps)
-  const { checks, placesLeft } = await explainNumbers(
-    deps.db,
-    r,
-    viewer,
-    numbers,
-    rules
-  )
-  return { checks, placesLeft }
+  const key = searchKey(query)
+  const [team, found] = await Promise.all([
+    teamPlaces(deps.db, r, viewer, rules),
+    searchCandidates(deps.db, r.id, {
+      key,
+      not: viewer.userId,
+      limit: MAX_FOUND,
+    }),
+  ])
+  const byCnic = /^\d+$/.test(key)
+  return found.map((s) => ({
+    userId: s.userId,
+    name: s.name,
+    number: s.registrationNo ?? s.enrollmentNo,
+    // Only someone already typing digits sees part of a CNIC.
+    cnic: byCnic && s.cnic ? maskCnic(s.cnic) : null,
+    programName: s.programName,
+    instituteName: s.instituteName,
+    ...checkInvite(s, team),
+  }))
 }
 
 async function draftToInviteTo(deps: Deps, viewer: Viewer, researchId: string) {
@@ -133,34 +139,32 @@ async function newResearchOf(deps: Deps, viewer: Viewer) {
 }
 
 /**
- * Invites every number that checks out, inside one transaction on the locked research.
+ * Invites every chosen student who can still join, inside one transaction on the locked research.
  * Same institute: invited at once. Another institute: waits for both institute admins.
  */
 export async function inviteCoAuthors(
   deps: Deps,
   viewer: Viewer,
-  input: z.input<typeof inviteNumbersInput>
+  input: z.input<typeof inviteCoAuthorsInput>
 ) {
   requireRole(viewer, "student")
-  const { researchId, numbers } = parseInput(inviteNumbersInput, input)
+  const { researchId, userIds } = parseInput(inviteCoAuthorsInput, input)
   const { rules } = await readRules(deps)
   return deps.db.transaction(async (tx) => {
     const r = await lockOwnResearch(tx, viewer, researchId, ["draft"])
-    const { checks, found } = await explainNumbers(
-      tx,
-      r,
-      viewer,
-      numbers,
-      rules
-    )
+    const team = await teamPlaces(tx, r, viewer, rules)
+    const found = await candidatesByIds(tx, r.id, userIds)
     const at = new Date()
     const home = await getInstitute(tx, r.instituteId)
     let invited = 0
     let awaitingAdmins = 0
-    for (const c of checks) {
-      if (c.result !== "ready" && c.result !== "cross_institute") continue
-      const s = found.find((f) => f.userId === c.userId)!
-      const cross = c.result === "cross_institute"
+    for (const userId of new Set(userIds)) {
+      const s = found.find((f) => f.userId === userId)
+      if (!s) continue
+      const { result } = checkInvite(s, team)
+      if (!invitable(result)) continue
+      team.placesLeft -= 1
+      const cross = result === "cross_institute"
       await insertMember(tx, {
         researchId,
         userId: s.userId,
@@ -211,9 +215,9 @@ export async function inviteCoAuthors(
     if (!invited && !awaitingAdmins)
       throw new AppError(
         "VALIDATION",
-        "None of these numbers can be invited. See the note next to each."
+        "None of these students can be invited now. Search for them again to see why."
       )
-    return { invited, awaitingAdmins, checks }
+    return { invited, awaitingAdmins }
   })
 }
 

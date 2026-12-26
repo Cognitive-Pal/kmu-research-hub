@@ -45,7 +45,7 @@ const FACETS: Array<{ key: ListKey; title: string; empty: string }> = [
   { key: "institute", title: "Institute", empty: "No institutes yet." },
 ]
 const INTRO =
-  "Research at KMU institutes, verified once a supervisor approves the title. Check what has already been studied before you choose a topic."
+  "Search past and current research from every KMU institute, find the gap, and choose a topic nobody has studied yet."
 const count = (n: number) => n.toLocaleString("en-US")
 
 /** Hero with search, facets and the result list. Every change goes through `onChange`, into the URL. */
@@ -139,10 +139,7 @@ export function LibrarySearch({
     <>
       <section className="lib-hero">
         <span className="rh-overline">Research library</span>
-        <h1>
-          Search <SkelText>{count(result.libraryTotal)}</SkelText>{" "}
-          {result.libraryTotal === 1 ? "thesis" : "theses"} from KMU institutes
-        </h1>
+        <h1>Build on what KMU already knows</h1>
         <p>{INTRO}</p>
         <LibrarySearchBox
           key={search.q ?? ""}

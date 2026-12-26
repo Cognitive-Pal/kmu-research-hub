@@ -250,12 +250,11 @@ export function validateRules(r: UniversityRules): Record<string, string> {
   between("maxCoSupervisors", 0, 2, "Between 0 and 2.")
   between("groupPlaces", 1, 3, "Between 1 and 3.")
   between("keywordsMax", 1, 10, "At most 10.")
-  if (!(r.keywordsMin >= 1 && r.keywordsMin <= r.keywordsMax))
-    e.keywordsMin = "At least 1 and not more than the maximum."
+  if (!(r.keywordsMin >= 0 && r.keywordsMin <= r.keywordsMax))
+    e.keywordsMin = "Not more than the maximum."
   for (const k of [
     "coAuthorInviteDays",
     "supervisorInviteDays",
-    "slipDays",
     "requestReminderDays",
   ] as const)
     between(k, 1, 60, "Between 1 and 60 days.")

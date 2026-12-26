@@ -116,7 +116,7 @@ describe("core schema", () => {
       blockAt: 80,
       maxStudents: 20,
       maxCoSupervisors: 1,
-      keywordsMin: 3,
+      keywordsMin: 0,
       keywordsMax: 6,
     })
   })

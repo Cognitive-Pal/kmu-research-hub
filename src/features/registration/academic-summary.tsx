@@ -8,6 +8,8 @@ import {
 import type { AcademicDraft } from "./academic-draft"
 import type { InstituteChoice } from "./institute-choice.queries"
 
+const NOT_GIVEN = "Not given"
+
 /** The academic details as a plain list, for the check-and-confirm step. */
 export function academicRows(
   v: AcademicDraft,
@@ -29,20 +31,30 @@ export function academicRows(
       [
         program?.name ?? v.otherProgramName,
         level ? PROGRAM_LEVEL_LABELS[level].toLowerCase() : "",
-        `semester ${v.semester}`,
+        v.semester ? `semester ${v.semester}` : "",
       ]
         .filter(Boolean)
         .join(", "),
     ],
     [
       "Enrollment number",
-      v.enrollmentNo.replace(/\s+/g, "").toUpperCase(),
+      v.enrollmentNo.replace(/\s+/g, "").toUpperCase() || NOT_GIVEN,
       true,
     ],
-    ["Registration number", v.registrationNo, true],
-    ["Mobile", formatMobile(normaliseMobile(v.mobile) ?? v.mobile), true],
-    ["CNIC or B-Form", formatCnic(normaliseCnic(v.cnic) ?? v.cnic), true],
-    ["Batch", v.batch],
+    ["Registration number", v.registrationNo || NOT_GIVEN, true],
+    [
+      "Mobile",
+      v.mobile
+        ? formatMobile(normaliseMobile(v.mobile) ?? v.mobile)
+        : NOT_GIVEN,
+      true,
+    ],
+    [
+      "CNIC or B-Form",
+      v.cnic ? formatCnic(normaliseCnic(v.cnic) ?? v.cnic) : NOT_GIVEN,
+      true,
+    ],
+    ["Batch", v.batch || NOT_GIVEN],
     ["Student card photo", v.cardPhotoFileId ? "Added" : "Not added"],
   ]
 }

@@ -106,7 +106,81 @@ export const programs = pgTable(
   (t) => [uniqueIndex("programs_inst_code_uq").on(t.instituteId, t.code)]
 )
 
-/** One per Supabase Auth user. `id` is the auth user id; no foreign key into the auth schema. */
+/**
+ * Better Auth's tables. Only src/server/auth/ reads or writes them, and the column keys are
+ * Better Auth's own field names, so do not rename them.
+ */
+export const authUsers = pgTable("auth_users", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  /** Always lower case. */
+  email: text("email").notNull().unique("auth_users_email_uq"),
+  emailVerified: boolean("email_verified").notNull(),
+  image: text("image"),
+  /** A banned user holds no session and cannot sign in. The reason is in audit_log. */
+  banned: boolean("banned").notNull().default(false),
+  createdAt: ts("created_at").notNull(),
+  updatedAt: ts("updated_at").notNull(),
+})
+
+export const authSessions = pgTable(
+  "auth_sessions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    token: text("token").notNull().unique("auth_sessions_token_uq"),
+    expiresAt: ts("expires_at").notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    createdAt: ts("created_at").notNull(),
+    updatedAt: ts("updated_at").notNull(),
+  },
+  (t) => [index("auth_sessions_user_idx").on(t.userId)]
+)
+
+/** How a user signs in. We only use the `credential` provider: `password` is a scrypt hash. */
+export const authAccounts = pgTable(
+  "auth_accounts",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    providerId: text("provider_id").notNull(),
+    accountId: text("account_id").notNull(),
+    password: text("password"),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: ts("access_token_expires_at"),
+    refreshTokenExpiresAt: ts("refresh_token_expires_at"),
+    scope: text("scope"),
+    createdAt: ts("created_at").notNull(),
+    updatedAt: ts("updated_at").notNull(),
+  },
+  (t) => [
+    index("auth_accounts_user_idx").on(t.userId),
+    uniqueIndex("auth_accounts_provider_uq").on(t.providerId, t.accountId),
+  ]
+)
+
+/** Password reset tokens, stored only as hashes in `identifier`. */
+export const authVerifications = pgTable(
+  "auth_verifications",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: ts("expires_at").notNull(),
+    createdAt: ts("created_at").notNull(),
+    updatedAt: ts("updated_at").notNull(),
+  },
+  (t) => [index("auth_verifications_identifier_idx").on(t.identifier)]
+)
+
+/** One per auth user, with the same `id`. No foreign key: an old Worker version must still run after a rollback. */
 export const profiles = pgTable(
   "profiles",
   {
@@ -118,7 +192,7 @@ export const profiles = pgTable(
     cnic: text("cnic"),
     /** Shown in the public people directory and open to messages. */
     listed: boolean("listed").notNull().default(true),
-    /** Set while the person signs in with a one-time password from a slip. */
+    /** Unused with `one_time_expires_at` since 26 Dec 2026: drop both in the release after. */
     mustChangePassword: boolean("must_change_password")
       .notNull()
       .default(false),

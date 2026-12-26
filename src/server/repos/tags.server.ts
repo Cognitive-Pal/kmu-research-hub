@@ -107,18 +107,6 @@ export async function replacePersonTags(
     .values(tagIds.map((tagId) => ({ userId, tagId, createdAt: at })))
 }
 
-export async function hasBothKinds(
-  ex: Executor,
-  userId: string
-): Promise<boolean> {
-  const [r] = await ex
-    .select({ kinds: sql<number>`count(distinct ${tags.kind})::int` })
-    .from(personTags)
-    .innerJoin(tags, eq(tags.id, personTags.tagId))
-    .where(eq(personTags.userId, userId))
-  return (r?.kinds ?? 0) === 2
-}
-
 export async function setListed(ex: Executor, userId: string, listed: boolean) {
   await ex
     .update(profiles)

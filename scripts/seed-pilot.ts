@@ -4,8 +4,7 @@
  * Safe to run again: it adds only what is missing.
  *   bun scripts/seed-pilot.ts --file pilot.json
  * The file follows `scripts/pilot.example.json`; keep the real one out of git. DATABASE_URL
- * picks the database and the auth calls go to Supabase Auth, as in
- * bootstrap-kmu-admin.ts.
+ * picks the database, sign-in accounts included, as in bootstrap-kmu-admin.ts.
  */
 import { readFile } from "node:fs/promises"
 import { parseArgs } from "node:util"
@@ -24,7 +23,7 @@ if (!values.file) throw new Error("Usage: --file pilot.json")
 const pilot = pilotFile.parse(JSON.parse(await readFile(values.file, "utf8")))
 
 const { db, pool } = createDb(dbEnv().DATABASE_URL, { max: 1 })
-const { auth, origin } = scriptAuth()
+const { auth, origin } = scriptAuth(db)
 const unused = () => {
   throw new Error("Not available in this script.")
 }

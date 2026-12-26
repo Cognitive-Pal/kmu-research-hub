@@ -13,7 +13,7 @@ import type { Setup } from "@/features/institutes/setup.queries"
 
 /** The setup checklist until the institute is live, then the institute overview. */
 export const Route = createFileRoute("/_app/admin/")({
-  staticData: { crumbs: ["Setup"] },
+  staticData: { crumbs: ["Dashboard"] },
   loader: async ({ context: { queryClient, instituteId } }) => {
     const setup = await queryClient.ensureQueryData(setupQuery(instituteId))
     if (setup.institute.stage === "live")

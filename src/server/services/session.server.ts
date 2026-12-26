@@ -20,7 +20,7 @@ const AS: Record<SignInRole, string> = {
 /**
  * Signs in as the role of the chosen tab and says where to go next. Only after the password
  * check, so a stranger learns nothing about the account: one without that role (or with it
- * deactivated) is signed out again and refused, as is an expired sign-in slip. The tab only
+ * deactivated) is signed out again and refused. The tab only
  * picks the way in; every page still checks the role itself.
  */
 export async function signIn(
@@ -35,15 +35,6 @@ export async function signIn(
     throw new AppError(
       "FORBIDDEN",
       `This account cannot sign in as ${AS[as]}. Choose the tab that matches your account.`
-    )
-  }
-  if (viewer.slipExpired) {
-    // signOut clears the cookies just set; revoking also ends the session on the auth server.
-    await deps.ports.auth.signOut()
-    await deps.ports.auth.admin.revokeSessions(user.id)
-    throw new AppError(
-      "VALIDATION",
-      "This sign-in slip has expired. Ask your institute admin for a new one."
     )
   }
   await touchLastSignIn(deps.db, user.id)

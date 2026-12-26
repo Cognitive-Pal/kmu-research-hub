@@ -2,7 +2,7 @@ import { hasRole, requireRole } from "@/domain/authz"
 import { homePathFor } from "@/domain/home"
 import { newPasswordIssue } from "@/domain/passwords"
 import { supervisorProfileInput } from "@/domain/staff"
-import { AppError, isAppError } from "@/lib/app-error"
+import { AppError } from "@/lib/app-error"
 import { parseInput } from "@/lib/validate"
 import { hashToken } from "../crypto/tokens.server"
 import { appEnv } from "../env.server"
@@ -19,14 +19,12 @@ import type { Deps } from "../deps.server"
 import type { Viewer } from "@/domain/authz"
 import type { SupervisorProfileInput } from "@/domain/staff"
 
-const WRONG_ONE_TIME =
-  "The one-time password is not right. Check it against your slip."
 const LINK_GONE =
   "This link has expired or was already used. Ask your institute admin for a new one."
 
 function checkPassword(
   password: string,
-  person: { email: string; name: string; oneTimePassword?: string }
+  person: { email: string; name: string }
 ) {
   const issue = newPasswordIssue(password, person)
   if (issue) throw new AppError("VALIDATION", issue, { newPassword: issue })
@@ -39,47 +37,6 @@ async function nextPath(deps: Deps, viewer: Viewer): Promise<string> {
     if (s && !s.profileCompletedAt) return "/onboarding/profile"
   }
   return homePathFor(viewer)
-}
-
-/** Swaps the slip's one-time password for the person's own. Allowed while the slip is in use. */
-export async function completeFirstSignIn(
-  deps: Deps,
-  viewer: Viewer,
-  input: { currentPassword: string; newPassword: string }
-): Promise<{ to: string }> {
-  if (!viewer.mustChangePassword) return { to: await nextPath(deps, viewer) }
-  if (viewer.slipExpired)
-    throw new AppError(
-      "VALIDATION",
-      "This sign-in slip has expired. Ask your institute admin for a new one."
-    )
-  checkPassword(input.newPassword, {
-    email: viewer.email,
-    name: viewer.name,
-    oneTimePassword: input.currentPassword,
-  })
-  try {
-    await deps.ports.auth.changeOwnPassword(
-      input.currentPassword,
-      input.newPassword
-    )
-  } catch (error) {
-    if (isAppError(error) && error.code === "VALIDATION")
-      throw new AppError("VALIDATION", WRONG_ONE_TIME, {
-        currentPassword: WRONG_ONE_TIME,
-      })
-    throw error
-  }
-  await deps.db.transaction(async (tx) => {
-    await markPasswordChosen(tx, viewer.userId)
-    await writeAudit(tx, {
-      actorId: viewer.userId,
-      action: "account.first_sign_in",
-      subjectType: "profile",
-      subjectId: viewer.userId,
-    })
-  })
-  return { to: await nextPath(deps, { ...viewer, mustChangePassword: false }) }
 }
 
 async function openInvitation(deps: Deps, token: string) {

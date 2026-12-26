@@ -8,7 +8,6 @@ export type UniversityRules = {
   groupPlaces: number
   coAuthorInviteDays: number
   supervisorInviteDays: number
-  slipDays: number
   requestReminderDays: number
   pdfAccess: "kmu_users" | "public"
   keywordsMin: number
@@ -25,10 +24,9 @@ export const DEFAULT_RULES: UniversityRules = {
   groupPlaces: 1,
   coAuthorInviteDays: 7,
   supervisorInviteDays: 7,
-  slipDays: 14,
   requestReminderDays: 7,
   pdfAccess: "kmu_users",
-  keywordsMin: 3,
+  keywordsMin: 0,
   keywordsMax: 6,
   meaningFloor: 0.55,
   meaningCeil: 0.92,
@@ -46,10 +44,9 @@ export const rulesPatch = z
     groupPlaces: int(1, 3),
     coAuthorInviteDays: int(1, 60),
     supervisorInviteDays: int(1, 60),
-    slipDays: int(1, 60),
     requestReminderDays: int(1, 60),
     pdfAccess: z.enum(["kmu_users", "public"]),
-    keywordsMin: int(1, 10),
+    keywordsMin: int(0, 10),
     keywordsMax: int(1, 10),
     meaningFloor: z.number().min(0).max(1),
     meaningCeil: z.number().min(0).max(1),
@@ -73,12 +70,12 @@ export type RuleChange = {
   to: UniversityRules[keyof UniversityRules]
 }
 
-/** The rules whose value differs between two versions. */
+/** The rules whose value differs between two versions. Stored versions may still hold rules since removed. */
 export function ruleChanges(
   before: UniversityRules,
   after: UniversityRules
 ): Array<RuleChange> {
-  return (Object.keys(after) as Array<keyof UniversityRules>)
+  return (Object.keys(DEFAULT_RULES) as Array<keyof UniversityRules>)
     .filter((k) => before[k] !== after[k])
     .map((key) => ({ key, from: before[key], to: after[key] }))
 }

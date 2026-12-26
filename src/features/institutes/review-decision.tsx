@@ -64,7 +64,8 @@ export function ReviewDecision({
       <Field
         label="Note to the institute"
         htmlFor="note"
-        hint="Needed to ask for changes or decline. Sent with your decision."
+        optional
+        hint="Write one to ask for changes or to decline. Sent with your decision."
         error={error.note}
       >
         <TextArea

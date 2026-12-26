@@ -107,6 +107,7 @@ function InviteForm({ token, invite }: { token: string; invite: Invitation }) {
         <Field
           label="Email"
           htmlFor="email"
+          readOnly
           hint="Ask the person who invited you to change it."
         >
           <TextInput

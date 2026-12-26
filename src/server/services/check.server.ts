@@ -93,7 +93,7 @@ export async function runCheck(
   })
 }
 
-/** "Test a title": the same check with no research attached, plus the rules that place it in a band. */
+/** "Test title similarity": the same check with no research attached, plus the rules that place it in a band. */
 export async function testTitle(
   deps: Deps,
   viewer: Viewer,

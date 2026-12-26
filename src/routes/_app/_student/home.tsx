@@ -26,7 +26,7 @@ import type { ResearchView } from "@/features/research/research.queries"
 import type { Invitation } from "@/features/team/team.queries"
 
 export const Route = createFileRoute("/_app/_student/home")({
-  staticData: { crumbs: ["Home"] },
+  staticData: { crumbs: ["Dashboard"] },
   loader: ({ context: { queryClient } }) =>
     Promise.all([
       queryClient.ensureQueryData(studentHomeQuery),
@@ -129,11 +129,11 @@ function HomeView({
         <Panel title="Your account">
           <p>{home.instituteName}</p>
           <Notice tone="review" title="Your institute has not joined yet">
-            You can test titles against every thesis KMU has. Sending a title to
-            a supervisor waits until your institute joins.
+            You can test title similarity against every thesis KMU has. Sending
+            a title to a supervisor waits until your institute joins.
           </Notice>
           <Button size="sm" link={{ to: "/test-a-title" }}>
-            Test a title
+            Test title similarity
           </Button>
         </Panel>
       ) : mine ? (
@@ -152,7 +152,9 @@ function HomeView({
             >
               Submit your research idea
             </Button>
-            <Button link={{ to: "/test-a-title" }}>Test a title first</Button>
+            <Button link={{ to: "/test-a-title" }}>
+              Test title similarity first
+            </Button>
           </div>
         </Panel>
       )}

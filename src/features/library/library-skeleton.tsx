@@ -10,7 +10,6 @@ const options = (labels: Array<string>, count: number) =>
 /** A usual first page, sized like real results and filters. */
 const SAMPLE_LIBRARY: LibraryResult = {
   total: 5,
-  libraryTotal: 1284,
   page: 1,
   results: [0, 1, 2, 3, 4].map((i) => ({
     id: `sample-${i}`,

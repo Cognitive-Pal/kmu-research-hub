@@ -4,7 +4,7 @@ How to run, repair and support the Research Hub in production. Commands run from
 
 ## Deploy and roll back
 
-- **CI:** every push to `main` runs the `ci` workflow (tests and bundle check). It deploys nothing. Run the Playwright suite locally (AGENTS.md).
+- **CI:** every push to `main` runs the `ci` workflow (tests and bundle check). It deploys nothing. Agents check flows with `agent-browser`, never Playwright (AGENTS.md).
 - **Production:** GitHub → Actions → `deploy-production` → Run workflow on `main`, type `DEPLOY`. It refuses a commit that `ci` has not passed, migrates production, then deploys.
 - **Roll back the Worker:** `bunx wrangler deployments list`, then `bunx wrangler rollback <version-id>`. This rolls back code only, never the database.
 - **Migrations are forward-only.** Make every change additive (expand), deploy, and remove the old column or table in a later release (contract), so the previous Worker version still works after a rollback.
@@ -17,10 +17,8 @@ How to run, repair and support the Research Hub in production. Commands run from
   ```sh
   set -a; . ./.env; set +a
   DATABASE_URL="$PROD_DATABASE_URL" bun scripts/seed-institutes.ts --actor <KMU admin email>
-  # Scripts that make accounts (bootstrap-kmu-admin, seed-pilot) also need Supabase Auth:
-  DATABASE_URL="$PROD_DATABASE_URL" SUPABASE_URL=https://yexauwmrgywygyhhihhq.supabase.co \
-    SUPABASE_PUBLISHABLE_KEY=<from wrangler.jsonc> SUPABASE_SECRET_KEY="$PROD_SUPABASE_SECRET_KEY" \
-    bun scripts/seed-pilot.ts --file pilot.json
+  # Scripts that make accounts (bootstrap-kmu-admin, seed-pilot) write them to the same database:
+  DATABASE_URL="$PROD_DATABASE_URL" bun scripts/seed-pilot.ts --file pilot.json
   ```
 
   `.env` and `.env.example` are the only env files; keep no others.
@@ -34,13 +32,14 @@ Set Worker secrets with `bunx wrangler secret put <NAME>`. GitHub secrets live i
 | Secret                 | Where          | What rotating it does                                                                                                                                                    |
 | ---------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `SUPABASE_SECRET_KEY`  | Worker, `.env` | Project Settings → API Keys → create a new secret key, set it, deploy, then delete the old one. Signs nobody out.                                                        |
+| `BETTER_AUTH_SECRET`   | Worker, `.env` | Signs the session cookies. A new value (`openssl rand -base64 32`) signs everyone out; passwords keep working.                                                           |
 | `TOKEN_PEPPER`         | Worker         | Every open invitation and change link stops working. Resend open invitations afterwards (support cases below).                                                           |
 | `RESEND_API_KEY`       | Worker         | Create a new sending-only key in Resend, set it, then revoke the old one.                                                                                                |
 | `TURNSTILE_SECRET`     | Worker         | Rotate in the Cloudflare dashboard (Turnstile → widget → Rotate secret), then set it.                                                                                    |
 | `PROD_DATABASE_URL`    | GitHub         | Reset the database password (Project Settings → Database), then update this and the Hyperdrive config: `bunx wrangler hyperdrive update <id> --connection-string=<url>`. |
 | `CLOUDFLARE_API_TOKEN` | GitHub         | Create a new token (Workers Scripts edit, Hyperdrive read), update it, then delete the old one.                                                                          |
 
-The Supabase project URL and publishable key are not secrets: both are vars in `wrangler.jsonc`. Project: `yexauwmrgywygyhhihhq` (`ap-south-1`, Postgres 17).
+The Supabase project URL is not a secret: it is a var in `wrangler.jsonc`. Project: `yexauwmrgywygyhhihhq` (`ap-south-1`, Postgres 17).
 
 ## Set up a Supabase project
 
@@ -48,13 +47,11 @@ Once, in the Supabase dashboard (links go straight to the production project):
 
 1. New project in the region closest to Pakistan (Mumbai, `ap-south-1`). Supabase runs Postgres 17 while local Postgres is 18, so keep migrations to features both have (checked on 2026-12-22: every migration and DB test passes on 17). Save the database password.
 2. **Turn off the Data API** ([Integrations → Data API](https://supabase.com/dashboard/project/yexauwmrgywygyhhihhq/integrations/data_api/overview)). We never use it, and our tables have no row-level security; migration `0023` also revokes the `anon` and `authenticated` roles as a second guard.
-3. [Authentication → Sign In / Providers](https://supabase.com/dashboard/project/yexauwmrgywygyhhihhq/auth/providers) → Email: on; **Confirm email: off** (accounts are made by admins or by the register form, spec D12). Turn off "Allow new users to sign up": the app makes accounts through the admin API, which ignores that switch.
-4. [Authentication → URL Configuration](https://supabase.com/dashboard/project/yexauwmrgywygyhhihhq/auth/url-configuration): Site URL = the Worker's `APP_ORIGIN`; add `<APP_ORIGIN>/reset-password` to the redirect URLs.
-5. Emails: nothing to set. Supabase sends no email; the app makes reset tokens through the admin API and mails the link through Resend, so Supabase templates and SMTP stay unused.
-6. Database login: the app and migrations use our own role `kmu`, not `postgres`. It owns every table we make. It was created once with `create role kmu login password '<SCRAM verifier>'`, `grant usage, create on schema public to kmu` and `grant create on database postgres to kmu`, after creating the `pg_trgm`, `unaccent` and `vector` extensions as `postgres`. Its URL is `postgresql://kmu.<ref>:<password>@aws-1-ap-south-1.pooler.supabase.com:5432/postgres` (session pooler); keep it as `PROD_DATABASE_URL` in `.env` (git-ignored) and in the `PROD_DATABASE_URL` GitHub secret. To change the password, run `alter role kmu password '<new SCRAM verifier>'` in the SQL editor, then update both and the Hyperdrive config. Secret key: [Settings → API Keys](https://supabase.com/dashboard/project/yexauwmrgywygyhhihhq/settings/api-keys) → "Publishable and secret API keys" tab → the `default` secret key (`sb_secret_...`).
-7. Hyperdrive: `bunx wrangler hyperdrive create kmu-supabase-prod --caching-disabled --connection-string=<session pooler URL, port 5432>` and put the id in `wrangler.jsonc`. The direct host is IPv6 only.
-8. Migrate: `DATABASE_URL=<session pooler URL> bun scripts/migrate.ts`, then load tags and the first KMU admin (below).
-9. Worker secrets: `SUPABASE_SECRET_KEY`, `TOKEN_PEPPER`, `TURNSTILE_SECRET`, `RESEND_API_KEY`. Put `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `wrangler.jsonc`.
+3. Authentication: not used. Sign-in is Better Auth on our own tables. Turn off "Allow new users to sign up" under Authentication → Sign In / Providers.
+4. Database login: the app and migrations use our own role `kmu`, not `postgres`. It owns every table we make. It was created once with `create role kmu login password '<SCRAM verifier>'`, `grant usage, create on schema public to kmu` and `grant create on database postgres to kmu`, after creating the `pg_trgm`, `unaccent` and `vector` extensions as `postgres`. Its URL is `postgresql://kmu.<ref>:<password>@aws-1-ap-south-1.pooler.supabase.com:5432/postgres` (session pooler); keep it as `PROD_DATABASE_URL` in `.env` (git-ignored) and in the `PROD_DATABASE_URL` GitHub secret. To change the password, run `alter role kmu password '<new SCRAM verifier>'` in the SQL editor, then update both and the Hyperdrive config. Secret key: [Settings → API Keys](https://supabase.com/dashboard/project/yexauwmrgywygyhhihhq/settings/api-keys) → "Publishable and secret API keys" tab → the `default` secret key (`sb_secret_...`).
+5. Hyperdrive: `bunx wrangler hyperdrive create kmu-supabase-prod --caching-disabled --connection-string=<session pooler URL, port 5432>` and put the id in `wrangler.jsonc`. The direct host is IPv6 only.
+6. Migrate: `DATABASE_URL=<session pooler URL> bun scripts/migrate.ts`, then load tags and the first KMU admin (below).
+7. Worker secrets: `BETTER_AUTH_SECRET`, `SUPABASE_SECRET_KEY`, `TOKEN_PEPPER`, `TURNSTILE_SECRET`, `RESEND_API_KEY`. Put `SUPABASE_URL` in `wrangler.jsonc`. The Worker needs the Workers Paid plan: checking a password takes more CPU than the 10 ms a request gets on Free.
 
 Storage: two private buckets, `theses` (PDFs, letters, card photos; `STORAGE_BUCKET`) and `backups`. The app reaches them with `SUPABASE_SECRET_KEY`; downloads are signed URLs. The free plan holds 1 GB and files up to 50 MB.
 
@@ -63,7 +60,7 @@ Storage: two private buckets, `theses` (PDFs, letters, card photos; `STORAGE_BUC
 ## Backups and restore
 
 - The free plan keeps no Supabase backups. The `backup` workflow is the only one: every night at 01:30 Pakistan time it puts `db/kmu-<date>.dump` (`public` and `drizzle`, the migration log) into the `backups` bucket and keeps 30 days. The backups live in the same project, so they cover mistakes, not losing the project: download one now and then. On Pro, daily backups and point-in-time restore come first.
-- **Accounts are not in the dump yet.** `kmu` cannot read Supabase's `auth` schema (tried 2026-12-22: "permission denied for schema auth"). The workflow expects two read-only functions, `backup.auth_users()` and `backup.auth_identities()`, made by `postgres` with `security definer` and callable only by `kmu`, and writes their rows to CSV files next to the dump. Until those functions exist, the workflow's dump step fails. Without the accounts, a restore keeps all data but everyone needs a new account linked to their old profile id.
+- **Accounts are in the dump** (`auth_users` and `auth_accounts`, with password hashes), so treat a dump as confidential. Sessions and reset tokens are left out on purpose.
 - **Restore** into a new Supabase project: create the `kmu` role and extensions as in "Set up a Supabase project", download the dump (Storage → `backups` → `db/`), then:
 
   ```bash
@@ -71,7 +68,7 @@ Storage: two private buckets, `theses` (PDFs, letters, card photos; `STORAGE_BUC
     pg_restore --no-owner --no-privileges --exit-on-error -d "<new kmu URL>" /out/kmu-<date>.dump
   ```
 
-  Load the account CSV files, once they exist, into `auth.users` and `auth.identities` as `postgres` (SQL editor or psql `\copy`). Sessions are not restored, so everyone signs in again. Compare counts with production:
+  Sessions are not restored, so everyone signs in again with the password they had. Compare counts with production:
 
   ```sql
   select (select count(*) from research) research, (select count(*) from students) students,
@@ -82,7 +79,7 @@ Storage: two private buckets, `theses` (PDFs, letters, card photos; `STORAGE_BUC
 
 ## Add a KMU admin
 
-- First admin on a new environment: `DATABASE_URL=<session pooler URL> bun scripts/bootstrap-kmu-admin.ts --name "Full Name" --email person@example.com`. It prints a sign-in slip once; hand it over in person. Add `--another` when a KMU admin already exists.
+- First admin on a new environment: `DATABASE_URL=<session pooler URL> bun scripts/bootstrap-kmu-admin.ts --name "Full Name" --email person@example.com`. It asks for a password, which you choose. Give the admin that email and password in person; the password does not expire and nothing forces a change. Add `--another` when a KMU admin already exists.
 - Later admins: run the same script with `--another`. There is no screen for inviting KMU admins yet (`inviteAccount` supports it, but no page calls it for KMU).
 
 ## Pilot institutes
@@ -134,7 +131,7 @@ DATABASE_URL=<unpooled URL> bun scripts/seed-tags.ts --mesh desc2026.xml --esco 
 
 - **Worker logs:** live with `bunx wrangler tail`; history in Cloudflare → Workers → `kmu-research-hub` → Logs (observability is on). Errors are logged with the `[error]` prefix.
 - **Cloudflare:** Workers (errors, CPU time, requests), Queues (`kmu-jobs` backlog and the `kmu-jobs-dlq` dead-letter queue), Hyperdrive (connection errors), Turnstile (solve rate).
-- **Supabase:** production project Reports (database size against the 500 MB free cap, connections), Authentication → Logs (sign-ins, email delivery), and whether the project is paused.
+- **Supabase:** production project Reports (database size against the 500 MB free cap, connections), and whether the project is paused.
 - **Storage:** bucket sizes against the 1 GB free cap (Supabase → Storage).
 - **Resend:** delivery, bounces and spam reports for the sending domain.
 - **GitHub Actions:** a red `backup` run means last night has no dump. Re-run it by hand.

@@ -6,7 +6,6 @@ import { Button, Field, Notice, Tabs, TextInput } from "@/components/rh"
 import { AuthLayout } from "@/components/app/auth-layout"
 import { PasswordInput } from "@/components/app/password-input"
 import { signInFn } from "@/features/auth/auth.functions"
-import { rememberOneTimePassword } from "@/features/auth/one-time-password"
 import { signInFields } from "@/domain/auth"
 import { SIGN_IN_LABEL, SIGN_IN_ROLES, tabForPath } from "@/domain/home"
 import { isAppError } from "@/lib/app-error"
@@ -84,8 +83,6 @@ function SignIn() {
     setBusy(true)
     try {
       const r = await signInFn({ data: { ...parsed.data, next } })
-      if (r.to === "/first-sign-in")
-        rememberOneTimePassword(parsed.data.password)
       await qc.refetchQueries({ queryKey: ["session"] })
       await navigate({ href: r.to })
     } catch (err) {
@@ -139,7 +136,11 @@ function SignIn() {
         </Field>
         <Field error={errors.password} htmlFor="password">
           <div className="rh-field__top">
-            <label className="rh-field__label" htmlFor="password">
+            <label
+              className="rh-field__label"
+              htmlFor="password"
+              data-required=""
+            >
               Password
             </label>
             <Link to="/forgot-password" className="auth-link">

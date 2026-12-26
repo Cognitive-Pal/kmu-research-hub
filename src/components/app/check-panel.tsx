@@ -1,6 +1,7 @@
 import { Button, Icon, Notice, Panel } from "@/components/rh"
 import { PendingPage } from "./route-states"
 import { SimilarityReport, sampleCheck } from "./similarity-report"
+import type { ReactNode } from "react"
 import type { BandRules } from "@/components/rh"
 import type { ReportCheck } from "./similarity-report"
 
@@ -21,12 +22,15 @@ export function CheckPanel<T extends ReportCheck>({
   rules,
   empty,
   onRetry,
+  footer,
 }: {
   check: CheckView<T>
   rules: BandRules
   empty: string
   /** Runs the check again from the error notice. */
   onRetry: () => void
+  /** The next step, under the report. */
+  footer?: ReactNode
 }) {
   const { pending, result, error, stale } = check
   return (
@@ -69,6 +73,7 @@ export function CheckPanel<T extends ReportCheck>({
       {result ? (
         <div className="sub-check__body" aria-busy={pending || undefined}>
           <SimilarityReport check={result} rules={rules} />
+          {footer ? <div className="sub-check__foot">{footer}</div> : null}
         </div>
       ) : pending ? (
         <PendingPage label="Checking">

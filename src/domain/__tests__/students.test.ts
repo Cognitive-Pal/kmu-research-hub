@@ -50,9 +50,18 @@ describe("student inputs", () => {
       academicInput.safeParse({ ...base, programId: "other" }).success
     ).toBe(false)
   })
-  it("asks for the semester in plain words", () => {
-    const r = academicInput.safeParse({ ...base, semester: undefined })
-    expect(r.error?.issues[0]?.message).toBe("Choose your semester.")
+  it("needs only the institute and program, and still checks what is typed", () => {
+    const { instituteId, programId } = base
+    const r = academicInput.safeParse({
+      instituteId,
+      programId,
+      enrollmentNo: "",
+      cnic: " ",
+    })
+    expect(r.data).toEqual({ instituteId, programId })
+    expect(academicInput.safeParse({ ...base, cnic: "123" }).success).toBe(
+      false
+    )
   })
   it("rejects a password equal to the email or name", () => {
     const account = { fullName: "Ayesha Khan", email: "ayesha@example.com" }
@@ -80,11 +89,10 @@ describe("student inputs", () => {
     expect(normaliseCnic("17301-123456-1")).toBeNull()
     expect(formatCnic("1730112345671")).toBe("17301-1234567-1")
   })
-  it("needs a valid CNIC or B-Form number", () => {
+  it("refuses a malformed CNIC or B-Form number", () => {
     const r = academicInput.safeParse({ ...base, cnic: "12345" })
     expect(r.error?.issues[0]?.message).toBe(
       "Enter your CNIC or B-Form number like 17301-1234567-1."
     )
-    expect(academicInput.safeParse({ ...base, cnic: "" }).success).toBe(false)
   })
 })

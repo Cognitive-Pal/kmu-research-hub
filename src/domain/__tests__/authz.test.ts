@@ -7,8 +7,6 @@ const v = (memberships: Viewer["memberships"]): Viewer => ({
   name: "N",
   email: "n@x.com",
   memberships,
-  mustChangePassword: false,
-  slipExpired: false,
 })
 
 describe("authz", () => {

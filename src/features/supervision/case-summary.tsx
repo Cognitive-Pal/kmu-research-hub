@@ -55,7 +55,9 @@ export function CaseSummary({
         <div>
           <dt>Keywords</dt>
           <dd>
-            <SkelText>{file.research.keywords.join(", ")}</SkelText>
+            <SkelText>
+              {file.research.keywords.join(", ") || "Not given"}
+            </SkelText>
           </dd>
         </div>
       </dl>
@@ -63,7 +65,7 @@ export function CaseSummary({
         <SkelText>{file.research.title}</SkelText>
       </p>
       <p className="sv-abs">
-        <SkelText>{file.research.abstract}</SkelText>
+        <SkelText>{file.research.abstract || "No abstract given."}</SkelText>
       </p>
       {file.check ? (
         <SimilarityReport

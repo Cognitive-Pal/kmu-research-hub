@@ -4,8 +4,8 @@ The pilot starts at IPMR, then PIC. Tick each line before moving on. How-to deta
 
 ## Before go-live at IPMR
 
-- [ ] Production is set up (plan 07 task 5): Supabase Pro plan (no pausing, daily backups), Auth settings, Storage buckets, Hyperdrive, secrets, domain, Turnstile widget, `OPS_EMAIL`.
-- [ ] The first KMU admin has their sign-in slip, handed over in person.
+- [ ] Production is set up (plan 07 task 5): Supabase Pro plan (no pausing, daily backups), Workers Paid plan (password checks need the CPU time), Storage buckets, Hyperdrive, secrets, domain, Turnstile widget, `OPS_EMAIL`.
+- [ ] The first KMU admin has their email and password from us, handed over in person.
 - [ ] Programs and their codes confirmed by KMU (spec open questions 3 and 6) and written into `pilot.json`.
 - [ ] `bun scripts/seed-pilot.ts --file pilot.json` run on production; the IPMR focal person signed in with the password KMU gave them and finished the setup checklist.
 - [ ] IPMR faculty told to register at `/register` ("I am faculty"); the IPMR admin has checked each one on the Supervisors page.

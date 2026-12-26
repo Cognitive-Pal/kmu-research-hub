@@ -98,6 +98,7 @@ export function ProgramDialog({
           <Field
             label="Code"
             htmlFor="code"
+            readOnly={program?.codeLocked}
             error={errors.code}
             hint={
               program?.codeLocked

@@ -3,14 +3,9 @@ import { directoryProfileInput, tagAddInput } from "@/domain/tags"
 
 describe("directory profile input", () => {
   const ok = { interests: ["Stroke"], skills: ["SPSS"], listed: true }
-  it("needs one interest and one skill", () => {
-    expect(directoryProfileInput.safeParse(ok).success).toBe(true)
-    const r = directoryProfileInput.safeParse({ ...ok, interests: [] })
-    expect(r.error?.issues[0]?.message).toBe(
-      "Add at least one research interest."
-    )
-    const s = directoryProfileInput.safeParse({ ...ok, skills: [] })
-    expect(s.error?.issues[0]?.message).toBe("Add at least one skill.")
+  it("may leave interests and skills empty", () => {
+    const empty = { interests: [], skills: [], listed: true }
+    expect(directoryProfileInput.parse(empty)).toEqual(empty)
   })
   it("has no upper limit but drops repeats in any case", () => {
     const many = Array.from({ length: 40 }, (_, i) => `Topic ${i}`)

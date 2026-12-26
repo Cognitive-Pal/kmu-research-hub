@@ -43,8 +43,15 @@ describe("research domain", () => {
     expect(
       s.safeParse({ ...ok, keywords: ["Nurses", "nurses", "core"] }).success
     ).toBe(false)
-    expect(s.safeParse({ ...ok, keywords: ["one", "two"] }).success).toBe(false)
+    expect(
+      s.safeParse({ title: ok.title, keywords: [], abstract: "" }).success
+    ).toBe(true)
+    expect(
+      researchInput({ keywordsMin: 3, keywordsMax: 6 }).safeParse({
+        ...ok,
+        keywords: ["one", "two"],
+      }).success
+    ).toBe(false)
     expect(s.safeParse({ ...ok, title: "Too short" }).success).toBe(false)
-    expect(s.safeParse({ ...ok, abstract: "Short." }).success).toBe(false)
   })
 })

@@ -52,6 +52,8 @@ export function KeywordInput({
               : (placeholder ?? "Type a keyword, press Enter")
           }
           onChange={(e) => setDraft(e.target.value)}
+          // Leaving the field keeps what was typed, so a last keyword is not lost.
+          onBlur={() => add(draft)}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === ",") {
               e.preventDefault()

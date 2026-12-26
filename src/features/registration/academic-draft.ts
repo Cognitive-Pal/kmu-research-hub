@@ -42,12 +42,12 @@ export function draftFrom(d: AcademicInput): AcademicDraft {
     programId: d.programId,
     otherProgramName: d.otherProgramName ?? "",
     programLevel: d.programLevel ?? "",
-    semester: String(d.semester),
-    enrollmentNo: d.enrollmentNo,
-    registrationNo: d.registrationNo,
-    mobile: d.mobile,
-    cnic: d.cnic,
-    batch: d.batch,
+    semester: d.semester ? String(d.semester) : "",
+    enrollmentNo: d.enrollmentNo ?? "",
+    registrationNo: d.registrationNo ?? "",
+    mobile: d.mobile ?? "",
+    cnic: d.cnic ?? "",
+    batch: d.batch ?? "",
     cardPhotoFileId: d.cardPhotoFileId ?? "",
   }
 }

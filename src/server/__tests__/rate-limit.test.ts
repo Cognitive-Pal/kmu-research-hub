@@ -10,7 +10,6 @@ import type { RateLimitName } from "@/server/rate-limit.server"
 const LIMITS: Record<RateLimitName, number> = {
   auth: 10,
   form: 5,
-  slip: 20,
   check: 20,
 }
 
@@ -65,7 +64,6 @@ describe("cloudflareRateLimits", () => {
     const rl = cloudflareRateLimits({
       RL_AUTH: binding(true, "auth"),
       RL_FORM: binding(true, "form"),
-      RL_SLIP: binding(true, "slip"),
       RL_CHECK: binding(false, "check"),
     })
     expect(await rl.limit("auth", "1.1.1.1")).toBe(true)

@@ -14,6 +14,7 @@ export function TextDialog({
   go,
   danger,
   suggestion,
+  optional,
   field,
   onSubmit,
 }: {
@@ -25,6 +26,8 @@ export function TextDialog({
   go: string
   danger?: boolean
   suggestion?: string
+  /** The text may be left empty. */
+  optional?: boolean
   /** The issue key the server uses for this text. */
   field: string
   onSubmit: (text: string) => Promise<unknown>
@@ -87,6 +90,7 @@ export function TextDialog({
         <p>{intro}</p>
         <Field
           label={label}
+          optional={optional}
           htmlFor="dialog-text"
           error={error.field}
           hint="Press Ctrl+Enter to send."

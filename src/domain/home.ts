@@ -50,7 +50,6 @@ export function signInRole(v: Viewer, tab: SignInRole): Role | null {
 
 /** Where a person lands after signing in: the home of `role` when given, else their highest role's. */
 export function homePathFor(v: Viewer, role?: Role): string {
-  if (v.mustChangePassword) return "/first-sign-in"
   const home = HOMES.find(([r]) => (role ? r === role : hasRole(v, r)))
   return home?.[1] ?? "/library"
 }

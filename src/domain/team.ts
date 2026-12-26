@@ -1,20 +1,32 @@
 import { z } from "zod"
-import { normaliseEnrollment } from "./text"
 
 const id = z.string().min(1).max(64)
 
-export const inviteNumbersInput = z.object({
-  researchId: id,
-  numbers: z
-    .array(
-      z.string().trim().max(40, "Put each enrollment number on its own line.")
-    )
-    .min(1, "Paste at least one enrollment number.")
-    .max(60, "Paste at most 60 numbers at a time."),
-})
-/** Checking numbers also works on a research not saved yet, so researchId is optional. */
-export const checkNumbersInput = inviteNumbersInput.extend({
+/** Shorter searches would match half the university. */
+export const MIN_SEARCH = 4
+export const MAX_FOUND = 8
+
+/** Letters and digits only, so dashes, slashes and spaces never matter. */
+export const searchKey = (v: string) =>
+  v.toUpperCase().replace(/[^A-Z0-9]/g, "")
+
+/** Searching also works for a research not saved yet, so researchId is optional. */
+export const searchCoAuthorsInput = z.object({
   researchId: id.optional(),
+  query: z
+    .string()
+    .max(40, "Use at most 40 characters.")
+    .refine(
+      (v) => searchKey(v).length >= MIN_SEARCH,
+      `Type at least ${MIN_SEARCH} letters or digits.`
+    ),
+})
+export const inviteCoAuthorsInput = z.object({
+  researchId: id,
+  userIds: z
+    .array(id)
+    .min(1, "Choose at least one student.")
+    .max(60, "Invite at most 60 students at a time."),
 })
 export const respondInput = z.object({
   memberId: id,
@@ -35,93 +47,56 @@ export const crossInstituteInput = z.object({
 
 export type CandidateStudent = {
   userId: string
-  enrollmentNo: string
   name: string
   instituteId: string
   instituteName: string
   inActiveResearch: boolean
   alreadyInThisTeam: boolean
-  programName: string
-  batch: string | null
 }
 
 export type InviteResult =
   | "ready"
   | "cross_institute"
-  | "not_found"
   | "in_other_research"
   | "already_in_team"
   | "is_you"
   | "team_full"
 
-export type InviteCheck = {
-  enrollmentNo: string
-  result: InviteResult
-  userId?: string
-  name?: string
-  note: string
-}
+/** Students that can be invited: at once, or after both institute admins agree. */
+export const invitable = (result: InviteResult) =>
+  result === "ready" || result === "cross_institute"
 
-/**
- * Explains every pasted enrollment number, in the order pasted and without repeats.
- * Places are spent on `ready` and `cross_institute` in order; once they run out the rest are `team_full`.
- */
-export function checkInvites(input: {
-  leadUserId: string
-  leadInstituteId: string
-  placesLeft: number
-  maxStudents: number
-  numbers: Array<string>
-  found: Array<CandidateStudent>
-}): Array<InviteCheck> {
-  // Enrollment numbers are unique per institute; on a clash the lead's institute wins.
-  const byNumber = new Map<string, CandidateStudent>()
-  for (const s of input.found) {
-    const key = normaliseEnrollment(s.enrollmentNo)
-    if (!byNumber.has(key) || s.instituteId === input.leadInstituteId)
-      byNumber.set(key, s)
+/** What inviting this student would do now, with the words shown next to their name. */
+export function checkInvite(
+  s: CandidateStudent,
+  team: {
+    leadUserId: string
+    leadInstituteId: string
+    placesLeft: number
+    maxStudents: number
   }
-  const numbers = [...new Set(input.numbers.map(normaliseEnrollment))].filter(
-    Boolean
-  )
-  let places = input.placesLeft
-
-  return numbers.map((enrollmentNo): InviteCheck => {
-    const s = byNumber.get(enrollmentNo)
-    const check = (result: InviteResult, note: string): InviteCheck => ({
-      enrollmentNo,
-      result,
-      ...(s && { userId: s.userId, name: s.name }),
-      note,
-    })
-    if (!s) return check("not_found", "No student with this number.")
-    if (s.userId === input.leadUserId)
-      return check("is_you", "This is your own number.")
-    if (s.alreadyInThisTeam)
-      return check("already_in_team", "Already in this team.")
-    if (s.inActiveResearch)
-      return check("in_other_research", "Already in another active research.")
-    if (places <= 0)
-      return check(
-        "team_full",
-        `The team is full (${input.maxStudents} students).`
-      )
-    places -= 1
-    return s.instituteId === input.leadInstituteId
-      ? check("ready", "Ready to invite.")
-      : check(
-          "cross_institute",
-          `From ${s.instituteName}. Both institute admins must agree.`
-        )
-  })
+): { result: InviteResult; note: string } {
+  if (s.userId === team.leadUserId)
+    return { result: "is_you", note: "This is you." }
+  if (s.alreadyInThisTeam)
+    return { result: "already_in_team", note: "Already in this team." }
+  if (s.inActiveResearch)
+    return {
+      result: "in_other_research",
+      note: "Already in another active research.",
+    }
+  if (team.placesLeft <= 0)
+    return {
+      result: "team_full",
+      note: `The team is full (${team.maxStudents} students).`,
+    }
+  return s.instituteId === team.leadInstituteId
+    ? { result: "ready", note: "Ready to invite." }
+    : {
+        result: "cross_institute",
+        note: `From ${s.instituteName}. Both institute admins must agree.`,
+      }
 }
-
-/** Enrollment numbers pasted one per line, comma or tab separated (an Excel column works). */
-export const splitNumbers = (text: string): Array<string> =>
-  text
-    .split(/[\n\r,;\t]+/)
-    .map((n) => n.trim())
-    .filter(Boolean)
 
 /** "A", "A and B", "A, B and C"; past three names, "A and 17 others". */
 export function listNames(names: Array<string>): string {

@@ -8,6 +8,9 @@ import { requireRoleRoute } from "@/lib/guards"
 export const Route = createFileRoute("/_app/supervisor")({
   beforeLoad: ({ context, location }) =>
     requireRoleRoute(context, location, ["supervisor"]),
+  // No skeleton of its own (it would be the generic one): the page's skeleton shows inside it.
+  pendingMs: Infinity,
+  wrapInSuspense: false,
   component: SupervisorLayout,
 })
 

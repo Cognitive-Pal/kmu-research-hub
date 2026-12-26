@@ -8,13 +8,10 @@ import {
 const stroke = { id: "tag_a", name: "Stroke" }
 
 describe("checkDirectoryDraft", () => {
-  it("names the empty picker", () => {
+  it("lets both pickers stay empty", () => {
     expect(checkDirectoryDraft(emptyDirectoryDraft)).toEqual({
-      ok: false,
-      issues: {
-        interests: "Add at least one research interest.",
-        skills: "Add at least one skill.",
-      },
+      ok: true,
+      input: { interests: [], skills: [], listed: true },
     })
   })
 

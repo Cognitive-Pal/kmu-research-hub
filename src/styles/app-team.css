@@ -61,43 +61,59 @@
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
-.paste {
-  font-family: var(--font-mono);
-  font-size: 13.5px;
-  line-height: 22px;
-  min-height: 120px;
-}
 .invite-form {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
-.result li {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
-  gap: 10px;
-  padding: 8px 0;
-  font-size: 13.5px;
-  line-height: 19px;
-  border-top: 1px solid var(--line);
+/* Students found or picked as co-authors. */
+.coauth {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
 }
-.result li:first-child {
+.coauth li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 20px;
+}
+.coauth li:first-child {
   border-top: 0;
 }
-.result .rh-icon {
-  width: 16px;
-  height: 16px;
-  stroke-width: 2.2;
-  margin-top: 1px;
+.coauth li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-.result .ok {
-  color: var(--binding);
+.coauth small {
+  display: block;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--ink-muted);
 }
-.result .bad {
-  color: var(--blocked);
-}
-.result .warn {
+.coauth .coauth__note {
+  display: flex;
+  gap: 6px;
+  align-items: center;
   color: var(--review);
+}
+.coauth__note .rh-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.coauth__found:empty {
+  display: none;
+}
+.coauth__found p {
+  font-size: 13.5px;
+  color: var(--ink-muted);
 }
 
 /* The team at a glance: on the research page, the home card and an invitation. */

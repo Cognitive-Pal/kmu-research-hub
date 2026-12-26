@@ -26,11 +26,13 @@ describe("academic draft", () => {
     if (r.ok) expect(r.input.cardPhotoFileId).toBeUndefined()
   })
   it("reports the first problem of each field", () => {
-    expect(checkDraft({ ...filled, mobile: "12", semester: "" })).toEqual({
+    expect(
+      checkDraft({ ...filled, mobile: "12", semester: "", cnic: "1" })
+    ).toEqual({
       ok: false,
       issues: {
         mobile: "Enter a mobile number like 0312-4567890.",
-        semester: expect.any(String),
+        cnic: expect.any(String),
       },
     })
   })

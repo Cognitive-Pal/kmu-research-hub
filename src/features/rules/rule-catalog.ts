@@ -54,7 +54,10 @@ export const RULE_ROWS: Array<RuleRow> = [
     id: "keywords",
     label: "Keywords per title",
     keys: ["keywordsMin", "keywordsMax"],
-    value: (r) => `${r.keywordsMin} to ${r.keywordsMax}`,
+    value: (r) =>
+      r.keywordsMin
+        ? `${r.keywordsMin} to ${r.keywordsMax}`
+        : `Up to ${r.keywordsMax}`,
     meaning: () => "Students add keywords so others can find the research.",
   },
   {
@@ -66,13 +69,6 @@ export const RULE_ROWS: Array<RuleRow> = [
       r.pdfAccess === "public"
         ? "Anyone with the link can download a thesis PDF."
         : "Signed-in students and staff of any KMU institute.",
-  },
-  {
-    id: "slips",
-    label: "Sign-in slips work for",
-    keys: ["slipDays"],
-    value: (r) => days(r.slipDays),
-    meaning: () => "After that the one-time password stops working.",
   },
   {
     id: "invites",
@@ -99,7 +95,6 @@ export const RULE_LABELS: Record<Key, string> = {
   groupPlaces: "places taken by a group",
   coAuthorInviteDays: "co-author invitation days",
   supervisorInviteDays: "staff invitation days",
-  slipDays: "slip days",
   requestReminderDays: "request reminder days",
   pdfAccess: "PDF access",
   keywordsMin: "fewest keywords",
@@ -117,7 +112,6 @@ export const FIELD_LABELS: Partial<Record<Key, string>> = {
   groupPlaces: "Places per group",
   keywordsMin: "Fewest keywords",
   keywordsMax: "Most keywords",
-  slipDays: "Days",
   supervisorInviteDays: "Staff invitations (days)",
   coAuthorInviteDays: "Co-author invitations (days)",
   requestReminderDays: "Days",

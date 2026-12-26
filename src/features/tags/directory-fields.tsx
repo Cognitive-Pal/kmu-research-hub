@@ -33,6 +33,7 @@ export function DirectoryFields({
       <Field
         label="Research interests"
         htmlFor="interests"
+        optional
         hint="Topics you want to work on. Type your own or pick a suggestion."
         error={errors.interests}
       >
@@ -50,6 +51,7 @@ export function DirectoryFields({
       <Field
         label="Skills"
         htmlFor="skills"
+        optional
         hint="Methods and abilities you bring, such as a lab technique or a statistics tool."
         error={errors.skills}
       >
@@ -63,7 +65,7 @@ export function DirectoryFields({
         />
       </Field>
       {showListed ? (
-        <Field hint="When off, nobody can find or message you here.">
+        <Field hint="People find you here once you add an interest and a skill. When off, nobody can find or message you.">
           <Checkbox
             label="Show me in the public directory"
             checked={value.listed}

@@ -23,6 +23,7 @@ import {
   useSendToSupervisor,
 } from "./research.mutations"
 import { SupervisorPicker } from "./supervisor-picker"
+import type { FoundStudent } from "@/features/team/team.queries"
 import type { ResearchView, SupervisorOption } from "./research.queries"
 import type { ClientRules } from "@/domain/rules"
 
@@ -48,18 +49,21 @@ const EMPTY_CHECK =
 export function ResearchEditor({
   mode,
   view,
+  start,
   supervisors,
   rules,
 }: {
   mode: "new" | "draft" | "revision"
   view?: ResearchView
+  /** What a new idea opens with, such as a title that was just tested. */
+  start?: { title?: string; keywords?: Array<string> }
   supervisors: Array<SupervisorOption>
   rules: ClientRules
 }) {
   const navigate = useNavigate()
   const [form, setForm] = useState<Form>({
-    title: view?.research.title ?? "",
-    keywords: view?.research.keywords ?? [],
+    title: view?.research.title ?? start?.title ?? "",
+    keywords: view?.research.keywords ?? start?.keywords ?? [],
     abstract: view?.research.abstract ?? "",
   })
   const [saved, setSaved] = useState({
@@ -69,9 +73,9 @@ export function ResearchEditor({
     dirty: false,
   })
   const [supervisorId, setSupervisorId] = useState<string | null>(null)
-  // Checked enrollment numbers to invite once the new research is saved.
-  const [coAuthors, setCoAuthors] = useState<Array<string> | null>([])
-  const toInvite = coAuthors?.length ?? 0
+  // Students to invite once the new research is saved.
+  const [coAuthors, setCoAuthors] = useState<Array<FoundStudent>>([])
+  const toInvite = coAuthors.length
   const inviting = toInvite > 0
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
@@ -135,10 +139,6 @@ export function ResearchEditor({
 
   const onSave = () =>
     run(async () => {
-      if (coAuthors === null)
-        return setErrors({
-          coauthors: "Press Check numbers, or clear the box.",
-        })
       await persist()
     })
 
@@ -146,7 +146,10 @@ export function ResearchEditor({
   const onInvite = () =>
     run(async () => {
       const researchId = await persist()
-      await invite.mutateAsync({ researchId, numbers: coAuthors ?? [] })
+      await invite.mutateAsync({
+        researchId,
+        userIds: coAuthors.map((s) => s.userId),
+      })
       await navigate({ to: "/my-research/$id", params: { id: researchId } })
     })
 
@@ -159,8 +162,6 @@ export function ResearchEditor({
         : toAppError(parsed.error).issues
       if (mode !== "revision" && !supervisorId)
         missing.supervisorId = "Choose a supervisor."
-      if (coAuthors === null)
-        missing.coauthors = "Press Check numbers, or clear the box."
       if (Object.keys(missing).length) {
         setErrors(missing)
         return
@@ -224,7 +225,12 @@ export function ResearchEditor({
             label="Keywords"
             htmlFor="keywords"
             count={`${form.keywords.length} of ${rules.keywordsMax}`}
-            hint={`Add ${rules.keywordsMin} to ${rules.keywordsMax}. Press Enter after each.`}
+            optional={!rules.keywordsMin}
+            hint={
+              rules.keywordsMin
+                ? `Add ${rules.keywordsMin} to ${rules.keywordsMax}. Press Enter after each.`
+                : `Add up to ${rules.keywordsMax}. Press Enter after each.`
+            }
             error={errors.keywords}
           >
             <KeywordInput
@@ -242,6 +248,7 @@ export function ResearchEditor({
           <Field
             label="Abstract"
             htmlFor="abstract"
+            optional
             count={`${form.abstract.length.toLocaleString("en")} / 2,000`}
             hint="Aim, population, study design and main outcome."
             error={errors.abstract}
@@ -261,11 +268,9 @@ export function ResearchEditor({
           {mode === "new" ? (
             <CoAuthorsField
               placesLeft={rules.maxStudents - 1}
-              error={errors.coauthors}
-              onReady={(numbers) => {
-                setCoAuthors(numbers)
-                setErrors(({ coauthors: _, ...rest }) => rest)
-              }}
+              chosen={coAuthors}
+              onChange={setCoAuthors}
+              hint="Working in a group? Search by registration number or CNIC. They get an invitation when you save."
             />
           ) : null}
           {inviting ? (

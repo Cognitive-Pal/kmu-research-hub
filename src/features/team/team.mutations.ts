@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { researchKeys } from "@/features/research/research.queries"
 import {
   approveCrossInstituteFn,
-  checkCoAuthorsFn,
   inviteCoAuthorsFn,
   removeMemberFn,
   respondToInvitationFn,
@@ -24,12 +23,6 @@ function useTeamChange<TInput, TResult>(
   })
 }
 
-/** Only reads: explains each pasted number. */
-export const useCheckCoAuthors = () =>
-  useMutation({
-    mutationFn: (data: Parameters<typeof checkCoAuthorsFn>[0]["data"]) =>
-      checkCoAuthorsFn({ data }),
-  })
 export const useInviteCoAuthors = () => useTeamChange(inviteCoAuthorsFn)
 export const useRespondToInvitation = () => useTeamChange(respondToInvitationFn)
 export const useRemoveMember = () => useTeamChange(removeMemberFn)

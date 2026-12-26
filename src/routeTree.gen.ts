@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
-import { Route as FirstSignInRouteImport } from './routes/first-sign-in'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LibraryRouteImport } from './routes/library'
 import { Route as PeopleRouteImport } from './routes/people'
@@ -25,7 +24,6 @@ import { Route as AppSupervisorRouteImport } from './routes/_app/supervisor'
 import { Route as ArchiveIdRouteImport } from './routes/archive.$id'
 import { Route as DevGalleryRouteImport } from './routes/dev/gallery'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
-import { Route as OnboardingInterestsRouteImport } from './routes/onboarding/interests'
 import { Route as OnboardingProfileRouteImport } from './routes/onboarding/profile'
 import { Route as RegisterIndexRouteImport } from './routes/register/index'
 import { Route as RegisterAcademicRouteImport } from './routes/register/academic'
@@ -73,11 +71,6 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AppRoute = AppRouteImport.update({
   id: '/_app',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FirstSignInRoute = FirstSignInRouteImport.update({
-  id: '/first-sign-in',
-  path: '/first-sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -142,11 +135,6 @@ const DevGalleryRoute = DevGalleryRouteImport.update({
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OnboardingInterestsRoute = OnboardingInterestsRouteImport.update({
-  id: '/onboarding/interests',
-  path: '/onboarding/interests',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingProfileRoute = OnboardingProfileRouteImport.update({
@@ -348,7 +336,6 @@ const AppStudentMyResearchIdTeamRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/first-sign-in': typeof FirstSignInRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/library': typeof LibraryRoute
   '/people': typeof PeopleRoute
@@ -361,7 +348,6 @@ export interface FileRoutesByFullPath {
   '/archive/$id': typeof ArchiveIdRoute
   '/dev/gallery': typeof DevGalleryRoute
   '/invite/$token': typeof InviteTokenRoute
-  '/onboarding/interests': typeof OnboardingInterestsRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
@@ -404,7 +390,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/first-sign-in': typeof FirstSignInRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/library': typeof LibraryRoute
   '/people': typeof PeopleRoute
@@ -413,7 +398,6 @@ export interface FileRoutesByTo {
   '/archive/$id': typeof ArchiveIdRoute
   '/dev/gallery': typeof DevGalleryRoute
   '/invite/$token': typeof InviteTokenRoute
-  '/onboarding/interests': typeof OnboardingInterestsRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
@@ -458,7 +442,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
-  '/first-sign-in': typeof FirstSignInRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/library': typeof LibraryRoute
   '/people': typeof PeopleRoute
@@ -472,7 +455,6 @@ export interface FileRoutesById {
   '/archive/$id': typeof ArchiveIdRoute
   '/dev/gallery': typeof DevGalleryRoute
   '/invite/$token': typeof InviteTokenRoute
-  '/onboarding/interests': typeof OnboardingInterestsRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/register/academic': typeof RegisterAcademicRoute
   '/register/done': typeof RegisterDoneRoute
@@ -517,7 +499,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/first-sign-in'
     | '/forgot-password'
     | '/library'
     | '/people'
@@ -530,7 +511,6 @@ export interface FileRouteTypes {
     | '/archive/$id'
     | '/dev/gallery'
     | '/invite/$token'
-    | '/onboarding/interests'
     | '/onboarding/profile'
     | '/register/academic'
     | '/register/done'
@@ -573,7 +553,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/first-sign-in'
     | '/forgot-password'
     | '/library'
     | '/people'
@@ -582,7 +561,6 @@ export interface FileRouteTypes {
     | '/archive/$id'
     | '/dev/gallery'
     | '/invite/$token'
-    | '/onboarding/interests'
     | '/onboarding/profile'
     | '/register/academic'
     | '/register/done'
@@ -626,7 +604,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_app'
-    | '/first-sign-in'
     | '/forgot-password'
     | '/library'
     | '/people'
@@ -640,7 +617,6 @@ export interface FileRouteTypes {
     | '/archive/$id'
     | '/dev/gallery'
     | '/invite/$token'
-    | '/onboarding/interests'
     | '/onboarding/profile'
     | '/register/academic'
     | '/register/done'
@@ -685,7 +661,6 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
-  FirstSignInRoute: typeof FirstSignInRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LibraryRoute: typeof LibraryRoute
   PeopleRoute: typeof PeopleRoute
@@ -694,7 +669,6 @@ export interface RootRouteChildren {
   ArchiveIdRoute: typeof ArchiveIdRoute
   DevGalleryRoute: typeof DevGalleryRoute
   InviteTokenRoute: typeof InviteTokenRoute
-  OnboardingInterestsRoute: typeof OnboardingInterestsRoute
   OnboardingProfileRoute: typeof OnboardingProfileRoute
   RegisterAcademicRoute: typeof RegisterAcademicRoute
   RegisterDoneRoute: typeof RegisterDoneRoute
@@ -721,13 +695,6 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/first-sign-in': {
-      id: '/first-sign-in'
-      path: '/first-sign-in'
-      fullPath: '/first-sign-in'
-      preLoaderRoute: typeof FirstSignInRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -819,13 +786,6 @@ declare module '@tanstack/react-router' {
       path: '/invite/$token'
       fullPath: '/invite/$token'
       preLoaderRoute: typeof InviteTokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/onboarding/interests': {
-      id: '/onboarding/interests'
-      path: '/onboarding/interests'
-      fullPath: '/onboarding/interests'
-      preLoaderRoute: typeof OnboardingInterestsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding/profile': {
@@ -1232,7 +1192,6 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
-  FirstSignInRoute: FirstSignInRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LibraryRoute: LibraryRoute,
   PeopleRoute: PeopleRoute,
@@ -1241,7 +1200,6 @@ const rootRouteChildren: RootRouteChildren = {
   ArchiveIdRoute: ArchiveIdRoute,
   DevGalleryRoute: DevGalleryRoute,
   InviteTokenRoute: InviteTokenRoute,
-  OnboardingInterestsRoute: OnboardingInterestsRoute,
   OnboardingProfileRoute: OnboardingProfileRoute,
   RegisterAcademicRoute: RegisterAcademicRoute,
   RegisterDoneRoute: RegisterDoneRoute,

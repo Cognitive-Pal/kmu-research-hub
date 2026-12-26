@@ -165,6 +165,7 @@ function Decision({
         title={`Refuse ${what}`}
         intro="They see your note. Leave it empty to refuse without a reason."
         label="Note"
+        optional
         go="Refuse"
         danger
         field="note"

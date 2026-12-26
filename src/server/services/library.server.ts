@@ -83,7 +83,6 @@ export async function searchLibrary(deps: Deps, input: LibraryQuery) {
     years,
     hasPdf,
     popular,
-    all,
     options,
   ] = await Promise.all([
     libraryPage(deps.db, f, sort, { offset, limit: PAGE_SIZE }),
@@ -93,13 +92,11 @@ export async function searchLibrary(deps: Deps, input: LibraryQuery) {
     yearCounts(deps.db, f, yearRanges(buckets.map((b) => b.value))),
     pdfCount(deps.db, f),
     popularKeywords(deps.db, thisYear - 1, POPULAR),
-    libraryCount(deps.db, {}),
     filterOptions(deps.db),
   ])
 
   return {
     total,
-    libraryTotal: all,
     page: fallback ? 1 : page,
     results: rows.map((r) => ({
       id: r.id,

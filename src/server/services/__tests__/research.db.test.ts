@@ -19,6 +19,7 @@ import {
 } from "@/server/db/schema.server"
 import {
   newResearchOptions,
+  researchView,
   saveDraft,
   sendToSupervisor,
   supervisorOptions,
@@ -183,11 +184,40 @@ describe("drafts and sending", () => {
     ).rejects.toMatchObject({ code: "CONFLICT" })
   })
 
-  it("refuses too few keywords with a field issue", async () => {
+  it("needs only a title, and refuses too many keywords", async () => {
     const t = testDeps()
     await expect(
-      saveDraft(t.deps, ayesha, { ...idea, keywords: ["nurses"] })
+      saveDraft(t.deps, ayesha, {
+        ...idea,
+        keywords: Array.from({ length: 7 }, (_, i) => `keyword ${i}`),
+      })
     ).rejects.toMatchObject({ code: "VALIDATION" })
+    const { researchId } = await saveDraft(t.deps, ayesha, {
+      title: idea.title,
+      keywords: [],
+      abstract: "",
+    })
+    const v = await researchView(t.deps, ayesha, researchId)
+    expect(v.research).toMatchObject({ keywords: [], abstract: "" })
+  })
+
+  it("sends with the program the student has now, not the one at the first draft", async () => {
+    const t = testDeps()
+    const { researchId } = await saveDraft(t.deps, ayesha, idea)
+    // Drafted while the student's program was not a listed one.
+    await testDb()
+      .update(research)
+      .set({ programId: null })
+      .where(eq(research.id, researchId))
+    await sendToSupervisor(t.deps, ayesha, {
+      researchId,
+      supervisorId: "usr_farah",
+    })
+    const [r] = await testDb()
+      .select({ programId: research.programId })
+      .from(research)
+      .where(eq(research.id, researchId))
+    expect(r?.programId).toBe("prg_dpt")
   })
 
   it("withdraws a pending request back to draft", async () => {

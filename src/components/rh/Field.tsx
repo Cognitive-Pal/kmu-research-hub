@@ -9,7 +9,10 @@ export type FieldProps = {
   hint?: ReactNode
   error?: ReactNode
   count?: ReactNode
+  /** Says "(optional)" after the label. Every other labelled field gets a red asterisk. */
   optional?: boolean
+  /** The person cannot change this field, so it is marked neither required nor optional. */
+  readOnly?: boolean
   className?: string
   children: ReactNode
 }
@@ -25,6 +28,7 @@ export function Field({
   error,
   count,
   optional,
+  readOnly,
   className,
   children,
 }: FieldProps) {
@@ -32,7 +36,11 @@ export function Field({
     <div className={cx("rh-field", className)}>
       {label || count ? (
         <div className="rh-field__top">
-          <label className="rh-field__label" htmlFor={htmlFor}>
+          <label
+            className="rh-field__label"
+            htmlFor={htmlFor}
+            data-required={optional || readOnly ? undefined : ""}
+          >
             {label}
             {optional ? (
               <span className="rh-field__opt"> (optional)</span>

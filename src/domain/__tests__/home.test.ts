@@ -7,8 +7,6 @@ const v = (memberships: Viewer["memberships"]): Viewer => ({
   name: "n",
   email: "e",
   memberships,
-  mustChangePassword: false,
-  slipExpired: false,
 })
 
 describe("homePathFor", () => {
@@ -35,11 +33,6 @@ describe("homePathFor", () => {
     ).toBe("/co-supervised")
     expect(homePathFor(v([]))).toBe("/library")
   })
-  it("sends anyone with a one-time password to choose their own", () => {
-    expect(homePathFor({ ...v([]), mustChangePassword: true })).toBe(
-      "/first-sign-in"
-    )
-  })
 })
 
 describe("signInRole", () => {
@@ -63,9 +56,6 @@ describe("signInRole", () => {
 
   it("sends a person to the home of the role they signed in as", () => {
     expect(homePathFor(both, "supervisor")).toBe("/supervisor")
-    expect(
-      homePathFor({ ...both, mustChangePassword: true }, "supervisor")
-    ).toBe("/first-sign-in")
   })
 })
 

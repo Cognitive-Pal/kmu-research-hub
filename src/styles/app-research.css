@@ -618,6 +618,11 @@
 .sub-check__notice {
   margin: 16px 20px 0;
 }
+.sub-check__foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 20px 20px;
+}
 .sub-check__body[aria-busy="true"] {
   opacity: 0.55;
 }

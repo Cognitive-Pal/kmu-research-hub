@@ -1,101 +1,61 @@
 import { describe, expect, it } from "vitest"
 import {
-  checkInvites,
+  checkInvite,
   formatCitation,
   listNames,
   mixNote,
-  splitNumbers,
+  searchCoAuthorsInput,
 } from "@/domain/team"
 
-const s = (
-  over: Partial<Parameters<typeof checkInvites>[0]["found"][number]>
-) => ({
+const team = {
+  leadUserId: "lead",
+  leadInstituteId: "ins_ipmr",
+  placesLeft: 2,
+  maxStudents: 20,
+}
+const s = (over: Partial<Parameters<typeof checkInvite>[0]> = {}) => ({
   userId: "u",
-  enrollmentNo: "N",
   name: "Name",
   instituteId: "ins_ipmr",
   instituteName: "IPMR",
   inActiveResearch: false,
   alreadyInThisTeam: false,
-  programName: "DPT",
-  batch: "2021 to 2026",
   ...over,
 })
 
-describe("checkInvites", () => {
-  it("explains each number and stops at the team limit", () => {
-    const found = [
-      s({ userId: "u1", enrollmentNo: "21-IPMR-0150", name: "Usman Ali" }),
-      s({ userId: "u3", enrollmentNo: "21-IPMR-0152", inActiveResearch: true }),
-      s({
-        userId: "u4",
-        enrollmentNo: "22-PIC-0042",
-        instituteId: "ins_pic",
-        instituteName: "PIC",
-      }),
-      s({ userId: "u5", enrollmentNo: "21-IPMR-0153" }),
-      s({ userId: "lead", enrollmentNo: "21-IPMR-0147" }),
-    ]
-    const r = checkInvites({
-      leadUserId: "lead",
-      leadInstituteId: "ins_ipmr",
-      placesLeft: 2,
-      maxStudents: 20,
-      numbers: [
-        "21-IPMR-0150",
-        "21-ipmr-0150",
-        "21-IPMR-0152",
-        "22-PIC-0042",
-        "21-IPMR-0153",
-        "99-X-1",
-        "21-IPMR-0147",
-      ],
-      found,
+describe("checkInvite", () => {
+  it("explains what inviting each student would do", () => {
+    expect(checkInvite(s(), team).result).toBe("ready")
+    expect(checkInvite(s({ userId: "lead" }), team).result).toBe("is_you")
+    expect(checkInvite(s({ inActiveResearch: true }), team).result).toBe(
+      "in_other_research"
+    )
+    expect(
+      checkInvite(s({ instituteId: "ins_pic", instituteName: "PIC" }), team)
+    ).toEqual({
+      result: "cross_institute",
+      note: "From PIC. Both institute admins must agree.",
     })
-    expect(r.map((x) => x.result)).toEqual([
-      "ready",
-      "in_other_research",
-      "cross_institute",
-      "team_full",
-      "not_found",
-      "is_you",
-    ])
-    expect(r[0]).toMatchObject({ name: "Usman Ali", note: "Ready to invite." })
-    expect(r[2]?.note).toBe("From PIC. Both institute admins must agree.")
-    expect(r[3]?.note).toBe("The team is full (20 students).")
+    expect(checkInvite(s(), { ...team, placesLeft: 0 })).toEqual({
+      result: "team_full",
+      note: "The team is full (20 students).",
+    })
   })
 
   it("names a student already in this team before anything else", () => {
-    const r = checkInvites({
-      leadUserId: "lead",
-      leadInstituteId: "ins_ipmr",
-      placesLeft: 5,
-      maxStudents: 20,
-      numbers: ["21-IPMR-0150"],
-      found: [
-        s({
-          enrollmentNo: "21-IPMR-0150",
-          alreadyInThisTeam: true,
-          inActiveResearch: true,
-        }),
-      ],
-    })
-    expect(r[0]?.result).toBe("already_in_team")
+    expect(
+      checkInvite(s({ alreadyInThisTeam: true, inActiveResearch: true }), team)
+        .result
+    ).toBe("already_in_team")
   })
+})
 
-  it("prefers the lead's institute when two institutes share a number", () => {
-    const r = checkInvites({
-      leadUserId: "lead",
-      leadInstituteId: "ins_ipmr",
-      placesLeft: 5,
-      maxStudents: 20,
-      numbers: ["0150"],
-      found: [
-        s({ userId: "ipmr", enrollmentNo: "0150", name: "Usman Ali" }),
-        s({ userId: "pic", enrollmentNo: "0150", instituteId: "ins_pic" }),
-      ],
-    })
-    expect(r[0]).toMatchObject({ result: "ready", name: "Usman Ali" })
+describe("searchCoAuthorsInput", () => {
+  it("counts letters and digits only", () => {
+    const ok = (query: string) =>
+      searchCoAuthorsInput.safeParse({ query }).success
+    expect(ok("173-0")).toBe(true)
+    expect(ok("17-3-")).toBe(false)
   })
 })
 
@@ -177,12 +137,4 @@ const member = (name: string, programName: string, batch: string) => ({
   name,
   programName,
   batch,
-})
-
-describe("splitNumbers", () => {
-  it("reads one number per line, commas, tabs or a pasted Excel column", () => {
-    expect(
-      splitNumbers("21-IPMR-0150\n 21-IPMR-0152 ,22-PIC-0042\t\r\n\n")
-    ).toEqual(["21-IPMR-0150", "21-IPMR-0152", "22-PIC-0042"])
-  })
 })

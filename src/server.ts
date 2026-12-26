@@ -1,7 +1,7 @@
 import "@/domain/zod-messages"
 import handler from "@tanstack/react-start/server-entry"
 import { workersAiEmbedder } from "@/server/ai/workers-ai.server"
-import { supabaseAuth } from "@/server/auth/supabase-auth.server"
+import { betterAuthPort } from "@/server/auth/better-auth.server"
 import { createDb } from "@/server/db/client.server"
 import {
   alertOpsAboutDeadJobs,
@@ -17,11 +17,14 @@ import { workerScope } from "@/server/scope.server"
 import { cloudflareTurnstile } from "@/server/turnstile.server"
 import { supabaseStorage } from "@/server/storage/supabase-storage.server"
 import "@/server/jobs/register-all.server"
+import type { Db } from "@/server/db/client.server"
 import type { Ports } from "@/server/ports.server"
 import type { WorkerScope } from "@/server/scope.server"
 
 /** Set with `wrangler secret put`; `wrangler types` only knows the plain vars. */
 type Secrets = {
+  /** Signs the session cookies. */
+  BETTER_AUTH_SECRET: string
   SUPABASE_SECRET_KEY: string
   /** Leave unset to pause mail: messages are dropped and only logged. */
   RESEND_API_KEY?: string
@@ -29,12 +32,11 @@ type Secrets = {
 }
 type AppEnv = Env & Secrets
 
-function buildPorts(env: AppEnv): Ports {
+function buildPorts(env: AppEnv, db: Db): Ports {
   return {
-    auth: supabaseAuth({
-      url: env.SUPABASE_URL,
-      publishableKey: env.SUPABASE_PUBLISHABLE_KEY,
-      secretKey: env.SUPABASE_SECRET_KEY,
+    auth: betterAuthPort({
+      db,
+      secret: env.BETTER_AUTH_SECRET,
       origin: env.APP_ORIGIN,
     }),
     storage: supabaseStorage({
@@ -70,7 +72,7 @@ async function inScope<T>(
   const { pool, db } = createDb(env.HYPERDRIVE.connectionString, { max: 5 })
   const scope: WorkerScope = {
     db,
-    ports: buildPorts(env),
+    ports: buildPorts(env, db),
     jobIds: new Set(),
   }
   try {

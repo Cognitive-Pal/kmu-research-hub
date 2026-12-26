@@ -1,6 +1,7 @@
 import { Outlet, createFileRoute } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
 import { AppShell } from "@/components/rh"
+import { LIBRARY_NAV } from "@/components/app/library-nav"
 import { useSignOut } from "@/features/auth/auth.mutations"
 import { institutesQuery } from "@/features/institutes/institutes.queries"
 import { requireRoleRoute } from "@/lib/guards"
@@ -10,6 +11,9 @@ import type { NavItem } from "@/components/rh"
 export const Route = createFileRoute("/_app/kmu")({
   beforeLoad: ({ context, location }) =>
     requireRoleRoute(context, location, ["kmu_admin"]),
+  // No skeleton of its own (it would be the generic one): the page's skeleton shows inside it.
+  pendingMs: Infinity,
+  wrapInSuspense: false,
   component: KmuLayout,
 })
 
@@ -21,8 +25,8 @@ function KmuLayout() {
     {
       items: [
         {
-          label: "Institutes",
-          icon: "building",
+          label: "Dashboard",
+          icon: "home",
           count: data?.counts.requested,
           link: { to: "/kmu/institutes" },
         },
@@ -36,6 +40,7 @@ function KmuLayout() {
           icon: "layers",
           link: { to: "/kmu/tags" },
         },
+        LIBRARY_NAV,
       ],
     },
     {

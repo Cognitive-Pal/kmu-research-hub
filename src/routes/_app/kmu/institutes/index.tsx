@@ -34,7 +34,7 @@ const counted = (n: number) =>
   `${n.toLocaleString("en-GB")} ${n === 1 ? "institute" : "institutes"}`
 
 export const Route = createFileRoute("/_app/kmu/institutes/")({
-  staticData: { crumbs: ["Institutes"] },
+  staticData: { crumbs: ["Dashboard"] },
   validateSearch: (raw): InstituteListState => {
     const r = instituteListInput.safeParse(raw)
     return r.success ? tidy(r.data) : {}

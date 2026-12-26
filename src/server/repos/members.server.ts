@@ -1,6 +1,7 @@
 import {
   and,
   asc,
+  desc,
   eq,
   gt,
   inArray,
@@ -22,6 +23,7 @@ import {
   similarityChecks,
   students,
 } from "../db/schema.server"
+import type { AnyColumn } from "drizzle-orm"
 import type { Executor } from "../db/client.server"
 
 export type MemberRow = typeof researchMembers.$inferSelect
@@ -140,25 +142,19 @@ export function joinedMembers(ex: Executor, researchIds: Array<string>) {
     )
 }
 
-/**
- * Students with academic details whose enrollment number is in `numbers` (stored normalised),
- * with whether they are already in an active research or in this team.
- */
-export function inviteCandidates(
-  ex: Executor,
-  researchId: string | null,
-  numbers: Array<string>
-) {
-  return ex
+/** Students with academic details, and whether they are in an active research or in this team. */
+const candidates = (ex: Executor, researchId: string | null) =>
+  ex
     .select({
       userId: students.userId,
-      enrollmentNo: sql<string>`${students.enrollmentNo}`,
+      enrollmentNo: students.enrollmentNo,
+      registrationNo: students.registrationNo,
+      cnic: profiles.cnic,
       name: profiles.fullName,
       email: profiles.email,
       instituteId: sql<string>`${students.instituteId}`,
       instituteName: institutes.name,
       programName: sql<string>`coalesce(${programs.name}, ${students.otherProgramName}, '')`,
-      batch: students.batch,
       inActiveResearch: sql<boolean>`exists (
         select 1 from research_members o where o.user_id = ${students.userId}
         and o.status = 'joined' and o.active)`,
@@ -171,12 +167,51 @@ export function inviteCandidates(
     .innerJoin(profiles, eq(profiles.id, students.userId))
     .innerJoin(institutes, eq(institutes.id, students.instituteId))
     .leftJoin(programs, eq(programs.id, students.programId))
+
+export const candidatesByIds = (
+  ex: Executor,
+  researchId: string | null,
+  userIds: Array<string>
+) =>
+  candidates(ex, researchId).where(
+    and(
+      inArray(students.userId, userIds),
+      isNotNull(students.detailsCompletedAt)
+    )
+  )
+
+/**
+ * Students whose registration, CNIC or enrollment number looks like `key` (from `searchKey`), the
+ * closest first: the same number, then one starting with it, one holding it, then near misses.
+ */
+export function searchCandidates(
+  ex: Executor,
+  researchId: string | null,
+  q: { key: string; not: string; limit: number }
+) {
+  const plain = (col: AnyColumn) =>
+    sql`regexp_replace(upper(coalesce(${col}, '')), '[^A-Z0-9]', '', 'g')`
+  const numbers = [plain(students.registrationNo), plain(students.enrollmentNo)]
+  // Only digits can be a CNIC.
+  if (/^\d+$/.test(q.key)) numbers.push(plain(profiles.cnic))
+  const scores = numbers.map(
+    (n) => sql`case
+      when ${n} = ${q.key} then 4
+      when starts_with(${n}, ${q.key}) then 3
+      when strpos(${n}, ${q.key}) > 0 then 2
+      else similarity(${n}, ${q.key}) end`
+  )
+  const score = sql`greatest(${sql.join(scores, sql`, `)})`
+  return candidates(ex, researchId)
     .where(
       and(
-        inArray(students.enrollmentNo, numbers),
-        isNotNull(students.detailsCompletedAt)
+        isNotNull(students.detailsCompletedAt),
+        ne(students.userId, q.not),
+        sql`${score} >= 0.35`
       )
     )
+    .orderBy(desc(score), asc(profiles.fullName), asc(students.userId))
+    .limit(q.limit)
 }
 
 /** The student's invitations still open to answer, with the research, its lead and its team size. */

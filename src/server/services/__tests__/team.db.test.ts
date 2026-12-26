@@ -21,12 +21,12 @@ import {
 } from "@/server/services/supervision.server"
 import {
   approveCrossInstitute,
-  checkCoAuthors,
   crossInstituteApprovals,
   inviteCoAuthors,
   myInvitations,
   removeMember,
   respondToInvitation,
+  searchCoAuthors,
   teamView,
 } from "@/server/services/team.server"
 import type { Membership } from "@/domain/authz"
@@ -116,37 +116,56 @@ async function respond(
 }
 
 describe("inviting co-authors", () => {
-  it("checks numbers before the research is saved, from the lead's institute", async () => {
+  it("finds students by registration number, the closest first", async () => {
     const t = testDeps()
-    const checked = await checkCoAuthors(t.deps, ayesha, {
-      numbers: [no("usr_usman"), no("usr_zara"), no("usr_ayesha")],
+    await testDb().execute(
+      sql`update students set registration_no = case user_id
+        when 'usr_usman' then 'KMU/2021/04781'
+        when 'usr_zara' then 'KMU/2021/04782'
+        when 'usr_sana' then 'XYZ/1999/33333' else registration_no end`
+    )
+    const found = await searchCoAuthors(t.deps, ayesha, {
+      query: "kmu 2021 04781",
     })
-    // The lead holds one place of a new research.
-    expect(checked.placesLeft).toBe(19)
-    expect(checked.checks.map((c) => c.result)).toEqual([
-      "ready",
-      "cross_institute",
-      "is_you",
+    expect(found.slice(0, 2).map((s) => [s.userId, s.result])).toEqual([
+      ["usr_usman", "ready"],
+      ["usr_zara", "cross_institute"],
     ])
+    expect(found.map((s) => s.userId)).not.toContain("usr_sana")
+    expect(found[0]?.number).toBe("KMU/2021/04781")
+    expect(found[0]?.cnic).toBeNull()
+  })
+
+  it("finds students by CNIC without showing the whole number, and never the lead", async () => {
+    const t = testDeps()
+    await testDb().execute(
+      sql`update profiles set cnic = case id
+        when 'usr_ayesha' then '1730112345670'
+        when 'usr_hamza' then '1730112345671' else cnic end`
+    )
+    const found = await searchCoAuthors(t.deps, ayesha, {
+      query: "17301-1234567",
+    })
+    expect(found).toHaveLength(1)
+    expect(found[0]).toMatchObject({
+      userId: "usr_hamza",
+      cnic: "17301-•••••67-1",
+    })
+    expect(JSON.stringify(found)).not.toContain("1730112345671")
+  })
+
+  it("is only for students", async () => {
+    await expect(
+      searchCoAuthors(testDeps().deps, ipmrAdmin, { query: "KMU/2021" })
+    ).rejects.toMatchObject({ code: "FORBIDDEN" })
   })
 
   it("invites, and a decline frees the place again", async () => {
     const t = testDeps()
     const id = await draft(t)
-    const numbers = ["usr_usman", "usr_sana", "usr_hamza"].map(no)
-    const checked = await checkCoAuthors(t.deps, ayesha, {
-      researchId: id,
-      numbers,
-    })
-    expect(checked.placesLeft).toBe(19)
-    expect(checked.checks.map((c) => c.result)).toEqual([
-      "ready",
-      "ready",
-      "ready",
-    ])
-
-    const r = await inviteCoAuthors(t.deps, ayesha, { researchId: id, numbers })
-    expect(r).toMatchObject({ invited: 3, awaitingAdmins: 0 })
+    const userIds = ["usr_usman", "usr_sana", "usr_hamza"]
+    const r = await inviteCoAuthors(t.deps, ayesha, { researchId: id, userIds })
+    expect(r).toEqual({ invited: 3, awaitingAdmins: 0 })
     await drain(t)
     expect(t.mailer.outbox.map((m) => m.to).sort()).toEqual([
       "usr_hamza@example.com",
@@ -159,13 +178,13 @@ describe("inviting co-authors", () => {
     await respond(t, id, "usr_usman", "join")
     await respond(t, id, "usr_sana", "decline")
     expect((await memberOf(id, "usr_usman"))?.status).toBe("joined")
-    const after = await checkCoAuthors(t.deps, ayesha, {
-      researchId: id,
-      numbers: [no("usr_sana")],
-    })
     // Lead, usman (joined) and hamza (invited) hold places; sana's is free again.
-    expect(after.placesLeft).toBe(17)
-    expect(after.checks[0]?.result).toBe("ready")
+    expect((await teamView(t.deps, ayesha, id)).placesUsed).toBe(3)
+    const [sana] = await searchCoAuthors(t.deps, ayesha, {
+      researchId: id,
+      query: "KMU/usr_sana",
+    })
+    expect(sana).toMatchObject({ userId: "usr_sana", result: "ready" })
     await drain(t)
     expect(
       t.mailer.outbox.filter((m) => m.to === "usr_ayesha@example.com")
@@ -177,7 +196,7 @@ describe("inviting co-authors", () => {
     const id = await draft(t)
     await inviteCoAuthors(t.deps, ayesha, {
       researchId: id,
-      numbers: [no("usr_usman"), no("usr_sana")],
+      userIds: ["usr_usman", "usr_sana"],
     })
     await respond(t, id, "usr_sana", "decline")
     const v = await teamView(t.deps, ayesha, id)
@@ -210,15 +229,12 @@ describe("inviting co-authors", () => {
     await setMax(3)
     try {
       const id = await draft(t)
-      const { checks } = await checkCoAuthors(t.deps, ayesha, {
+      const r = await inviteCoAuthors(t.deps, ayesha, {
         researchId: id,
-        numbers: ["usr_usman", "usr_sana", "usr_hamza"].map(no),
+        userIds: ["usr_usman", "usr_sana", "usr_hamza"],
       })
-      expect(checks.map((c) => c.result)).toEqual([
-        "ready",
-        "ready",
-        "team_full",
-      ])
+      expect(r.invited).toBe(2)
+      expect(await memberOf(id, "usr_hamza")).toBeUndefined()
     } finally {
       await setMax(20)
     }
@@ -230,12 +246,12 @@ describe("inviting co-authors", () => {
     await expect(
       inviteCoAuthors(t.deps, student("usr_usman"), {
         researchId: id,
-        numbers: [no("usr_sana")],
+        userIds: ["usr_sana"],
       })
     ).rejects.toMatchObject({ code: "FORBIDDEN" })
     await inviteCoAuthors(t.deps, ayesha, {
       researchId: id,
-      numbers: [no("usr_usman")],
+      userIds: ["usr_usman"],
     })
     const m = await memberOf(id, "usr_usman")
     await expect(
@@ -251,7 +267,7 @@ describe("inviting co-authors", () => {
     const id = await draft(t)
     await inviteCoAuthors(t.deps, ayesha, {
       researchId: id,
-      numbers: [no("usr_usman")],
+      userIds: ["usr_usman"],
     })
     // An open invitation does not stop usman from starting his own research.
     await saveDraft(t.deps, student("usr_usman"), idea)
@@ -266,7 +282,7 @@ describe("inviting co-authors", () => {
     const id = await draft(t)
     await inviteCoAuthors(t.deps, ayesha, {
       researchId: id,
-      numbers: [no("usr_usman")],
+      userIds: ["usr_usman"],
     })
     await testDb().execute(
       sql`update research_members set invited_at = now() - interval '8 days', expires_at = now() - interval '1 day' where status = 'invited'`
@@ -291,7 +307,7 @@ describe("students from another institute", () => {
     const id = await draft(t)
     const r = await inviteCoAuthors(t.deps, ayesha, {
       researchId: id,
-      numbers: [no("usr_zara")],
+      userIds: ["usr_zara"],
     })
     expect(r).toMatchObject({ invited: 0, awaitingAdmins: 1 })
     await drain(t)
@@ -324,7 +340,7 @@ describe("students from another institute", () => {
     const id = await draft(t)
     await inviteCoAuthors(t.deps, ayesha, {
       researchId: id,
-      numbers: [no("usr_zara")],
+      userIds: ["usr_zara"],
     })
     expect(
       await crossInstituteApprovals(t.deps, ipmrAdmin, "ins_ipmr")
@@ -351,7 +367,7 @@ describe("students from another institute", () => {
     const id = await draft(t)
     await inviteCoAuthors(t.deps, ayesha, {
       researchId: id,
-      numbers: [no("usr_omar")],
+      userIds: ["usr_omar"],
     })
     const m = await memberOf(id, "usr_omar")
     await approveCrossInstitute(t.deps, ipmrAdmin, {
@@ -373,7 +389,7 @@ describe("sending a group", () => {
     const id = await draft(t)
     await inviteCoAuthors(t.deps, ayesha, {
       researchId: id,
-      numbers: [no("usr_usman"), no("usr_sana")],
+      userIds: ["usr_usman", "usr_sana"],
     })
     await respond(t, id, "usr_usman", "join")
     const send = () =>
@@ -428,7 +444,7 @@ describe("sending a group", () => {
     const id = await draft(t)
     await inviteCoAuthors(t.deps, ayesha, {
       researchId: id,
-      numbers: [no("usr_usman"), no("usr_hamza")],
+      userIds: ["usr_usman", "usr_hamza"],
     })
     await respond(t, id, "usr_usman", "join")
     await respond(t, id, "usr_hamza", "join")

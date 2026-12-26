@@ -176,6 +176,20 @@
       "when": 1797952171447,
       "tag": "0024_faculty_self_register",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798209898102,
+      "tag": "0025_better_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798243200000,
+      "tag": "0026_keywords_optional",
+      "breakpoints": true
     }
   ]
 }

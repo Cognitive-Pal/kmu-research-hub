@@ -32,7 +32,7 @@ const unused = () => {
   throw new Error("Not available in this script.")
 }
 const ports: Ports = {
-  // No institute gets an admin here, so nothing reaches Supabase Auth.
+  // No institute gets an admin here, so no account is made.
   auth: new Proxy({}, { get: () => unused }) as AuthPort,
   storage: { put: unused, get: unused, delete: unused, presignGet: unused },
   mailer: { send: unused },

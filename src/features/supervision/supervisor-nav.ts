@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
+import { LIBRARY_NAV } from "@/components/app/library-nav"
 import { inboxQuery, supervisedQuery } from "./supervision.queries"
 import type { NavItem } from "@/components/rh"
 
@@ -12,8 +13,8 @@ export function useSupervisorNav(): NavSections {
     {
       items: [
         {
-          label: "Requests",
-          icon: "inbox",
+          label: "Dashboard",
+          icon: "home",
           count: waiting?.length,
           link: { to: "/supervisor", activeOptions: { exact: true } },
         },
@@ -33,6 +34,7 @@ export function useSupervisorNav(): NavSections {
           icon: "layers",
           link: { to: "/co-supervised" },
         },
+        LIBRARY_NAV,
       ],
     },
     {

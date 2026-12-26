@@ -1,5 +1,3 @@
-import { WORDS } from "./words.server"
-
 const base64Url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes))
     .replace(/\+/g, "-")
@@ -29,19 +27,4 @@ export async function hashToken(
   return toHex(
     await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(token))
   )
-}
-
-/** Uniform integer in [0, max) without modulo bias. */
-function uniform(max: number): number {
-  const limit = Math.floor(0x100000000 / max) * max
-  for (;;) {
-    const [x] = crypto.getRandomValues(new Uint32Array(1))
-    if (x! < limit) return x! % max
-  }
-}
-
-/** Slip password like PINE-7341-RIVER: easy to read aloud and type. */
-export function oneTimePassword(): string {
-  const word = () => WORDS[uniform(WORDS.length)]!.toUpperCase()
-  return `${word()}-${String(uniform(10000)).padStart(4, "0")}-${word()}`
 }

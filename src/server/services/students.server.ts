@@ -82,8 +82,10 @@ export async function saveAcademicDetails(
   const other = input.instituteId === "other"
   const otherProgram = input.programId === "other"
   const instituteId = other ? null : input.instituteId
-  const enrollmentNo = normaliseEnrollment(input.enrollmentNo)
-  const cnic = normaliseCnic(input.cnic)!
+  const enrollmentNo = input.enrollmentNo
+    ? normaliseEnrollment(input.enrollmentNo)
+    : null
+  const cnic = input.cnic ? normaliseCnic(input.cnic) : null
   try {
     return await deps.db.transaction(async (tx) => {
       const s = await getStudent(tx, viewer.userId)
@@ -114,10 +116,13 @@ export async function saveAcademicDetails(
               }
             )
         }
-        if (await enrollmentTaken(tx, instituteId, enrollmentNo, viewer.userId))
+        if (
+          enrollmentNo &&
+          (await enrollmentTaken(tx, instituteId, enrollmentNo, viewer.userId))
+        )
           throw new AppError("CONFLICT", TAKEN, { enrollmentNo: TAKEN })
       }
-      if (await cnicTaken(tx, cnic, viewer.userId))
+      if (cnic && (await cnicTaken(tx, cnic, viewer.userId)))
         throw new AppError("CONFLICT", CNIC_TAKEN, { cnic: CNIC_TAKEN })
       if (
         input.cardPhotoFileId &&
@@ -142,16 +147,18 @@ export async function saveAcademicDetails(
         programId: otherProgram ? null : input.programId,
         otherProgramName: otherProgram ? input.otherProgramName! : null,
         programLevel: otherProgram ? input.programLevel! : null,
-        semester: input.semester,
+        semester: input.semester ?? null,
         enrollmentNo,
-        registrationNo: input.registrationNo.replace(/\s+/g, "").toUpperCase(),
-        batch: input.batch,
+        registrationNo: input.registrationNo
+          ? normaliseEnrollment(input.registrationNo)
+          : null,
+        batch: input.batch ?? null,
         cardPhotoFileId: input.cardPhotoFileId ?? s.cardPhotoFileId,
         detailsCompletedAt: s.detailsCompletedAt ?? new Date(),
       })
       await setMembershipInstitute(tx, viewer.userId, "student", instituteId)
       await setProfileIdentity(tx, viewer.userId, {
-        mobile: normaliseMobile(input.mobile)!,
+        mobile: input.mobile ? normaliseMobile(input.mobile) : null,
         cnic,
       })
       await writeAudit(tx, {
@@ -189,12 +196,12 @@ export async function myAcademicDetails(deps: Deps, viewer: Viewer) {
     programId: s.programId ?? "other",
     otherProgramName: s.otherProgramName ?? undefined,
     programLevel: s.programLevel ?? undefined,
-    semester: s.semester ?? 1,
-    enrollmentNo: s.enrollmentNo ?? "",
-    registrationNo: s.registrationNo ?? "",
-    mobile: p?.mobile ? formatMobile(p.mobile) : "",
-    cnic: p?.cnic ? formatCnic(p.cnic) : "",
-    batch: s.batch ?? "",
+    semester: s.semester ?? undefined,
+    enrollmentNo: s.enrollmentNo ?? undefined,
+    registrationNo: s.registrationNo ?? undefined,
+    mobile: p?.mobile ? formatMobile(p.mobile) : undefined,
+    cnic: p?.cnic ? formatCnic(p.cnic) : undefined,
+    batch: s.batch ?? undefined,
     cardPhotoFileId: s.cardPhotoFileId ?? undefined,
   }
   return { details, locked: Boolean(s.firstConfirmedAt && s.instituteId) }

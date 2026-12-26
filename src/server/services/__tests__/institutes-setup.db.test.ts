@@ -28,8 +28,6 @@ const viewer = (
   name: "Rubina Bibi",
   email: `${userId}@example.com`,
   memberships: [{ role, instituteId }],
-  mustChangePassword: false,
-  slipExpired: false,
 })
 const insAdmin = viewer("usr_ins_admin", "institute_admin", "ins_ins")
 const otherAdmin = viewer("usr_other", "institute_admin", "ins_other")

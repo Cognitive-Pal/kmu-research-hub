@@ -25,6 +25,7 @@ export function InstituteFields({
   errors,
   focalPath = "focal",
   focalOptional = false,
+  passwordOptional = false,
   passwordLabel,
   passwordHint,
 }: {
@@ -35,6 +36,8 @@ export function InstituteFields({
   focalPath?: "focal" | "newFocal"
   /** The institute has no admin yet and KMU may leave the admin fields empty. */
   focalOptional?: boolean
+  /** A blank password keeps the current one. */
+  passwordOptional?: boolean
   passwordLabel: string
   passwordHint: string
 }) {
@@ -112,6 +115,7 @@ export function InstituteFields({
           <Field
             label="Focal person"
             htmlFor={`${focalPath}.name`}
+            optional={focalOptional}
             error={errors[`${focalPath}.name`]}
           >
             <TextInput
@@ -124,6 +128,7 @@ export function InstituteFields({
           <Field
             label="Email"
             htmlFor={`${focalPath}.email`}
+            optional={focalOptional}
             error={errors[`${focalPath}.email`]}
           >
             <TextInput
@@ -138,6 +143,7 @@ export function InstituteFields({
         <Field
           label={passwordLabel}
           htmlFor={`${focalPath}.password`}
+          optional={focalOptional || passwordOptional}
           error={errors[`${focalPath}.password`]}
           hint={passwordHint}
         >

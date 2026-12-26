@@ -153,7 +153,7 @@ function Status({ view }: { view: ResearchView }) {
           <div>
             <h2 className="rs-h">Abstract</h2>
             <p className="rs-abs">
-              <SkelText>{r.abstract}</SkelText>
+              <SkelText>{r.abstract || "No abstract given."}</SkelText>
             </p>
             <p className="rs-kw">
               <SkelText>{r.keywords.join(" · ")}</SkelText>

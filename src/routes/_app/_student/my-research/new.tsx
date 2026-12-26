@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
+import { z } from "zod"
 import { Button, Notice } from "@/components/rh"
 import { PendingPage } from "@/components/app/route-states"
 import { DEFAULT_RULES, pickClientRules } from "@/domain/rules"
@@ -14,6 +15,11 @@ import {
 /** A new idea. A student with research in progress is taken to it instead. */
 export const Route = createFileRoute("/_app/_student/my-research/new")({
   staticData: { crumbs: ["My research", "Submit a title"] },
+  // "Submit this title" on the title test brings the tested title and keywords along.
+  validateSearch: z.object({
+    title: z.string().max(300).optional().catch(undefined),
+    keywords: z.array(z.string().max(40)).max(10).optional().catch(undefined),
+  }),
   loader: async ({ context }) => {
     const o = await context.queryClient.ensureQueryData(newResearchOptionsQuery)
     if (o.activeResearchId)
@@ -59,12 +65,14 @@ function Head() {
 
 function NewResearch() {
   const { data } = useSuspenseQuery(newResearchOptionsQuery)
+  const tested = Route.useSearch()
   return (
     <>
       <Head />
       {data.blocker === null ? (
         <ResearchEditor
           mode="new"
+          start={tested}
           supervisors={data.supervisors}
           rules={data.rules}
         />
@@ -79,7 +87,7 @@ function NewResearch() {
           }
         >
           Research Hub takes research from students of institutes that have
-          joined. You can still test a title.
+          joined. You can still test title similarity.
         </Notice>
       ) : (
         <Notice
@@ -92,7 +100,7 @@ function NewResearch() {
           }
         >
           You can send research once your institute joins. If it already has,
-          pick it in your academic details. You can still test a title.
+          pick it in your academic details. You can still test title similarity.
         </Notice>
       )}
     </>

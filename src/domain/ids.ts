@@ -19,6 +19,10 @@ export type IdPrefix =
   | "inv"
   | "tag"
   | "msg"
+  | "usr"
+  | "ses"
+  | "acc"
+  | "ver"
 
 const ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz"
 

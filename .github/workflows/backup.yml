@@ -1,6 +1,6 @@
 # Nightly dump of the production database into the private Supabase Storage bucket `backups`,
-# kept for 30 days. The free Supabase plan keeps no backups of its own, so a second dump holds
-# Supabase Auth's accounts and password hashes. Thesis PDFs live in the `theses` bucket.
+# kept for 30 days: the free Supabase plan keeps no backups of its own. It holds the sign-in
+# accounts and password hashes too. Thesis PDFs live in the `theses` bucket.
 # Restore steps: docs/runbook.md.
 name: backup
 
@@ -20,20 +20,18 @@ jobs:
       SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
     steps:
       # pg_dump must be at least the server's major version, so run it from the image.
-      # `kmu` owns our schemas. It cannot enter Supabase's `auth` schema, so the accounts come
-      # from two read-only functions in the `backup` schema (docs/runbook.md).
+      # Live sessions and reset tokens stay out of the dump.
       - name: Dump
         env: { DATABASE_URL: "${{ secrets.PROD_DATABASE_URL }}" }
         run: |
           day=$(date -u +%F)
           docker run --rm -e DATABASE_URL -e day="$day" -v "$PWD:/out" -w /out postgres:18 sh -c '
-            pg_dump --format=custom --no-owner --schema=public --schema=drizzle "$DATABASE_URL" -f "kmu-$day.dump" &&
-            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
-              -c "\copy (select * from backup.auth_users()) to kmu-auth-users-$day.csv csv header" \
-              -c "\copy (select * from backup.auth_identities()) to kmu-auth-identities-$day.csv csv header"'
+            pg_dump --format=custom --no-owner --schema=public --schema=drizzle \
+              --exclude-table-data=public.auth_sessions --exclude-table-data=public.auth_verifications \
+              "$DATABASE_URL" -f "kmu-$day.dump"'
       - name: Upload
         run: |
-          for f in kmu-*.dump kmu-*.csv; do
+          for f in kmu-*.dump; do
             curl -sSf -X POST "$SUPABASE_URL/storage/v1/object/backups/db/$f" \
               -H "apikey: $SUPABASE_SECRET_KEY" -H "authorization: Bearer $SUPABASE_SECRET_KEY" \
               -H "content-type: application/octet-stream" --data-binary "@$f"

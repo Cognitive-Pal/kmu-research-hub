@@ -5,6 +5,8 @@
   "compatibility_date": "2026-11-19",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // Runs page and server function requests next to the Supabase database in Mumbai. Queue and cron runs are not placed.
+  "placement": { "region": "aws:ap-south-1" },
   "ai": { "binding": "AI" },
   "hyperdrive": [
     {
@@ -40,21 +42,16 @@
       "simple": { "limit": 5, "period": 60 },
     },
     {
-      "name": "RL_SLIP",
-      "namespace_id": "1103",
-      "simple": { "limit": 20, "period": 60 },
-    },
-    {
       "name": "RL_CHECK",
       "namespace_id": "1104",
       "simple": { "limit": 20, "period": 60 },
     },
   ],
+  // Plain values only: this file is in git. Secrets (BETTER_AUTH_SECRET, SUPABASE_SECRET_KEY, TOKEN_PEPPER,
+  // TURNSTILE_SECRET, RESEND_API_KEY) are set with `bunx wrangler secret put <NAME>` or in the Cloudflare dashboard.
   "vars": {
     "APP_ORIGIN": "https://kmu-research-hub.iam-abdulrehman-dev.workers.dev",
     "SUPABASE_URL": "https://yexauwmrgywygyhhihhq.supabase.co",
-    // Publishable keys are meant to be public; the secret key is a Worker secret.
-    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable__Bk3nw3Nr9nu3bOUc5zIaQ_cHMsekbm",
     "STORAGE_BUCKET": "theses",
     "MAIL_FROM": "Research Hub <hub@example.edu.pk>",
     // Cloudflare's always-pass test site key until the real widget is created (plan 07).

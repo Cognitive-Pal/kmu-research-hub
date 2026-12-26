@@ -110,6 +110,7 @@ function ProfileForm({ setup }: { setup: Setup }) {
         <Field
           label="Short code"
           htmlFor="code"
+          readOnly={!codeEditable}
           error={errors.code}
           hint={
             <SkelText>

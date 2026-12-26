@@ -51,24 +51,6 @@ export async function getMemberships(
     .where(eq(memberships.userId, userId))
 }
 
-export async function getMustChangePassword(
-  ex: Executor,
-  userId: string
-): Promise<{ mustChange: boolean; expired: boolean }> {
-  const [p] = await ex
-    .select({
-      mustChange: profiles.mustChangePassword,
-      expiresAt: profiles.oneTimeExpiresAt,
-    })
-    .from(profiles)
-    .where(eq(profiles.id, userId))
-  if (!p?.mustChange) return { mustChange: false, expired: false }
-  return {
-    mustChange: true,
-    expired: !p.expiresAt || p.expiresAt.getTime() < Date.now(),
-  }
-}
-
 export async function getProfile(ex: Executor, userId: string) {
   const [p] = await ex.select().from(profiles).where(eq(profiles.id, userId))
   return p
@@ -84,8 +66,6 @@ export async function insertProfile(
     addedVia: AddedVia
     mobile?: string | null
     cnic?: string | null
-    mustChangePassword?: boolean
-    oneTimeExpiresAt?: Date | null
   }
 ) {
   const at = new Date()
@@ -99,7 +79,7 @@ export async function insertProfile(
 export async function setProfileIdentity(
   ex: Executor,
   userId: string,
-  identity: { mobile: string; cnic: string }
+  identity: { mobile: string | null; cnic: string | null }
 ) {
   await ex
     .update(profiles)
@@ -166,41 +146,12 @@ export async function profileIdByEmail(
   return p?.id
 }
 
-/** A new slip: the one-time password is in use until it expires or is replaced. */
-export async function setOneTimePassword(
-  ex: Executor,
-  userId: string,
-  expiresAt: Date
-) {
-  await ex
-    .update(profiles)
-    .set({
-      mustChangePassword: true,
-      oneTimeExpiresAt: expiresAt,
-      updatedAt: new Date(),
-    })
-    .where(eq(profiles.id, userId))
-}
-
-export async function clearOneTimePassword(ex: Executor, userId: string) {
-  await ex
-    .update(profiles)
-    .set({
-      mustChangePassword: false,
-      oneTimeExpiresAt: null,
-      updatedAt: new Date(),
-    })
-    .where(eq(profiles.id, userId))
-}
-
 /** The person chose their own password: first sign-in done (kept if already set). */
 export async function markPasswordChosen(ex: Executor, userId: string) {
   const at = new Date()
   await ex
     .update(profiles)
     .set({
-      mustChangePassword: false,
-      oneTimeExpiresAt: null,
       firstSignInAt: sql`coalesce(${profiles.firstSignInAt}, ${at})`,
       lastSignInAt: at,
       updatedAt: at,
@@ -209,9 +160,13 @@ export async function markPasswordChosen(ex: Executor, userId: string) {
 }
 
 export async function touchLastSignIn(ex: Executor, userId: string) {
+  const at = new Date()
   await ex
     .update(profiles)
-    .set({ lastSignInAt: new Date() })
+    .set({
+      firstSignInAt: sql`coalesce(${profiles.firstSignInAt}, ${at})`,
+      lastSignInAt: at,
+    })
     .where(eq(profiles.id, userId))
 }
 

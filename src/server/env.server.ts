@@ -6,12 +6,12 @@ const schema = z.object({
   TEST_DATABASE_URL: pg.optional(),
   APP_ORIGIN: z.url(),
   SUPABASE_URL: z.url(),
-  SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
   SUPABASE_SECRET_KEY: z.string().min(1),
   STORAGE_BUCKET: z.string().min(1),
   RESEND_API_KEY: z.string().min(1).optional(),
   MAIL_FROM: z.string().min(3),
   TOKEN_PEPPER: z.string().min(40),
+  BETTER_AUTH_SECRET: z.string().min(32),
 })
 export type ServerEnv = z.infer<typeof schema>
 
@@ -29,13 +29,8 @@ function loadDotEnv() {
 /** What services need for links and token hashes; DB tests set these two and nothing else. */
 const appSchema = schema.pick({ APP_ORIGIN: true, TOKEN_PEPPER: true })
 
-/** The Supabase Auth settings: what command-line scripts need to make accounts. */
-const authSchema = schema.pick({
-  APP_ORIGIN: true,
-  SUPABASE_URL: true,
-  SUPABASE_PUBLISHABLE_KEY: true,
-  SUPABASE_SECRET_KEY: true,
-})
+/** What command-line scripts need to make accounts. */
+const authSchema = schema.pick({ APP_ORIGIN: true, BETTER_AUTH_SECRET: true })
 
 let full: ServerEnv | undefined
 let db: z.infer<typeof dbSchema> | undefined
@@ -65,6 +60,6 @@ export function appEnv() {
 }
 
 export function authEnv() {
-  if (!process.env.SUPABASE_SECRET_KEY) loadDotEnv()
+  if (!process.env.BETTER_AUTH_SECRET) loadDotEnv()
   return authSchema.parse(process.env)
 }

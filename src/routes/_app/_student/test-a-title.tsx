@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
+import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { z } from "zod"
 import {
@@ -10,6 +11,7 @@ import {
   TextArea,
 } from "@/components/rh"
 import { CheckPanel } from "@/components/app/check-panel"
+import { newResearchOptionsQuery } from "@/features/research/research.queries"
 import { testTitleFn } from "@/features/research/research.functions"
 import { useTitleCheck } from "@/hooks/use-title-check"
 import { onEnter } from "@/lib/on-enter"
@@ -20,12 +22,12 @@ const EMPTY =
 
 /** The check on its own: nothing is saved except the check itself. */
 export const Route = createFileRoute("/_app/_student/test-a-title")({
-  staticData: { crumbs: ["Test a title"] },
+  staticData: { crumbs: ["Test title similarity"] },
   // A record page's "Check a similar idea" link prefills the title.
   validateSearch: z.object({
     title: z.string().max(400).optional().catch(undefined),
   }),
-  head: () => ({ meta: [{ title: "Test a title · Research Hub" }] }),
+  head: () => ({ meta: [{ title: "Test title similarity · Research Hub" }] }),
   component: TestATitle,
 })
 
@@ -34,6 +36,16 @@ function TestATitle() {
   const [form, setForm] = useState({ title, keywords: [] as Array<string> })
   const [titleError, setTitleError] = useState<string | null>(null)
   const check = useTitleCheck(form, (data) => testTitleFn({ data }))
+
+  const { data: options } = useQuery(newResearchOptionsQuery)
+  // Submitting needs a title that passed as it now stands, and no research already open.
+  const canSubmit =
+    check.result !== null &&
+    check.result.band !== "blocked" &&
+    !check.stale &&
+    !check.pending &&
+    !check.error &&
+    options?.activeResearchId === null
 
   const submit = (e?: FormEvent) => {
     e?.preventDefault()
@@ -44,7 +56,7 @@ function TestATitle() {
     <>
       <div className="rh-pagehead">
         <div className="rh-pagehead__txt">
-          <h1>Test a title</h1>
+          <h1>Test title similarity</h1>
           <p>
             See how close an idea is to research KMU already has. Nothing is
             sent to anyone.
@@ -103,6 +115,23 @@ function TestATitle() {
           rules={check.result?.rules ?? DEFAULT_BAND_RULES}
           empty={EMPTY}
           onRetry={() => submit()}
+          footer={
+            canSubmit ? (
+              <Button
+                variant="primary"
+                iconRight="arrow-right"
+                link={{
+                  to: "/my-research/new",
+                  search: {
+                    title: form.title.trim(),
+                    keywords: form.keywords.length ? form.keywords : undefined,
+                  },
+                }}
+              >
+                Submit this title
+              </Button>
+            ) : null
+          }
         />
       </div>
     </>

@@ -20,7 +20,7 @@ type Tab = "pending" | "decided"
 type Places = typeof SAMPLE_PLACES
 
 export const Route = createFileRoute("/_app/supervisor/")({
-  staticData: { crumbs: ["Supervision", "Requests"] },
+  staticData: { crumbs: ["Dashboard"] },
   validateSearch: z.object({
     request: z.string().max(64).optional().catch(undefined),
     tab: z.enum(["pending", "decided"]).optional().catch(undefined),

@@ -102,6 +102,7 @@ export function EditInstituteDialog({
           errors={errors}
           focalPath={admin ? "focal" : "newFocal"}
           focalOptional={!admin}
+          passwordOptional={Boolean(admin)}
           passwordLabel={admin ? "New password" : "Password"}
           passwordHint={
             admin

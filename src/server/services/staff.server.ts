@@ -1,12 +1,8 @@
 import { requireRole } from "@/domain/authz"
-import { formatListDate } from "@/domain/dates"
+import { newPasswordIssue } from "@/domain/passwords"
 import { normaliseMobile } from "@/domain/students"
 import { AppError, isAppError } from "@/lib/app-error"
-import {
-  hashToken,
-  oneTimePassword,
-  randomToken,
-} from "../crypto/tokens.server"
+import { hashToken, randomToken } from "../crypto/tokens.server"
 import { appEnv } from "../env.server"
 import { enqueueJob } from "../jobs/jobs.server"
 import {
@@ -58,7 +54,6 @@ async function createAccount(
     password: string
     mobile?: string
     addedVia: "slip" | "invitation" | "bootstrap"
-    oneTimeExpiresAt?: Date
   },
   rows: (tx: Tx, userId: string) => Promise<void>
 ): Promise<string> {
@@ -88,8 +83,6 @@ async function createAccount(
         email: a.email,
         mobile: a.mobile ? normaliseMobile(a.mobile) : null,
         addedVia: a.addedVia,
-        mustChangePassword: Boolean(a.oneTimeExpiresAt),
-        oneTimeExpiresAt: a.oneTimeExpiresAt ?? null,
       })
       await rows(tx, userId)
     })
@@ -400,28 +393,36 @@ export async function adminInstitute(
 
 /**
  * The first KMU admin, made from the command line (scripts/bootstrap-kmu-admin.ts).
- * Refuses when one exists, unless `another` is set. The password is returned once, to print.
+ * Refuses when one exists, unless `another` is set. We choose the password and hand it over;
+ * it is a normal password, with no expiry and no forced change.
  */
 export async function bootstrapKmuAdmin(
   deps: Deps,
-  input: { fullName: string; email: string; another?: boolean }
-): Promise<{ userId: string; password: string; expiresOn: string }> {
+  input: {
+    fullName: string
+    email: string
+    password: string
+    another?: boolean
+  }
+): Promise<{ userId: string }> {
   if (!input.another && (await hasActiveRole(deps.db, "kmu_admin")))
     throw new AppError(
       "CONFLICT",
       "A KMU admin already exists. Pass --another to add a second one."
     )
-  const rules = await getRules(deps.db)
-  const password = oneTimePassword()
-  const expires = new Date(Date.now() + rules.slipDays * DAY)
+  const email = input.email.trim().toLowerCase()
+  const issue = newPasswordIssue(input.password, {
+    email,
+    name: input.fullName,
+  })
+  if (issue) throw new AppError("VALIDATION", issue, { password: issue })
   const userId = await createAccount(
     deps,
     {
       fullName: input.fullName,
-      email: input.email.trim().toLowerCase(),
-      password,
+      email,
+      password: input.password,
       addedVia: "bootstrap",
-      oneTimeExpiresAt: expires,
     },
     async (tx, id) => {
       await addMembership(tx, {
@@ -437,5 +438,5 @@ export async function bootstrapKmuAdmin(
       })
     }
   )
-  return { userId, password, expiresOn: formatListDate(expires) }
+  return { userId }
 }

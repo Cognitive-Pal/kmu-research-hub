@@ -304,7 +304,7 @@ export function RequestForm({
 
       <section className="fsec">
         <header>
-          <h3>Programs</h3>
+          <h3 data-required="">Programs</h3>
           <p>
             Programs whose students write a thesis. You can add more after
             approval.
@@ -401,7 +401,12 @@ export function RequestForm({
           />
           <Field error={errors.confirmed}>
             <Checkbox
-              label="I confirm this information is correct and I am allowed to send it for my institute."
+              label={
+                <span data-required="">
+                  I confirm this information is correct and I am allowed to send
+                  it for my institute.
+                </span>
+              }
               checked={confirmed}
               onChange={setConfirmed}
             />

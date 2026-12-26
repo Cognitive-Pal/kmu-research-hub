@@ -3,20 +3,18 @@ import { getPorts } from "./ports.server"
 import { clientIp } from "./request-ip.server"
 
 /** One Cloudflare rate limit binding per action; limits live in wrangler.jsonc. */
-export type RateLimitName = "auth" | "form" | "slip" | "check"
+export type RateLimitName = "auth" | "form" | "check"
 
 type Binding = Pick<RateLimit, "limit">
 
 export function cloudflareRateLimits(env: {
   RL_AUTH: Binding
   RL_FORM: Binding
-  RL_SLIP: Binding
   RL_CHECK: Binding
 }) {
   const bindings: Record<RateLimitName, Binding> = {
     auth: env.RL_AUTH,
     form: env.RL_FORM,
-    slip: env.RL_SLIP,
     check: env.RL_CHECK,
   }
   return {

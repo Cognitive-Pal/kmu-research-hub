@@ -61,7 +61,7 @@ async function team() {
   const { researchId } = await saveDraft(t.deps, ayesha, idea)
   await inviteCoAuthors(t.deps, ayesha, {
     researchId,
-    numbers: ["ENR-USR_USMAN", "ENR-USR_SANA"],
+    userIds: ["usr_usman", "usr_sana"],
   })
   const [inv] = await testDb()
     .execute<{ id: string }>(

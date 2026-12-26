@@ -21,7 +21,9 @@ export function SupervisorPicker({
     )
   return (
     <fieldset className="pick" aria-invalid={error ? "true" : undefined}>
-      <legend className="rh-field__label">Supervisor</legend>
+      <legend className="rh-field__label" data-required="">
+        Supervisor
+      </legend>
       {options.map((s) => (
         <label className="pick__row" key={s.userId} data-full={s.full}>
           <SkelFill>

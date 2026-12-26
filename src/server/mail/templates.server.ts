@@ -32,7 +32,7 @@ ${after.map(p).join("\n")}
   return { subject: m.subject, text, html }
 }
 
-/** Our own reset email: Supabase only makes the token, so its templates and SMTP stay unused. */
+/** Better Auth only makes the reset token; this email carries it. */
 export function passwordReset(v: { link: string }): Mail {
   return mail({
     subject: "Choose a new Research Hub password",
@@ -280,7 +280,7 @@ export function titleRejectedMail(v: {
       `Assalam-o-Alaikum ${v.studentName},`,
       `${v.supervisorName} did not approve "${v.title}". The reason given:`,
       v.note,
-      "You can start a new research from your home page.",
+      "You can start a new research from your dashboard.",
     ],
     button: { label: "Go to Research Hub", link: v.link },
   })

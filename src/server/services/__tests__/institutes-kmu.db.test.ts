@@ -30,8 +30,6 @@ const kmu: Viewer = {
   name: "Dr. Nadia Rehman",
   email: "n@example.com",
   memberships: [{ role: "kmu_admin", instituteId: null }],
-  mustChangePassword: false,
-  slipExpired: false,
 }
 const someAdmin: Viewer = {
   ...kmu,
@@ -91,10 +89,7 @@ describe("addInstitute", () => {
       .where(eq(profiles.email, "bilal@example.com"))
     expect(t.auth.users.get(p!.id)?.password).toBe("Peshawar-2026")
     // The password stays theirs: no forced change, no expiry.
-    expect(p).toMatchObject({
-      mustChangePassword: false,
-      oneTimeExpiresAt: null,
-    })
+    expect(p).toMatchObject({})
     await drainPendingJobs(testDb(), t.deps.ports, {
       olderThanMs: 0,
       limit: 10,

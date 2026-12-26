@@ -1,65 +1,23 @@
 import { useState } from "react"
-import {
-  Button,
-  Field,
-  Notice,
-  Panel,
-  SkelText,
-  TextArea,
-} from "@/components/rh"
-import { splitNumbers } from "@/domain/team"
-import { isAppError } from "@/lib/app-error"
-import { submitOnCtrlEnter } from "@/lib/on-enter"
-import { NumberChecks, invitable } from "./number-checks"
-import { useCheckCoAuthors, useInviteCoAuthors } from "./team.mutations"
-import type { FormEvent } from "react"
-import type { InviteCheck } from "@/domain/team"
-import type { TeamView } from "./team.queries"
+import { Button, Notice, Panel } from "@/components/rh"
+import { formError } from "@/lib/form-error"
+import { CoAuthorsField } from "./co-authors-field"
+import { useInviteCoAuthors } from "./team.mutations"
+import type { FoundStudent, TeamView } from "./team.queries"
 
-/** Paste enrollment numbers, see what each one is, then invite the ones that can join. */
+/** Find students by registration or CNIC number, then invite the ones picked. */
 export function AddCoAuthors({ team }: { team: TeamView }) {
-  const check = useCheckCoAuthors()
   const invite = useInviteCoAuthors()
-  const [text, setText] = useState("")
-  const [checks, setChecks] = useState<Array<InviteCheck> | null>(null)
+  const [chosen, setChosen] = useState<Array<FoundStudent>>([])
   const [error, setError] = useState<string | null>(null)
-  const [fieldError, setFieldError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
-  const placesLeft = team.maxStudents - team.placesUsed
-  const numbers = splitNumbers(text)
-  const ready = checks?.filter(invitable) ?? []
-
-  // A problem with the numbers shows under the box; anything else in a notice.
-  const fail = (err: unknown) => {
-    const issue = isAppError(err) ? Object.values(err.issues)[0] : undefined
-    if (issue) return setFieldError(issue)
-    setError(isAppError(err) ? err.message : "Something went wrong. Try again.")
-  }
-
-  async function onCheck(e: FormEvent) {
-    e.preventDefault()
-    setError(null)
-    setFieldError(null)
-    if (!numbers.length)
-      return setFieldError("Paste at least one enrollment number.")
-    setDone(null)
-    try {
-      const r = await check.mutateAsync({
-        researchId: team.researchId,
-        numbers,
-      })
-      setChecks(r.checks)
-    } catch (err) {
-      fail(err)
-    }
-  }
 
   async function onInvite() {
     setError(null)
     try {
       const r = await invite.mutateAsync({
         researchId: team.researchId,
-        numbers: ready.map((c) => c.enrollmentNo),
+        userIds: chosen.map((s) => s.userId),
       })
       setDone(
         [
@@ -71,69 +29,41 @@ export function AddCoAuthors({ team }: { team: TeamView }) {
           .filter(Boolean)
           .join(", ") + "."
       )
-      setText("")
-      setChecks(null)
+      setChosen([])
     } catch (err) {
-      fail(err)
+      const { issues, notice } = formError(err)
+      setError(Object.values(issues)[0] ?? notice)
     }
   }
 
   return (
     <Panel title="Add co-authors">
-      <form className="invite-form" onSubmit={onCheck} noValidate>
-        <Field
-          label="Enrollment numbers"
-          htmlFor="paste"
-          hint={
-            <>
-              One per line, or copy a column from Excel.{" "}
-              <SkelText>
-                {placesLeft} {placesLeft === 1 ? "place" : "places"} left.
-              </SkelText>{" "}
-              Ctrl+Enter checks.
-            </>
-          }
-          error={fieldError}
-        >
-          <TextArea
-            id="paste"
-            className="paste"
-            value={text}
-            spellCheck={false}
-            invalid={Boolean(fieldError)}
-            aria-describedby={fieldError ? "paste-err" : "paste-hint"}
-            onKeyDown={submitOnCtrlEnter}
-            onChange={(e) => {
-              setText(e.target.value)
-              setChecks(null)
-              setFieldError(null)
-            }}
-          />
-        </Field>
-        <Button
-          type="submit"
-          icon="search"
-          loading={check.isPending}
-          disabled={placesLeft <= 0}
-        >
-          Check numbers
-        </Button>
-        {checks ? <NumberChecks checks={checks} /> : null}
+      <div className="invite-form">
+        <CoAuthorsField
+          researchId={team.researchId}
+          placesLeft={team.maxStudents - team.placesUsed}
+          chosen={chosen}
+          onChange={(next) => {
+            setChosen(next)
+            setDone(null)
+            setError(null)
+          }}
+          hint="Search by registration number or CNIC."
+        />
         {error ? <Notice tone="blocked">{error}</Notice> : null}
         {done ? <Notice tone="success">{done}</Notice> : null}
-        {checks ? (
+        {chosen.length ? (
           <Button
             variant="primary"
             loading={invite.isPending}
-            disabled={!ready.length}
             onClick={onInvite}
           >
-            {ready.length === 1
-              ? `Invite ${ready[0]!.name}`
-              : `Invite ${ready.length} students`}
+            {chosen.length === 1
+              ? `Invite ${chosen[0]!.name}`
+              : `Invite ${chosen.length} students`}
           </Button>
         ) : null}
-      </form>
+      </div>
     </Panel>
   )
 }

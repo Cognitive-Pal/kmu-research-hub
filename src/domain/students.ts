@@ -27,6 +27,10 @@ export function normaliseCnic(v: string): string | null {
 export const formatCnic = (d: string) =>
   `${d.slice(0, 5)}-${d.slice(5, 12)}-${d.slice(12)}`
 
+/** Enough of a CNIC to recognise a classmate, never the whole number. */
+export const maskCnic = (d: string) =>
+  `${d.slice(0, 5)}-•••••${d.slice(10, 12)}-${d.slice(12)}`
+
 export const accountInput = z
   .object({
     fullName: z.string().trim().min(2, "Enter your full name.").max(120),
@@ -52,6 +56,16 @@ export const registerInput = z.intersection(
 )
 export type RegisterInput = z.infer<typeof registerInput>
 
+/** Text a person may leave out: an empty box counts as not given, anything typed must pass `check`. */
+const optionalText = (check: z.ZodType<string, string>) =>
+  z
+    .string()
+    .trim()
+    .transform((v) => v || undefined)
+    .pipe(check.optional())
+    .optional()
+
+/** Only the institute and program are required: a Research ID is made from them. */
 export const academicInput = z
   .object({
     instituteId: z.string().min(1, "Choose your institute."),
@@ -64,30 +78,31 @@ export const academicInput = z
       .number({ error: "Choose your semester." })
       .int()
       .min(1, "Choose your semester.")
-      .max(10, "Choose your semester."),
-    enrollmentNo: z
-      .string()
-      .trim()
-      .min(3, "Enter your enrollment number.")
-      .max(40),
-    registrationNo: z
-      .string()
-      .trim()
-      .min(3, "Enter your registration number.")
-      .max(40),
-    mobile: z
-      .string()
-      .refine(
-        (v) => normaliseMobile(v) !== null,
-        "Enter a mobile number like 0312-4567890."
-      ),
-    cnic: z
-      .string()
-      .refine(
-        (v) => normaliseCnic(v) !== null,
-        "Enter your CNIC or B-Form number like 17301-1234567-1."
-      ),
-    batch: z.string().trim().min(4, "Choose your batch.").max(40),
+      .max(10, "Choose your semester.")
+      .optional(),
+    enrollmentNo: optionalText(
+      z.string().min(3, "Enter at least 3 characters.").max(40)
+    ),
+    registrationNo: optionalText(
+      z.string().min(3, "Enter at least 3 characters.").max(40)
+    ),
+    mobile: optionalText(
+      z
+        .string()
+        .refine(
+          (v) => normaliseMobile(v) !== null,
+          "Enter a mobile number like 0312-4567890."
+        )
+    ),
+    cnic: optionalText(
+      z
+        .string()
+        .refine(
+          (v) => normaliseCnic(v) !== null,
+          "Enter your CNIC or B-Form number like 17301-1234567-1."
+        )
+    ),
+    batch: optionalText(z.string().max(40)),
     cardPhotoFileId: z.string().max(64).optional(),
   })
   .superRefine((v, ctx) => {

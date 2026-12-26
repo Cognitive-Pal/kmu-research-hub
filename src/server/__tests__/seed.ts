@@ -136,8 +136,6 @@ export const viewerFor = (userId: string, ms: Array<Membership>): Viewer => ({
   name: userId,
   email: `${userId}@example.com`,
   memberships: ms,
-  mustChangePassword: false,
-  slipExpired: false,
 })
 
 export async function seedTag(

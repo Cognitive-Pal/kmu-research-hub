@@ -26,8 +26,6 @@ const admin = (userId: string, instituteId: string): Viewer => ({
   name: "Kashif Mehmood",
   email: `${userId}@example.com`,
   memberships: [{ role: "institute_admin", instituteId }],
-  mustChangePassword: false,
-  slipExpired: false,
 })
 const ipmrAdmin = admin("usr_admin_ipmr", "ins_ipmr")
 const picAdmin = admin("usr_admin_pic", "ins_pic")

@@ -19,22 +19,8 @@ export const publicMiddleware = createMiddleware({ type: "function" })
   .middleware([errorMiddleware])
   .server(async ({ next }) => next({ context: { viewer: await loadViewer() } }))
 
-/** Signed in, password already chosen. Everything that is not public. */
+/** Signed in. Everything that is not public. */
 export const authedMiddleware = createMiddleware({ type: "function" })
-  .middleware([errorMiddleware])
-  .server(async ({ next }) => {
-    const viewer = await loadViewer()
-    if (!viewer) throw new AppError("UNAUTHENTICATED", "Sign in to continue.")
-    if (viewer.mustChangePassword)
-      throw new AppError(
-        "PASSWORD_CHANGE_REQUIRED",
-        "Choose your own password first."
-      )
-    return next({ context: { viewer } })
-  })
-
-/** Signed in, and allowed while a one-time password is still in use (first sign-in, sign out). */
-export const passwordChangeMiddleware = createMiddleware({ type: "function" })
   .middleware([errorMiddleware])
   .server(async ({ next }) => {
     const viewer = await loadViewer()

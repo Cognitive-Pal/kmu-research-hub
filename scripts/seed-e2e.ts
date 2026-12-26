@@ -2,7 +2,7 @@
  * Prepares the E2E institute for the Playwright suite. Safe to run again before every run.
  *   E2E_PASSWORD=... bun scripts/seed-e2e.ts
  * DATABASE_URL picks the database (local Postgres). It refuses to run when that host is
- * PROD_DB_HOST. Accounts are made or reset through the Supabase admin API, with E2E_PASSWORD and no password change needed.
+ * PROD_DB_HOST. Accounts are made or reset with E2E_PASSWORD and no password change needed.
  *
  * Earlier runs' research cannot be deleted (similarity checks are append-only), so it is set
  * to withdrawn: the students can start again and the supervisor's places are free.
@@ -64,7 +64,7 @@ if (prodHost && new URL(url).hostname === prodHost)
   throw new Error("Refusing to seed the production database.")
 
 const { db, pool } = createDb(url, { max: 1 })
-const { auth } = scriptAuth()
+const { auth } = scriptAuth(db)
 const now = new Date()
 const year = now.getUTCFullYear()
 
@@ -98,8 +98,6 @@ async function person(
     .onConflictDoUpdate({
       target: profiles.id,
       set: {
-        mustChangePassword: false,
-        oneTimeExpiresAt: null,
         updatedAt: now,
       },
     })
@@ -117,7 +115,7 @@ async function person(
   return id
 }
 
-/** One interest and one skill, or the sign-in gate would stop the person at /onboarding/interests. */
+/** One interest and one skill, so the person shows in the public directory. */
 async function giveTags(ex: Executor, userId: string) {
   await ex
     .insert(personTags)

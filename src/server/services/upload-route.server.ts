@@ -12,15 +12,10 @@ import type { AppErrorCode } from "@/lib/app-error"
 
 const MB = 1024 * 1024
 
-/** The signed-in viewer, with a chosen password and the role, or an error. */
+/** The signed-in viewer with the role, or an error. */
 async function signedIn(role: Role): Promise<Viewer> {
   const viewer = await loadViewer()
   if (!viewer) throw new AppError("UNAUTHENTICATED", "Sign in to continue.")
-  if (viewer.mustChangePassword)
-    throw new AppError(
-      "PASSWORD_CHANGE_REQUIRED",
-      "Choose your own password first."
-    )
   if (!hasRole(viewer, role))
     throw new AppError("FORBIDDEN", "You do not have access to this.")
   return viewer
@@ -90,7 +85,6 @@ const KINDS: Record<string, (request: Request) => Promise<Upload>> = {
 const STATUS: Partial<Record<AppErrorCode, number>> = {
   VALIDATION: 400,
   UNAUTHENTICATED: 401,
-  PASSWORD_CHANGE_REQUIRED: 403,
   FORBIDDEN: 403,
   NOT_FOUND: 404,
   RATE_LIMITED: 429,

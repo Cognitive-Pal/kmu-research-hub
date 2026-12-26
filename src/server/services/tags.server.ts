@@ -1,11 +1,8 @@
-import { hasRole, requireRole } from "@/domain/authz"
+import { requireRole } from "@/domain/authz"
 import { AppError, pgCode } from "@/lib/app-error"
 import { writeAudit } from "../repos/audit.server"
-import { getStudent } from "../repos/students.server"
-import { getSupervisor } from "../repos/staff.server"
 import {
   getTag,
-  hasBothKinds,
   insertTag,
   listTags,
   personTagList,
@@ -78,20 +75,6 @@ export async function saveDirectoryProfile(
       },
     })
   })
-}
-
-/** A student with academic details, or a supervisor with a profile, who still lacks an interest or a skill. */
-export async function needsTags(deps: Deps, viewer: Viewer): Promise<boolean> {
-  const isStudent = hasRole(viewer, "student")
-  const isSupervisor = hasRole(viewer, "supervisor")
-  if (!isStudent && !isSupervisor) return false
-  const [s, sup] = await Promise.all([
-    isStudent ? getStudent(deps.db, viewer.userId) : undefined,
-    isSupervisor ? getSupervisor(deps.db, viewer.userId) : undefined,
-  ])
-  const ready =
-    Boolean(s?.detailsCompletedAt) || Boolean(sup?.profileCompletedAt)
-  return ready && !(await hasBothKinds(deps.db, viewer.userId))
 }
 
 export async function adminListTags(

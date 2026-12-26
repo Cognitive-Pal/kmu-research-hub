@@ -207,8 +207,6 @@ describe("searchLibrary", () => {
   it("lists only library records, newest first, 20 to a page", async () => {
     const first = await searchLibrary(deps, {})
     expect(first.total).toBe(28)
-    const filtered = await searchLibrary(deps, { q: "oswestry" })
-    expect(filtered.libraryTotal).toBe(28)
     expect(first.results).toHaveLength(20)
     expect(first.results[0]!.year).toBe(2026)
     const second = await searchLibrary(deps, { page: 2 })

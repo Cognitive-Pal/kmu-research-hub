@@ -1,80 +1,146 @@
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { Button, Field, TextArea } from "@/components/rh"
-import { splitNumbers } from "@/domain/team"
-import { formError } from "@/lib/form-error"
-import { NumberChecks, invitable } from "./number-checks"
-import { useCheckCoAuthors } from "./team.mutations"
-import type { InviteCheck } from "@/domain/team"
+import { Button, Field, Icon, TextInput } from "@/components/rh"
+import { MIN_SEARCH, invitable, searchKey } from "@/domain/team"
+import { useDebouncedValue } from "@/hooks/use-debounced-value"
+import { isAppError } from "@/lib/app-error"
+import { coAuthorSearchQuery } from "./team.queries"
+import type { FoundStudent } from "./team.queries"
+
+const about = (s: FoundStudent) =>
+  [s.number, s.cnic ? `CNIC ${s.cnic}` : null, s.programName, s.instituteName]
+    .filter(Boolean)
+    .join(" · ")
 
 /**
- * Co-authors on a research not saved yet: paste enrollment numbers and check them.
- * The numbers that can join go up to the form, which invites them once it saves;
- * null means numbers are typed but not checked yet.
+ * Finds co-authors by registration or CNIC number, the closest number first, and keeps the ones
+ * picked. The page decides when to invite them.
  */
 export function CoAuthorsField({
+  researchId,
   placesLeft,
-  error: checkFirst,
-  onReady,
+  chosen,
+  onChange,
+  hint,
 }: {
+  /** Leave out for a research not saved yet. */
+  researchId?: string
   placesLeft: number
-  error?: string
-  onReady: (numbers: Array<string> | null) => void
+  chosen: Array<FoundStudent>
+  onChange: (next: Array<FoundStudent>) => void
+  hint: string
 }) {
-  const check = useCheckCoAuthors()
   const [text, setText] = useState("")
-  const [checks, setChecks] = useState<Array<InviteCheck> | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  async function onCheck() {
-    const numbers = splitNumbers(text)
-    if (!numbers.length)
-      return setError("Paste at least one enrollment number.")
-    setError(null)
-    try {
-      const r = await check.mutateAsync({ numbers })
-      setChecks(r.checks)
-      onReady(r.checks.filter(invitable).map((c) => c.enrollmentNo))
-    } catch (err) {
-      const { issues, notice } = formError(err)
-      setError(Object.values(issues)[0] ?? notice)
-    }
-  }
+  const query = useDebouncedValue(text, 400)
+  const typed = searchKey(text).length
+  const searching = typed >= MIN_SEARCH
+  const { data, error, isFetching } = useQuery({
+    ...coAuthorSearchQuery(researchId, query),
+    placeholderData: keepPreviousData,
+  })
+  const picked = new Set(chosen.map((s) => s.userId))
+  const found = searching ? data?.filter((s) => !picked.has(s.userId)) : null
+  const full = chosen.length >= placesLeft
+  const settling = isFetching || query !== text
 
   return (
     <div className="invite-form">
+      {chosen.length ? (
+        <ul className="coauth" aria-label="Chosen co-authors">
+          {chosen.map((s) => (
+            <li key={s.userId}>
+              <span>
+                <b>{s.name}</b>
+                <small>{about(s)}</small>
+              </span>
+              <Button
+                size="sm"
+                variant="quiet"
+                icon="x"
+                iconOnly
+                onClick={() =>
+                  onChange(chosen.filter((c) => c.userId !== s.userId))
+                }
+              >
+                {`Remove ${s.name}`}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <Field
         label="Co-authors"
         htmlFor="coauthors"
         optional
-        hint={`Working in a group? Paste your co-authors' enrollment numbers, one per line. Up to ${placesLeft}. They get an invitation when you save.`}
-        error={error ?? checkFirst}
+        count={`${chosen.length} of ${placesLeft}`}
+        hint={full ? "The team is full." : hint}
       >
-        <TextArea
+        <TextInput
           id="coauthors"
-          className="paste"
-          rows={3}
           value={text}
+          maxLength={40}
+          autoComplete="off"
           spellCheck={false}
-          invalid={Boolean(error ?? checkFirst)}
-          aria-describedby={
-            (error ?? checkFirst) ? "coauthors-err" : "coauthors-hint"
-          }
-          onChange={(e) => {
-            setText(e.target.value)
-            setChecks(null)
-            setError(null)
-            onReady(e.target.value.trim() ? null : [])
+          disabled={full}
+          placeholder="Registration number or CNIC"
+          aria-describedby="coauthors-hint"
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            // Results come while typing; Enter must not submit the form around the field.
+            if (e.key === "Enter") e.preventDefault()
           }}
         />
       </Field>
-      {text.trim() ? (
-        <div>
-          <Button icon="search" onClick={onCheck} loading={check.isPending}>
-            Check numbers
-          </Button>
-        </div>
-      ) : null}
-      {checks ? <NumberChecks checks={checks} /> : null}
+      <div className="coauth__found" aria-live="polite">
+        {full || !typed ? null : !searching ? (
+          <p>Type at least {MIN_SEARCH} letters or digits.</p>
+        ) : error && !settling ? (
+          <p>
+            {isAppError(error)
+              ? error.message
+              : "Could not search. Check your connection and type again."}
+          </p>
+        ) : !found ? (
+          <p>Searching…</p>
+        ) : found.length ? (
+          <ul className="coauth rh-busy" aria-busy={settling}>
+            {found.map((s) => (
+              <li key={s.userId}>
+                <span>
+                  <b>{s.name}</b>
+                  <small>{about(s)}</small>
+                  {s.result === "ready" ? null : (
+                    <small className="coauth__note">
+                      <Icon name="alert" />
+                      {s.note}
+                    </small>
+                  )}
+                </span>
+                {invitable(s.result) ? (
+                  <Button
+                    size="sm"
+                    icon="plus"
+                    aria-label={`Add ${s.name}`}
+                    onClick={() => {
+                      onChange([...chosen, s])
+                      setText("")
+                    }}
+                  >
+                    Add
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : settling ? (
+          <p>Searching…</p>
+        ) : (
+          <p>
+            No student has a number like this. They must register and add their
+            registration number or CNIC first.
+          </p>
+        )}
+      </div>
     </div>
   )
 }

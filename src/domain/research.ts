@@ -81,17 +81,16 @@ export const researchInput = (
           .min(2, "Each keyword needs at least 2 characters.")
           .max(40, "Keep each keyword under 40 characters.")
       )
-      .min(rules.keywordsMin, `Add at least ${rules.keywordsMin} keywords.`)
+      .min(
+        rules.keywordsMin,
+        `Add at least ${rules.keywordsMin} ${rules.keywordsMin === 1 ? "keyword" : "keywords"}.`
+      )
       .max(rules.keywordsMax, `Use at most ${rules.keywordsMax} keywords.`)
       .refine(
         (k) => new Set(k.map((x) => x.toLowerCase())).size === k.length,
         "Use each keyword only once."
       ),
-    abstract: z
-      .string()
-      .trim()
-      .min(50, "Write at least 50 characters.")
-      .max(2000, "Use at most 2,000 characters."),
+    abstract: z.string().trim().max(2000, "Use at most 2,000 characters."),
   })
 
 const id = z.string().min(1).max(64)

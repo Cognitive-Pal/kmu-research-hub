@@ -429,6 +429,12 @@ const PERMISSION_NEEDED =
   "This title is blocked. Tick the permission box and give a reason of at least 20 characters."
 
 /** Approves the title and issues its permanent Research ID. A blocked title needs explicit permission. */
+/** The lead's program, for research drafted before they had chosen one. */
+async function leadProgramId(tx: Tx, r: ResearchRow) {
+  const s = r.leadStudentId ? await getStudent(tx, r.leadStudentId) : undefined
+  return s?.instituteId === r.instituteId ? s.programId : null
+}
+
 export async function approveTitle(
   deps: Deps,
   viewer: Viewer,
@@ -455,9 +461,11 @@ export async function approveTitle(
             at: at.toISOString(),
           }
         : null
-    const researchCode = await issueResearchId(tx, r, at)
+    const programId = r.programId ?? (await leadProgramId(tx, r))
+    const researchCode = await issueResearchId(tx, { ...r, programId }, at)
     await moveStage(tx, r, "title_approved", {
       researchCode,
+      programId,
       approvedAt: at,
       year: karachiYear(at),
       permission,

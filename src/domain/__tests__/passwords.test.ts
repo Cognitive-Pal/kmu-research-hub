@@ -13,11 +13,5 @@ describe("newPasswordIssue", () => {
     expect(newPasswordIssue("ASMA@example.com", person)).toMatch(
       "email or name"
     )
-    expect(
-      newPasswordIssue("PINE-7341-RIVER", {
-        ...person,
-        oneTimePassword: "PINE-7341-RIVER",
-      })
-    ).toMatch("one-time password")
   })
 })

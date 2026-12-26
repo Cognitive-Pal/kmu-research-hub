@@ -44,7 +44,7 @@ function RegisterDone() {
           <Can
             items={[
               ["Search the research library", true],
-              ["Test a title against past research", true],
+              ["Test title similarity against past research", true],
               ["Send a title to a supervisor", false],
             ]}
           />
@@ -62,7 +62,7 @@ function RegisterDone() {
           <Can
             items={[
               ["Search the library for your topic", true],
-              ["Test a title against past research", true],
+              ["Test title similarity against past research", true],
               ["Send your research idea to a supervisor", true],
             ]}
           />

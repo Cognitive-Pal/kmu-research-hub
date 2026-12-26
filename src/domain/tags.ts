@@ -11,19 +11,17 @@ const tagName = z
   .max(120, "Use 2 to 120 characters.")
 
 /** Typed names: a name already in the catalogue (any case) counts once. */
-const names = (message: string) =>
-  z
-    .array(tagName)
-    .min(1, message)
-    .max(500)
-    .transform((list) => [
-      ...new Map(list.map((n) => [n.toLowerCase(), n])).values(),
-    ])
+const names = z
+  .array(tagName)
+  .max(500)
+  .transform((list) => [
+    ...new Map(list.map((n) => [n.toLowerCase(), n])).values(),
+  ])
 
 /** Interests, skills and the directory switch: saved together wherever they appear. */
 export const directoryProfileInput = z.object({
-  interests: names("Add at least one research interest."),
-  skills: names("Add at least one skill."),
+  interests: names,
+  skills: names,
   listed: z.boolean(),
 })
 export type DirectoryProfileInput = z.infer<typeof directoryProfileInput>

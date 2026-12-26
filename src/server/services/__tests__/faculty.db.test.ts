@@ -66,7 +66,6 @@ describe("registerFacultyAccount", () => {
       addedVia: "self",
       cnic: "1730176543213",
       mobile: "03339182736",
-      mustChangePassword: false,
     })
     const [s] = await testDb()
       .select()

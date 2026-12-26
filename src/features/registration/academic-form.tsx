@@ -36,12 +36,19 @@ export function AcademicForm({
   const text = (
     name: keyof AcademicDraft,
     label: string,
-    props: { hint?: string; mono?: boolean; type?: string; half?: boolean } = {}
+    props: {
+      hint?: string
+      mono?: boolean
+      type?: string
+      half?: boolean
+      optional?: boolean
+    } = {}
   ) => (
     <Field
       label={label}
       htmlFor={name}
       hint={props.hint}
+      optional={props.optional}
       error={errors[name]}
       className={props.half ? "half" : undefined}
     >
@@ -58,7 +65,7 @@ export function AcademicForm({
     </Field>
   )
   const readOnly = (id: string, label: string, value: string) => (
-    <Field label={label} htmlFor={id} className="half">
+    <Field label={label} htmlFor={id} readOnly className="half">
       <TextInput id={id} readOnly value={value} />
     </Field>
   )
@@ -66,7 +73,7 @@ export function AcademicForm({
   return (
     <>
       <div className="g2">
-        <Field label="University" htmlFor="university">
+        <Field label="University" htmlFor="university" readOnly>
           <Select
             id="university"
             value="KMU"
@@ -173,6 +180,7 @@ export function AcademicForm({
         <Field
           label="Semester"
           htmlFor="semester"
+          optional
           error={errors.semester}
           className="half"
         >
@@ -197,7 +205,7 @@ export function AcademicForm({
           tone="review"
           title="Your institute has not joined Research Hub yet"
         >
-          You can still create an account, search the library and test titles.
+          You can still create an account, search the library and check titles.
           We will let KMU know, and email you when your institute joins. Sending
           a title to a supervisor waits until then.
         </Notice>
@@ -212,10 +220,12 @@ export function AcademicForm({
       <div className="g2">
         {text("enrollmentNo", "Enrollment number", {
           hint: "On your student card, for example 21-IPMR-0147.",
+          optional: true,
           mono: true,
         })}
         {text("registrationNo", "Registration number", {
-          hint: "On your KMU registration slip.",
+          hint: "On your KMU registration slip. Classmates can find you by it.",
+          optional: true,
           mono: true,
         })}
       </div>
@@ -223,19 +233,20 @@ export function AcademicForm({
       <div className="sect">
         <div className="sect-h">
           <h3>Contact and identity</h3>
-          <span>Required</span>
         </div>
         <div className="g2">
           {text("mobile", "Mobile number", {
             hint: "For example 0312-4567890.",
+            optional: true,
             mono: true,
             type: "tel",
           })}
           {text("cnic", "CNIC or B-Form number", {
             hint: "13 digits, for example 17301-1234567-1.",
+            optional: true,
             mono: true,
           })}
-          <Field label="Batch" htmlFor="batch" error={errors.batch}>
+          <Field label="Batch" htmlFor="batch" optional error={errors.batch}>
             <Select
               id="batch"
               name="batch"

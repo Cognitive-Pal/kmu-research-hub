@@ -22,8 +22,6 @@ const kmu: Viewer = {
   name: "Dr. Nadia Rehman",
   email: "n@example.com",
   memberships: [{ role: "kmu_admin", instituteId: null }],
-  mustChangePassword: false,
-  slipExpired: false,
 }
 const someAdmin: Viewer = {
   ...kmu,

@@ -3,6 +3,7 @@ import { Button } from "@/components/rh/Button"
 import { EmptyState } from "@/components/rh/EmptyState"
 import { Skeleton, SkeletonScope } from "@/components/rh/Skeleton"
 import { isAppError } from "@/lib/app-error"
+import { Wordmark } from "@/components/rh/Wordmark"
 import type { ErrorComponentProps } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 
@@ -36,6 +37,25 @@ export function PendingOutlet() {
     ? router.routesById[leafId].options.pendingComponent
     : undefined
   return Leaf ? <Leaf /> : <RoutePending />
+}
+
+/** The signed-in frame, still empty: shown for the moment the menu and the page's skeleton download. */
+export function AppFrame() {
+  return (
+    <div className="rh rh-shell" aria-busy="true">
+      <span className="rh-sr" role="status">
+        Loading
+      </span>
+      <aside className="rh-side">
+        <div className="rh-side__brand">
+          <Wordmark />
+        </div>
+      </aside>
+      <div className="rh-main">
+        <div className="rh-topbar" />
+      </div>
+    </div>
+  )
 }
 
 /** Fallback while a page's data loads: the outline of a heading and a few cards. */

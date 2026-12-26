@@ -6,8 +6,7 @@ import { turnstileToken } from "@/domain/human-check"
 import { emailFields, signInFields } from "@/domain/auth"
 import type { Viewer } from "@/domain/authz"
 
-/** `needsTags`: the person must pick an interest and a skill before going on. */
-export type SessionView = Viewer & { needsTags: boolean }
+export type SessionView = Viewer
 
 /** Same-site paths only, so `next` can never send someone to another site. */
 const safeNext = z
@@ -23,15 +22,7 @@ export const turnstileSiteKeyFn = createServerFn({ method: "GET" })
 
 export const sessionFn = createServerFn({ method: "GET" })
   .middleware([publicMiddleware])
-  .handler(async ({ context }): Promise<SessionView | null> => {
-    if (!context.viewer) return null
-    const { currentDeps } = await import("@/server/deps.server")
-    const { needsTags } = await import("@/server/services/tags.server")
-    return {
-      ...context.viewer,
-      needsTags: await needsTags(currentDeps(), context.viewer),
-    }
-  })
+  .handler(({ context }): SessionView | null => context.viewer)
 
 export const signInFn = createServerFn({ method: "POST" })
   .middleware([errorMiddleware])
@@ -43,7 +34,7 @@ export const signInFn = createServerFn({ method: "POST" })
     const { signIn } = await import("@/server/services/session.server")
     await enforceRateLimit("auth", ipKey())
     const r = await signIn(currentDeps(), data)
-    return { to: r.to === "/first-sign-in" ? r.to : (data.next ?? r.to) }
+    return { to: data.next ?? r.to }
   })
 
 export const signOutFn = createServerFn({ method: "POST" })
