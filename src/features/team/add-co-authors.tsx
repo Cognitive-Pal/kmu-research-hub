@@ -5,7 +5,7 @@ import { CoAuthorsField } from "./co-authors-field"
 import { useInviteCoAuthors } from "./team.mutations"
 import type { FoundStudent, TeamView } from "./team.queries"
 
-/** Find students by registration or CNIC number, then invite the ones picked. */
+/** Find students by registration number or full CNIC, then invite the ones picked. */
 export function AddCoAuthors({ team }: { team: TeamView }) {
   const invite = useInviteCoAuthors()
   const [chosen, setChosen] = useState<Array<FoundStudent>>([])
@@ -48,7 +48,7 @@ export function AddCoAuthors({ team }: { team: TeamView }) {
             setDone(null)
             setError(null)
           }}
-          hint="Search by registration number or CNIC."
+          hint="Search by registration number or full 13-digit CNIC."
         />
         {error ? <Notice tone="blocked">{error}</Notice> : null}
         {done ? <Notice tone="success">{done}</Notice> : null}

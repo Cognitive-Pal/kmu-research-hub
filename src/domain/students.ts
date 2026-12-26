@@ -27,10 +27,6 @@ export function normaliseCnic(v: string): string | null {
 export const formatCnic = (d: string) =>
   `${d.slice(0, 5)}-${d.slice(5, 12)}-${d.slice(12)}`
 
-/** Enough of a CNIC to recognise a classmate, never the whole number. */
-export const maskCnic = (d: string) =>
-  `${d.slice(0, 5)}-•••••${d.slice(10, 12)}-${d.slice(12)}`
-
 export const accountInput = z
   .object({
     fullName: z.string().trim().min(2, "Enter your full name.").max(120),

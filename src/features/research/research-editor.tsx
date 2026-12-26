@@ -270,7 +270,7 @@ export function ResearchEditor({
               placesLeft={rules.maxStudents - 1}
               chosen={coAuthors}
               onChange={setCoAuthors}
-              hint="Working in a group? Search by registration number or CNIC. They get an invitation when you save."
+              hint="Working in a group? Search by registration number or full 13-digit CNIC. They get an invitation when you save."
             />
           ) : null}
           {inviting ? (

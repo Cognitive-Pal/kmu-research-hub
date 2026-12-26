@@ -133,25 +133,24 @@ describe("inviting co-authors", () => {
     ])
     expect(found.map((s) => s.userId)).not.toContain("usr_sana")
     expect(found[0]?.number).toBe("KMU/2021/04781")
-    expect(found[0]?.cnic).toBeNull()
   })
 
-  it("finds students by CNIC without showing the whole number, and never the lead", async () => {
+  it("finds a student by their full CNIC only, and never sends it back", async () => {
     const t = testDeps()
     await testDb().execute(
       sql`update profiles set cnic = case id
         when 'usr_ayesha' then '1730112345670'
         when 'usr_hamza' then '1730112345671' else cnic end`
     )
-    const found = await searchCoAuthors(t.deps, ayesha, {
-      query: "17301-1234567",
-    })
-    expect(found).toHaveLength(1)
-    expect(found[0]).toMatchObject({
-      userId: "usr_hamza",
-      cnic: "17301-•••••67-1",
-    })
-    expect(JSON.stringify(found)).not.toContain("1730112345671")
+    const search = (query: string) => searchCoAuthors(t.deps, ayesha, { query })
+    const found = await search("17301-1234567-1")
+    expect(found.map((s) => s.userId)).toEqual(["usr_hamza"])
+    expect(JSON.stringify(found)).not.toContain("17301")
+    // A part of the number, or one wrong digit, finds nobody.
+    expect(await search("17301-1234567")).toEqual([])
+    expect(await search("17301-1234567-2")).toEqual([])
+    // The lead's own number does not find the lead.
+    expect(await search("17301-1234567-0")).toEqual([])
   })
 
   it("is only for students", async () => {

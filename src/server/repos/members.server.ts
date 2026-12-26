@@ -149,7 +149,6 @@ const candidates = (ex: Executor, researchId: string | null) =>
       userId: students.userId,
       enrollmentNo: students.enrollmentNo,
       registrationNo: students.registrationNo,
-      cnic: profiles.cnic,
       name: profiles.fullName,
       email: profiles.email,
       instituteId: sql<string>`${students.instituteId}`,
@@ -181,8 +180,9 @@ export const candidatesByIds = (
   )
 
 /**
- * Students whose registration, CNIC or enrollment number looks like `key` (from `searchKey`), the
- * closest first: the same number, then one starting with it, one holding it, then near misses.
+ * Students whose registration or enrollment number looks like `key` (from `searchKey`), the closest
+ * first: the same number, then one starting with it, one holding it, then near misses.
+ * A CNIC matches only when all 13 digits are right, so nobody can work one out digit by digit.
  */
 export function searchCandidates(
   ex: Executor,
@@ -192,8 +192,6 @@ export function searchCandidates(
   const plain = (col: AnyColumn) =>
     sql`regexp_replace(upper(coalesce(${col}, '')), '[^A-Z0-9]', '', 'g')`
   const numbers = [plain(students.registrationNo), plain(students.enrollmentNo)]
-  // Only digits can be a CNIC.
-  if (/^\d+$/.test(q.key)) numbers.push(plain(profiles.cnic))
   const scores = numbers.map(
     (n) => sql`case
       when ${n} = ${q.key} then 4
@@ -201,6 +199,8 @@ export function searchCandidates(
       when strpos(${n}, ${q.key}) > 0 then 2
       else similarity(${n}, ${q.key}) end`
   )
+  if (/^\d{13}$/.test(q.key))
+    scores.push(sql`case when ${profiles.cnic} = ${q.key} then 4 else 0 end`)
   const score = sql`greatest(${sql.join(scores, sql`, `)})`
   return candidates(ex, researchId)
     .where(

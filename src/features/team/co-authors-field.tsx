@@ -8,12 +8,10 @@ import { coAuthorSearchQuery } from "./team.queries"
 import type { FoundStudent } from "./team.queries"
 
 const about = (s: FoundStudent) =>
-  [s.number, s.cnic ? `CNIC ${s.cnic}` : null, s.programName, s.instituteName]
-    .filter(Boolean)
-    .join(" · ")
+  [s.number, s.programName, s.instituteName].filter(Boolean).join(" · ")
 
 /**
- * Finds co-authors by registration or CNIC number, the closest number first, and keeps the ones
+ * Finds co-authors by registration number (the closest first) or full CNIC, and keeps the ones
  * picked. The page decides when to invite them.
  */
 export function CoAuthorsField({
@@ -82,7 +80,7 @@ export function CoAuthorsField({
           autoComplete="off"
           spellCheck={false}
           disabled={full}
-          placeholder="Registration number or CNIC"
+          placeholder="Registration number or full CNIC"
           aria-describedby="coauthors-hint"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {

@@ -1,5 +1,4 @@
 import { hasRole, requireRole } from "@/domain/authz"
-import { maskCnic } from "@/domain/students"
 import {
   MAX_FOUND,
   checkInvite,
@@ -83,8 +82,8 @@ async function teamPlaces(
 }
 
 /**
- * The lead looks a classmate up by registration, CNIC or enrollment number, on a draft or a
- * research not saved yet. The closest numbers come first; a CNIC is never shown in full.
+ * The lead looks a classmate up by registration number, full CNIC or enrollment number, on a
+ * draft or a research not saved yet. The closest numbers come first; a CNIC is never sent back.
  */
 export async function searchCoAuthors(
   deps: Deps,
@@ -106,13 +105,10 @@ export async function searchCoAuthors(
       limit: MAX_FOUND,
     }),
   ])
-  const byCnic = /^\d+$/.test(key)
   return found.map((s) => ({
     userId: s.userId,
     name: s.name,
     number: s.registrationNo ?? s.enrollmentNo,
-    // Only someone already typing digits sees part of a CNIC.
-    cnic: byCnic && s.cnic ? maskCnic(s.cnic) : null,
     programName: s.programName,
     instituteName: s.instituteName,
     ...checkInvite(s, team),
