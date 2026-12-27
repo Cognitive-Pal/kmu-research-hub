@@ -9,7 +9,7 @@ import type { IconName } from "./Icon"
 export type PublicHeaderProps = {
   links: Array<{ label: string; link: LinkOptions; icon?: IconName }>
   home?: LinkOptions
-  /** Leaves the wordmark out, for a page that names the university above the header. */
+  /** For a page with the BIC band above the header: on burgundy, and without BIC beside the wordmark. */
   bare?: boolean
   /** Right side, e.g. Register and Sign in buttons. */
   actions?: ReactNode
@@ -23,7 +23,7 @@ export function PublicHeader({
 }: PublicHeaderProps) {
   return (
     <header className={cx("rh-pubhead", bare && "rh-pubhead--bare")}>
-      {bare ? null : <Wordmark bic link={home} />}
+      <Wordmark bic={!bare} link={home} />
       <nav className="rh-pubhead__nav">
         {links.map((l) => (
           <Link

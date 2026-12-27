@@ -55,9 +55,23 @@
   border-bottom-color: #8a3f59;
   background: #6d1a36;
 }
+.rh-pubhead--bare .rh-wordmark,
 .rh-pubhead--bare .rh-pubhead__nav a,
 .rh-pubhead--bare .rh-btn--quiet {
   color: #f7f0f2;
+}
+.rh-pubhead--bare .rh-wordmark__org {
+  color: #dfc4cc;
+}
+.rh-pubhead--bare .rh-mark .spine {
+  fill: #f7f0f2;
+}
+.rh-pubhead--bare .rh-mark .foil {
+  fill: #6d1a36;
+}
+.rh-pubhead--bare .rh-mark .lean {
+  fill: #dcbd7a;
+  opacity: 1;
 }
 .rh-pubhead--bare .rh-pubhead__nav a:hover,
 .rh-pubhead--bare .rh-btn--quiet:hover {
@@ -753,8 +767,15 @@ th.lt-c-pdf {
   }
 }
 
-/* Without the wordmark the header stays one row on phones. */
+/* On phones the wordmark is its mark alone, so the header stays one row. */
 @media (max-width: 640px) {
+  .rh-pubhead--bare .rh-wordmark__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   .pub > .rh-pubhead--bare {
     flex-wrap: nowrap;
     gap: 4px;
