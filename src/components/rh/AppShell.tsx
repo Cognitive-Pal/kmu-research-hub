@@ -6,6 +6,7 @@ import { Icon } from "./Icon"
 import { Person } from "./Person"
 import { Wordmark } from "./Wordmark"
 import { cx } from "./cx"
+import { useSidebar } from "./use-sidebar"
 import type { ReactNode } from "react"
 import type { LinkOptions } from "@tanstack/react-router"
 import type { IconName } from "./icon-paths"
@@ -46,6 +47,7 @@ export function AppShell({
     select: (ms) => ms.findLast((m) => m.staticData.crumbs)?.staticData.crumbs,
   })
   const crumbs = crumbsProp ?? routeCrumbs
+  const sidebar = useSidebar()
   const sections = useRef<HTMLDivElement>(null)
   const path = useRouterState({ select: (st) => st.location.pathname })
   // On a phone the links scroll sideways; keep the current page's link in view.
@@ -59,6 +61,18 @@ export function AppShell({
       <aside className="rh-side">
         <div className="rh-side__brand">
           <Wordmark />
+          <Button
+            variant="quiet"
+            size="sm"
+            icon="sidebar"
+            iconOnly
+            className="rh-side__toggle"
+            aria-expanded={!sidebar.icons}
+            title={sidebar.icons ? "Expand sidebar" : "Collapse sidebar"}
+            onClick={sidebar.toggle}
+          >
+            Sidebar
+          </Button>
         </div>
         <div ref={sections} className="rh-side__sections">
           {nav.map((section, si) => (
@@ -72,12 +86,13 @@ export function AppShell({
                     key={it.label}
                     {...it.link}
                     className="rh-nav__item"
+                    title={sidebar.icons ? it.label : undefined}
                     activeProps={{ "aria-current": "page" }}
                   >
                     {({ isActive }) => (
                       <>
                         <Icon name={it.icon} />
-                        {it.label}
+                        <span className="rh-nav__label">{it.label}</span>
                         {it.count ? (
                           <span
                             className={cx(
@@ -103,6 +118,7 @@ export function AppShell({
             size="sm"
             icon="logout"
             iconOnly
+            title={sidebar.icons ? "Sign out" : undefined}
             loading={signOut?.pending}
             onClick={signOut?.run}
           >

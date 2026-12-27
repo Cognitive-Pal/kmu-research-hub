@@ -264,6 +264,7 @@ Better Auth's tables are `auth_users` (one per person, with a `banned` flag), `a
 ## 12. Quality bar
 
 - Student pages: designed at 375px, initial JS under 200 KiB gzip, usable on 3G. Staff pages: designed at 1280px.
+- On screens wider than 900px the signed-in sidebar collapses to icons (each named on hover and to screen readers); the choice is remembered in that browser.
 - WCAG 2.2 AA in both themes; every status carries an icon and a word.
 - Copy follows the design system's voice rules. Fixed band words: "Looks original", "Similar work exists", "Blocked". Never the word "plagiarism".
 - Fonts are self-hosted with `@fontsource` (Source Serif 4, IBM Plex Sans, IBM Plex Mono) instead of Google Fonts, to save a DNS lookup and a connection on slow networks. Weights as in the design system.

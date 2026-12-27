@@ -33,7 +33,7 @@ const NAV: Array<{ label?: string; items: Array<NavItem> }> = [
   {
     label: "Archive",
     items: [
-      { label: "Past theses", icon: "library", link: { to: "/admin/archive" } },
+      { label: "Past theses", icon: "book", link: { to: "/admin/archive" } },
     ],
   },
   {

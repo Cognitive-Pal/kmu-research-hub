@@ -125,6 +125,10 @@ export const ICON_PATHS = {
       },
     ],
   ],
+  sidebar: [
+    ["rect", { x: 3.5, y: 5, width: 17, height: 14, rx: 1.5 }],
+    ["path", { d: "M9.5 5v14" }],
+  ],
   menu: [["path", { d: "M4 7h16M4 12h16M4 17h16" }]],
   edit: [
     ["path", { d: "M15 5l4 4L8.5 19.5h-4v-4z" }],

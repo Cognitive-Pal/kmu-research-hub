@@ -41,6 +41,100 @@
     display: none;
   }
 }
+/* The sidebar can shrink to its icons (see use-sidebar.ts). Phones have no sidebar to shrink. */
+.rh-side__toggle {
+  display: none;
+}
+@media (min-width: 901px) {
+  .rh-shell {
+    transition: grid-template-columns var(--duration-fast) var(--ease-standard);
+  }
+  .rh-side {
+    overflow-x: hidden;
+  }
+  .rh-side__brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding-right: 0;
+    white-space: nowrap;
+  }
+  .rh-side__toggle {
+    display: inline-flex;
+    flex: none;
+    color: var(--ink-muted);
+  }
+  .rh-nav__item {
+    flex: none;
+    white-space: nowrap;
+  }
+  [data-sidebar="icons"] .rh-shell {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  [data-sidebar="icons"] .rh-side__brand {
+    flex-direction: column;
+    gap: 10px;
+    padding: 2px 0 10px;
+  }
+  /* Hidden from sight only: screen readers still get the names. */
+  [data-sidebar="icons"]
+    .rh-side
+    :is(.rh-wordmark__text, .rh-nav__label, .rh-person__txt) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* Each section's name becomes a line. */
+  [data-sidebar="icons"] .rh-side__label {
+    height: 1px;
+    margin: 8px 6px;
+    padding: 0;
+    overflow: hidden;
+    background: var(--line);
+    color: transparent;
+  }
+  [data-sidebar="icons"] .rh-nav__item {
+    position: relative;
+    justify-content: center;
+    padding: 0;
+  }
+  [data-sidebar="icons"] .rh-nav__item .rh-count {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    background: var(--binding);
+    color: var(--on-binding);
+    font-size: 10px;
+    line-height: 16px;
+  }
+  [data-sidebar="icons"] .rh-side__foot {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    padding-inline: 0;
+  }
+  [data-sidebar="icons"] .rh-side__err {
+    position: fixed;
+    bottom: 12px;
+    left: 72px;
+    z-index: 6;
+    max-width: 280px;
+    padding: 10px 12px;
+    background: var(--surface-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rh-shell {
+    transition: none;
+  }
+}
 /* The sections wrapper only exists for the phone strip; on wide screens it is invisible. */
 .rh-side__sections {
   display: contents;

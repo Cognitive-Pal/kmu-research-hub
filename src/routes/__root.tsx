@@ -7,6 +7,7 @@ import {
 import { useEffect } from "react"
 import bodyFont from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url"
 import appCss from "@/styles/app.css?url"
+import { SIDEBAR_SCRIPT } from "@/components/rh/use-sidebar"
 import { RouteProgress } from "@/components/app/route-progress"
 import type { QueryClient } from "@tanstack/react-query"
 
@@ -31,8 +32,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       ],
     }),
     shellComponent: ({ children }) => (
-      <html lang="en">
+      // The script below may add an attribute before React starts.
+      <html lang="en" suppressHydrationWarning>
         <head>
+          <script dangerouslySetInnerHTML={{ __html: SIDEBAR_SCRIPT }} />
           <HeadContent />
         </head>
         <body className="rh">
