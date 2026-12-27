@@ -1,5 +1,21 @@
-import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm"
-import { archiveImports, files, research } from "../db/schema.server"
+import {
+  and,
+  arrayContains,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+} from "drizzle-orm"
+import {
+  archiveImports,
+  files,
+  institutes,
+  programs,
+  research,
+} from "../db/schema.server"
 import type { Executor } from "../db/client.server"
 
 export type ArchiveImportRow = typeof archiveImports.$inferSelect
@@ -69,6 +85,60 @@ export async function insertArchiveRows(
   rows: Array<typeof research.$inferInsert>
 ): Promise<void> {
   if (rows.length) await ex.insert(research).values(rows)
+}
+
+/** Sets the people's CNICs on an archive record the institute already has. False when nothing matched. */
+export async function setArchiveCnics(
+  ex: Executor,
+  instituteId: string,
+  titleNorm: string,
+  cnics: Partial<
+    Pick<typeof research.$inferInsert, "studentCnics" | "supervisorCnics">
+  >
+): Promise<boolean> {
+  const rows = await ex
+    .update(research)
+    .set({ ...cnics, updatedAt: new Date() })
+    .where(
+      and(
+        eq(research.instituteId, instituteId),
+        eq(research.titleNorm, titleNorm),
+        eq(research.source, "archive")
+      )
+    )
+    .returning({ id: research.id })
+  return rows.length > 0
+}
+
+/** Archive records that name this CNIC as a student or supervisor, newest first. Hidden ones stay out. */
+export function thesesOfCnic(ex: Executor, cnic: string) {
+  const student = arrayContains(research.studentCnics, [cnic])
+  return ex
+    .select({
+      id: research.id,
+      source: research.source,
+      researchCode: research.researchCode,
+      title: research.title,
+      year: research.year,
+      program: sql<
+        string | null
+      >`coalesce(${programs.name}, ${research.programLabel})`,
+      instituteCode: institutes.code,
+      students: research.studentNames,
+      supervisor: research.supervisorName,
+      asStudent: sql<boolean>`${student}`,
+    })
+    .from(research)
+    .innerJoin(institutes, eq(institutes.id, research.instituteId))
+    .leftJoin(programs, eq(programs.id, research.programId))
+    .where(
+      and(
+        eq(research.source, "archive"),
+        eq(research.hidden, false),
+        or(student, arrayContains(research.supervisorCnics, [cnic]))
+      )
+    )
+    .orderBy(desc(research.year), research.title)
 }
 
 /** Deletes the import's archive rows and their PDF file rows; returns the object keys to remove. */

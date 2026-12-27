@@ -6,6 +6,7 @@ import {
   guessArchiveColumns,
   matchProgram,
   namesOtherInstitute,
+  splitCnics,
 } from "@/domain/archive"
 
 describe("guessArchiveColumn", () => {
@@ -20,6 +21,10 @@ describe("guessArchiveColumn", () => {
     ["Abstract", "abstract"],
     ["PDF file", "pdfFileName"],
     ["Institute", "institute"],
+    ["Student CNIC", "studentCnics"],
+    ["CNIC / B-Form", "studentCnics"],
+    ["Supervisor CNIC", "supervisorCnics"],
+    ["Author name, CNIC, registration number", "studentNames"],
   ])("maps %s to %s", (header, field) => {
     expect(guessArchiveColumn(header)).toEqual({ field })
   })
@@ -74,6 +79,8 @@ describe("archiveRow", () => {
       title: "Neck pain in bankers",
       year: 2019,
       keywords: [],
+      studentCnics: [],
+      supervisorCnics: [],
     })
   })
 
@@ -82,6 +89,21 @@ describe("archiveRow", () => {
     expect(archiveRow.safeParse({ ...ok, year: "1989" }).success).toBe(false)
     const next = new Date().getFullYear() + 1
     expect(archiveRow.safeParse({ ...ok, year: `${next}` }).success).toBe(false)
+  })
+})
+
+describe("splitCnics", () => {
+  it.each([
+    ["ALI KHAN, 17301-0000001-1", "ALI KHAN", ["1730100000011"]],
+    [
+      "Ali 1730100000011; Sara, 14203_0000002-2",
+      "Ali; Sara",
+      ["1730100000011", "1420300000022"],
+    ],
+    ["Ali CNIC: 17301-0000001-1", "Ali", ["1730100000011"]],
+    ["Ali, 2021/KMU/IPMR/PO/13", "Ali, 2021/KMU/IPMR/PO/13", []],
+  ])("takes the CNICs out of %s", (cell, text, cnics) => {
+    expect(splitCnics(cell)).toEqual({ text, cnics })
   })
 })
 
@@ -138,7 +160,12 @@ describe("fileChecks", () => {
         program: "MS Physio",
         institute: "PIC",
       },
-      { title: "Hip pain", year: "2020", program: "ms physio" },
+      {
+        title: "Hip pain",
+        year: "2020",
+        program: "ms physio",
+        studentCnics: "17301-0000001-1; 1.73E+12",
+      },
     ]
     expect(
       fileChecks(rows, {
@@ -148,6 +175,7 @@ describe("fileChecks", () => {
     ).toEqual({
       missingYear: [3],
       badYear: [4, 5],
+      badCnic: [6],
       duplicateTitles: [
         {
           key: "neck pain bankers",

@@ -242,7 +242,7 @@ export function AcademicForm({
             type: "tel",
           })}
           {text("cnic", "CNIC or B-Form number", {
-            hint: "13 digits, for example 17301-1234567-1.",
+            hint: "13 digits, for example 17301-1234567-1. Your past theses show on your dashboard by it.",
             optional: true,
             mono: true,
           })}

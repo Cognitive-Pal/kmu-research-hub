@@ -33,7 +33,9 @@ export const FIELD_LABELS: Record<ArchiveField, string> = {
   title: "Title",
   year: "Year",
   studentNames: "Student name",
+  studentCnics: "Student CNIC",
   supervisorName: "Supervisor name",
+  supervisorCnics: "Supervisor CNIC",
   program: "Program",
   institute: "Institute",
   keywords: "Keywords",
@@ -302,6 +304,12 @@ export function ImportWizardView({
                       </fieldset>
                     </li>
                   ))}
+                  {prepared.checks.badCnic.length ? (
+                    <CheckLine
+                      title={`${plural(prepared.checks.badCnic.length, "row")} with a CNIC that cannot be read`}
+                      note={`Spreadsheet ${prepared.checks.badCnic.length === 1 ? "row" : "rows"} ${rowList(prepared.checks.badCnic)}. The thesis is imported, but it will not show for that person. A CNIC needs 13 digits; in Excel, format the column as Text.`}
+                    />
+                  ) : null}
                   {prepared.checks.otherInstitute.length ? (
                     <CheckLine
                       title={`${plural(prepared.checks.otherInstitute.length, "row")} ${prepared.checks.otherInstitute.length === 1 ? "names" : "name"} another institute`}
@@ -352,7 +360,7 @@ export function ImportWizardView({
                   <CheckLine
                     ok
                     title={`${plural(mapping.filter(Boolean).length, "column")} matched`}
-                    note="Title and Year are the only required fields."
+                    note="Title and Year are the only required fields. CNICs stay private: they show each thesis to its students and supervisors when they sign in."
                   />
                   {missing.map((f) => (
                     <CheckLine

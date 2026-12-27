@@ -522,6 +522,37 @@
   align-items: center;
   gap: 8px;
 }
+/* Past theses found by CNIC, on the student and supervisor dashboards. */
+.rh-content > .past {
+  margin-top: 24px;
+}
+.past ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.past li {
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+}
+.past li p,
+.past__intro {
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
+.past li p {
+  margin: 4px 0 8px;
+}
+.past__intro {
+  margin: 0;
+  padding: 14px 20px;
+}
+.past__title {
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  line-height: 22px;
+}
 
 @media (max-width: 900px) {
   .sub-grid,

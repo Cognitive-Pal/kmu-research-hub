@@ -5,6 +5,8 @@ import { z } from "zod"
 import { EmptyState, RequestCard, SkelText, Tabs } from "@/components/rh"
 import { LoadError, PendingPage } from "@/components/app/route-states"
 import { ageLabel, daysBetween } from "@/domain/dates"
+import { PastThesesPanel } from "@/features/past-theses/past-theses-panel"
+import { pastThesesQuery } from "@/features/past-theses/past-theses.queries"
 import { RequestPanel } from "@/features/supervision/request-panel"
 import {
   SAMPLE_PLACES,
@@ -29,6 +31,7 @@ export const Route = createFileRoute("/_app/supervisor/")({
     Promise.all([
       context.queryClient.ensureQueryData(inboxQuery("pending")),
       context.queryClient.ensureQueryData(placesQuery),
+      context.queryClient.ensureQueryData(pastThesesQuery),
     ]),
   head: () => ({ meta: [{ title: "Supervision requests · Research Hub" }] }),
   component: Requests,
@@ -87,13 +90,16 @@ function Requests() {
       />
     )
   return (
-    <RequestsView
-      tab={tab}
-      request={search.request}
-      places={places}
-      waiting={waiting}
-      list={tab === "pending" ? waiting : decided}
-    />
+    <>
+      <RequestsView
+        tab={tab}
+        request={search.request}
+        places={places}
+        waiting={waiting}
+        list={tab === "pending" ? waiting : decided}
+      />
+      <PastThesesPanel />
+    </>
   )
 }
 

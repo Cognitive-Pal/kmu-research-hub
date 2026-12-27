@@ -6,12 +6,14 @@ import {
   seedInstitute,
   seedInstituteAdmin,
   seedStudent,
+  seedSupervisor,
   viewerFor,
 } from "@/server/__tests__/seed"
 import {
   archiveImports,
   files,
   jobsOutbox,
+  profiles,
   research,
 } from "@/server/db/schema.server"
 import { drainPendingJobs } from "@/server/jobs/jobs.server"
@@ -21,6 +23,7 @@ import {
   archiveImportsOf,
   attachArchivePdfs,
   finishArchiveImport,
+  myPastTheses,
   startArchiveImport,
   undoArchiveImport,
 } from "@/server/services/archive.server"
@@ -37,6 +40,7 @@ beforeEach(async () => {
     "research",
     "files",
     "students",
+    "supervisors",
     "memberships",
     "profiles",
     "programs",
@@ -48,6 +52,7 @@ beforeEach(async () => {
   await seedInstituteAdmin(db, "usr_admin")
   await seedInstituteAdmin(db, "usr_pic_admin", { instituteId: "ins_pic" })
   await seedStudent(db, "usr_ayesha")
+  await seedSupervisor(db, "usr_farah")
 })
 
 const admin = viewerFor("usr_admin", [
@@ -66,6 +71,8 @@ const rowsOf = (n: number, from = 0): Array<NumberedArchiveRow> =>
     title: `Archive thesis number ${from + i} on shoulder rehabilitation`,
     year: 2015,
     keywords: ["shoulder"],
+    studentCnics: [],
+    supervisorCnics: [],
     program: "dpt",
   }))
 
@@ -337,6 +344,8 @@ describe("archive import", () => {
           row: 2,
           year: 2018,
           keywords: ["oswestry", "urdu"],
+          studentCnics: [],
+          supervisorCnics: [],
         },
       ],
       t.deps
@@ -354,5 +363,69 @@ describe("archive import", () => {
       title: "Reliability of the Urdu version of the Oswestry Disability Index",
     })
     expect(check.band).toBe("blocked")
+  })
+})
+
+describe("past theses by CNIC", () => {
+  const AYESHA = "1730100000011"
+  const FARAH = "1730100000022"
+  const farah = viewerFor("usr_farah", [
+    { role: "supervisor", instituteId: "ins_ipmr" },
+  ])
+  const setCnic = (id: string, cnic: string) =>
+    testDb().update(profiles).set({ cnic }).where(eq(profiles.id, id))
+  const thesis = (over: Partial<NumberedArchiveRow> = {}) => ({
+    ...rowsOf(1)[0]!,
+    studentNames: "Ayesha Khan, 17301-0000001-1; Sara",
+    supervisorName: "Dr. Farah",
+    supervisorCnics: [FARAH],
+    ...over,
+  })
+
+  it("shows a thesis to its student and supervisor, and to nobody else", async () => {
+    const { deps } = testDeps()
+    const importId = await importRows([thesis(), ...rowsOf(1, 5)], deps)
+    expect(await myPastTheses(deps, ayesha)).toEqual([])
+
+    await setCnic("usr_ayesha", AYESHA)
+    await setCnic("usr_farah", FARAH)
+    const mine = await myPastTheses(deps, ayesha)
+    expect(mine).toHaveLength(1)
+    expect(mine[0]).toMatchObject({
+      students: "Ayesha Khan; Sara",
+      asStudent: true,
+      instituteCode: "IPMR",
+    })
+    // No CNIC goes to the browser, not even inside a name.
+    expect(JSON.stringify(mine)).not.toMatch(/17301/)
+    expect(await myPastTheses(deps, farah)).toMatchObject([
+      { asStudent: false },
+    ])
+    await setCnic("usr_ayesha", "1730100000099")
+    expect(await myPastTheses(deps, ayesha)).toEqual([])
+    await expect(myPastTheses(deps, admin)).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    })
+
+    await undoArchiveImport(deps, admin, importId)
+    expect(await myPastTheses(deps, farah)).toEqual([])
+  })
+
+  it("adds CNICs when the same file is imported again, only within the institute", async () => {
+    const { deps } = testDeps()
+    await setCnic("usr_farah", FARAH)
+    await importRows([thesis({ supervisorCnics: [] })], deps)
+    expect(await myPastTheses(deps, farah)).toEqual([])
+    const again = await importRows([thesis()], deps)
+    const imp = (await archiveImportsOf(deps, admin, "ins_ipmr")).find(
+      (i) => i.id === again
+    )
+    expect(imp).toMatchObject({
+      importedCount: 0,
+      skipped: [
+        { row: 2, reason: "Already in Research Hub. Its CNICs were updated" },
+      ],
+    })
+    expect(await myPastTheses(deps, farah)).toHaveLength(1)
   })
 })

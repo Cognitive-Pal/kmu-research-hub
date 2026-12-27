@@ -13,6 +13,8 @@ import {
 import { PendingPage } from "@/components/app/route-states"
 import { dayLabel } from "@/domain/dates"
 import { eventLine } from "@/domain/research-events"
+import { PastThesesPanel } from "@/features/past-theses/past-theses-panel"
+import { pastThesesQuery } from "@/features/past-theses/past-theses.queries"
 import { ResearchJourney } from "@/features/research/research-journey"
 import { myResearchQuery } from "@/features/research/research.queries"
 import { SupervisorPeople } from "@/features/research/supervisor-people"
@@ -21,6 +23,7 @@ import { StageBadge } from "@/features/research/stage-badge"
 import { studentHomeQuery } from "@/features/registration/registration.queries"
 import { InvitationCard } from "@/features/team/invitation-card"
 import { myInvitationsQuery } from "@/features/team/team.queries"
+import type { ReactNode } from "react"
 import type { StudentHome } from "@/features/registration/registration.queries"
 import type { ResearchView } from "@/features/research/research.queries"
 import type { Invitation } from "@/features/team/team.queries"
@@ -32,6 +35,7 @@ export const Route = createFileRoute("/_app/_student/home")({
       queryClient.ensureQueryData(studentHomeQuery),
       queryClient.ensureQueryData(myResearchQuery),
       queryClient.ensureQueryData(myInvitationsQuery),
+      queryClient.ensureQueryData(pastThesesQuery),
     ]),
   head: () => ({ meta: [{ title: "Home · Research Hub" }] }),
   component: Home,
@@ -74,7 +78,9 @@ function Home() {
       home={home}
       mine={mine}
       invitations={invitations}
-    />
+    >
+      <PastThesesPanel />
+    </HomeView>
   )
 }
 
@@ -83,11 +89,13 @@ function HomeView({
   home,
   mine,
   invitations,
+  children,
 }: {
   name: string
   home: StudentHome
   mine: ResearchView | null
   invitations: Array<Invitation>
+  children?: ReactNode
 }) {
   const about = [
     home.programName,
@@ -158,6 +166,7 @@ function HomeView({
           </div>
         </Panel>
       )}
+      {children}
     </div>
   )
 }

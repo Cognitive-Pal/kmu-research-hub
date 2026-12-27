@@ -6,7 +6,9 @@ export const ARCHIVE_FIELDS = [
   "title",
   "year",
   "studentNames",
+  "studentCnics",
   "supervisorName",
+  "supervisorCnics",
   "program",
   "institute",
   "keywords",
@@ -24,6 +26,12 @@ const MAX_KEYWORDS = 10
 
 /** Checked in this order, so "Supervisor name" is the supervisor, not a student. */
 const GUESSES: Array<[ArchiveField, RegExp]> = [
+  // A column that also holds names stays a name column: CNICs are taken out of it on import.
+  [
+    "supervisorCnics",
+    /^(?!.*name).*(supervisor|guide|advisor).*(cnic|b-?form)/i,
+  ],
+  ["studentCnics", /^(?!.*name).*(cnic|b-?form)/i],
   ["supervisorName", /supervisor|guide|advisor/i],
   ["keywords", /key\s*words?/i],
   ["abstract", /abstract|summary/i],
@@ -73,6 +81,37 @@ export const splitKeywords = (v: string) =>
     .filter(Boolean)
     .slice(0, MAX_KEYWORDS)
 
+/** 13 digits in the usual 5-7-1 groups, whatever separates them, with a "CNIC:" in front or not. */
+const CNIC =
+  /(?:cnic\s*[:#]?\s*)?(?<!\d)(\d{5})[\s_-]*(\d{7})[\s_-]*(\d)(?!\d)/gi
+const MAX_CNICS = 60
+
+/** Takes every CNIC out of a cell, so a number typed next to a name never reaches the public library. */
+export function splitCnics(cell: string): {
+  text: string
+  cnics: Array<string>
+} {
+  const cnics = new Set<string>()
+  const text = cell
+    .replace(CNIC, (_, a: string, b: string, c: string) => {
+      cnics.add(a + b + c)
+      return ""
+    })
+    .replace(/\s*[,;]\s*(?=[,;]|$)/g, "")
+    .replace(/\s+(?=[,;])/g, "")
+    .trim()
+  return { text, cnics: [...cnics] }
+}
+
+/** True when a CNIC cell holds something that is not a full CNIC, such as Excel's 1.73E+12. */
+const hasUnreadableCnic = (cell: string | undefined) =>
+  /[^\s,;]/.test(splitCnics(cell ?? "").text)
+
+const cnicList = z.preprocess(
+  (v) => (typeof v === "string" ? splitCnics(v).cnics : (v ?? [])),
+  z.array(z.string().regex(/^\d{13}$/)).max(MAX_CNICS)
+)
+
 const yearInRange = (y: number) =>
   Number.isInteger(y) && y >= MIN_YEAR && y <= karachiYear(new Date())
 
@@ -81,8 +120,10 @@ export const archiveRow = z.object({
   year: z.coerce
     .number()
     .refine(yearInRange, `Use a year from ${MIN_YEAR} to this year.`),
-  studentNames: optionalText(400),
-  supervisorName: optionalText(200),
+  studentNames: optionalText(2000),
+  studentCnics: cnicList,
+  supervisorName: optionalText(400),
+  supervisorCnics: cnicList,
   program: optionalText(120),
   institute: optionalText(200),
   keywords: z.preprocess(
@@ -155,6 +196,7 @@ export function fileChecks(
 ) {
   const missingYear: Array<number> = []
   const badYear: Array<number> = []
+  const badCnic: Array<number> = []
   const otherInstitute: Array<number> = []
   const unknown = new Map<string, string>()
 
@@ -163,6 +205,9 @@ export function fileChecks(
     const year = r.year?.trim()
     if (!year) missingYear.push(rowNo)
     else if (!yearInRange(Number(year))) badYear.push(rowNo)
+
+    if ([r.studentCnics, r.supervisorCnics].some(hasUnreadableCnic))
+      badCnic.push(rowNo)
 
     const program = r.program?.trim()
     if (
@@ -179,6 +224,7 @@ export function fileChecks(
   return {
     missingYear,
     badYear,
+    badCnic,
     duplicateTitles: duplicateTitles(rows),
     unknownPrograms: [...unknown.values()],
     otherInstitute,

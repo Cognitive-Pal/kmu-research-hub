@@ -26,6 +26,11 @@
   justify-content: center;
   min-height: 50vh;
 }
+/* A panel follows, so the empty state must not push it below the fold. */
+.rh-content > .rh-empty:has(+ .past) {
+  flex: 0 0 auto;
+  min-height: 0;
+}
 .route-state__cards {
   display: flex;
   flex-direction: column;

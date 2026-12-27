@@ -4,6 +4,7 @@ import {
   UNDO_HOURS,
   matchProgram,
   namesOtherInstitute,
+  splitCnics,
 } from "@/domain/archive"
 import { newId } from "@/domain/ids"
 import { normaliseTitle } from "@/domain/text"
@@ -18,10 +19,13 @@ import {
   insertImport,
   lockImport,
   missingPdfs,
+  setArchiveCnics,
+  thesesOfCnic,
   updateImport,
 } from "../repos/archive.server"
 import { writeAudit } from "../repos/audit.server"
 import { getInstitute, institutePrograms } from "../repos/institutes.server"
+import { getProfile } from "../repos/people.server"
 import type { NumberedArchiveRow } from "@/domain/archive"
 import type { Viewer } from "@/domain/authz"
 import type { Executor } from "../db/client.server"
@@ -30,6 +34,7 @@ import type { Deps } from "../deps.server"
 
 const ALREADY_THERE = "Already in Research Hub"
 const EARLIER_ROW = "Same title as an earlier row in this file"
+const CNICS_UPDATED = "Already in Research Hub. Its CNICs were updated"
 const HOUR_MS = 3_600_000
 
 /** The import, after checking the viewer is an admin of its institute. */
@@ -43,6 +48,12 @@ async function ownImport(
   if (!imp) throw new AppError("NOT_FOUND", "We could not find this import.")
   requireRole(viewer, "institute_admin", imp.instituteId)
   return imp
+}
+
+/** The names without any CNIC typed beside them, and every CNIC the row gives. */
+function people(names: string | undefined, listed: Array<string>) {
+  const { text, cnics } = splitCnics(names ?? "")
+  return { names: text || null, cnics: [...new Set([...listed, ...cnics])] }
 }
 
 const processed = (imp: { importedCount: number; skipped: Array<unknown> }) =>
@@ -116,46 +127,61 @@ export async function addArchiveBatch(
     const taken = await existingTitleNorms(tx, imp.instituteId, norms)
     const skipped: Array<SkippedRow> = []
     const at = deps.ports.now()
-    const rows = input.rows.flatMap((r, i) => {
+    const rows: Array<Parameters<typeof insertArchiveRows>[1][number]> = []
+    for (const [i, r] of input.rows.entries()) {
       const titleNorm = norms[i]!
+      const students = people(r.studentNames, r.studentCnics)
+      const supervisors = people(r.supervisorName, r.supervisorCnics)
       if (institute && namesOtherInstitute(r.institute, institute)) {
         skipped.push({
           row: r.row,
           reason: `Names another institute: ${r.institute}`,
         })
-        return []
+        continue
       }
       if (taken.has(titleNorm)) {
-        const reason =
-          taken.get(titleNorm) === imp.id ? EARLIER_ROW : ALREADY_THERE
+        let reason = EARLIER_ROW
+        if (taken.get(titleNorm) !== imp.id) {
+          // Importing a file again with CNICs links theses that were imported without them.
+          const cnics = {
+            ...(students.cnics.length && { studentCnics: students.cnics }),
+            ...(supervisors.cnics.length && {
+              supervisorCnics: supervisors.cnics,
+            }),
+          }
+          const updated =
+            Object.keys(cnics).length > 0 &&
+            (await setArchiveCnics(tx, imp.instituteId, titleNorm, cnics))
+          reason = updated ? CNICS_UPDATED : ALREADY_THERE
+        }
         skipped.push({ row: r.row, reason })
-        return []
+        continue
       }
       taken.set(titleNorm, imp.id)
       const programId = r.program ? matchProgram(r.program, programs) : null
-      return [
-        {
-          id: newId("res"),
-          source: "archive" as const,
-          stage: "completed" as const,
-          instituteId: imp.instituteId,
-          importId: imp.id,
-          title: r.title,
-          titleNorm,
-          year: r.year,
-          keywords: r.keywords,
-          abstract: r.abstract ?? null,
-          programId,
-          programLabel: programId ? null : (r.program ?? null),
-          supervisorName: r.supervisorName ?? null,
-          studentNames: r.studentNames ?? null,
-          archivePdfName: r.pdfFileName ?? null,
-          version: 1,
-          createdAt: at,
-          updatedAt: at,
-        },
-      ]
-    })
+      rows.push({
+        id: newId("res"),
+        source: "archive" as const,
+        stage: "completed" as const,
+        instituteId: imp.instituteId,
+        importId: imp.id,
+        title: r.title,
+        titleNorm,
+        year: r.year,
+        keywords: r.keywords,
+        abstract: r.abstract ?? null,
+        programId,
+        programLabel: programId ? null : (r.program ?? null),
+        supervisorName: supervisors.names,
+        supervisorCnics: supervisors.cnics,
+        studentNames: students.names,
+        studentCnics: students.cnics,
+        archivePdfName: r.pdfFileName ?? null,
+        version: 1,
+        createdAt: at,
+        updatedAt: at,
+      })
+    }
 
     await insertArchiveRows(tx, rows)
     if (rows.length)
@@ -227,6 +253,13 @@ export async function undoArchiveImport(
     return objectKeys
   })
   await Promise.all(keys.map((k) => deps.ports.storage.delete(k)))
+}
+
+/** Past theses an institute admin uploaded under the viewer's own CNIC, as student or supervisor. */
+export async function myPastTheses(deps: Deps, viewer: Viewer) {
+  requireRole(viewer, ["student", "supervisor"])
+  const p = await getProfile(deps.db, viewer.userId)
+  return p?.cnic ? thesesOfCnic(deps.db, p.cnic) : []
 }
 
 /** The import's rows still waiting for their PDF, so the browser can match files by name. */

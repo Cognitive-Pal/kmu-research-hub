@@ -449,6 +449,18 @@ export const research = pgTable(
     /** Supervisor and student names as written in an archive import. */
     supervisorName: text("supervisor_name"),
     studentNames: text("student_names"),
+    /**
+     * CNICs (13 digits) an archive import gave for its people. A person who signs in with the same
+     * CNIC sees the thesis on their dashboard. Private: never send these to the browser.
+     */
+    studentCnics: text("student_cnics")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    supervisorCnics: text("supervisor_cnics")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     coSupervisorId: text("co_supervisor_id").references(() => profiles.id),
     researchCode: text("research_code"),
     year: integer("year"),
@@ -480,6 +492,8 @@ export const research = pgTable(
     index("research_import_idx")
       .on(t.importId)
       .where(sql`${t.importId} is not null`),
+    index("research_student_cnics_gin").using("gin", t.studentCnics),
+    index("research_supervisor_cnics_gin").using("gin", t.supervisorCnics),
     index("research_search_gin").using("gin", t.searchTsv),
     index("research_library_idx")
       .on(t.year.desc(), t.id)
