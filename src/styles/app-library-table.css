@@ -1,0 +1,574 @@
+/* The library as a sheet. The design is design/library-table.html. */
+
+.lt-page {
+  padding: 12px 40px 40px;
+}
+
+/* The question people arrive with, the search that answers it, and what to do with a title of their own */
+.lt-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: end;
+  gap: 32px 72px;
+  padding: 40px 40px 36px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.lt-hero__main > * {
+  max-width: 720px;
+}
+.lt-hero h1 {
+  margin-top: 10px;
+  font-size: 38px;
+  line-height: 44px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.lt-hero__lead {
+  margin-top: 12px;
+  color: var(--ink-muted);
+  font-size: 16px;
+  line-height: 25px;
+  text-wrap: pretty;
+}
+.lt-hero .lib-searchbox {
+  margin: 24px 0 0;
+}
+.lt-hero__popular {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 12px;
+  color: var(--ink-muted);
+  font-size: 13.5px;
+}
+.lt-hero__test {
+  padding: 20px;
+  border-radius: var(--radius-md);
+  background: var(--binding-soft);
+}
+.lt-hero__test h2 {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.lt-hero__test p {
+  margin: 6px 0 16px;
+  font-size: 14px;
+  line-height: 21px;
+}
+.lt-results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lt-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  min-height: 56px;
+  padding: 12px 0 0;
+}
+.lt-tools .lib-bar,
+.lt-tools .lib-chips {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.lt-tools .lib-bar__tools {
+  display: none;
+}
+
+.lt {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+/* Too narrow for every column: the table scrolls in its own box, so its headings can stay in view. */
+.lt-scroll {
+  overflow: auto;
+  max-height: max(380px, calc(100dvh - 230px));
+}
+/* Wide enough: the page scrolls and the headings stick under the site header. */
+@media (min-width: 1240px) {
+  .lt {
+    overflow: clip;
+  }
+  .lt-scroll {
+    overflow: visible;
+    max-height: none;
+  }
+  .lt-scroll .lt-table thead th {
+    top: 64px;
+  }
+}
+.lt-table {
+  width: 100%;
+  min-width: 1120px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 14px;
+  line-height: 20px;
+}
+.lt-table th,
+.lt-table td {
+  padding: 9px 14px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+.lt-table tr > :last-child {
+  border-right: 0;
+}
+.lt-table tbody tr:last-child > td {
+  border-bottom: 0;
+}
+.lt-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 44px;
+  padding-block: 0;
+  border-bottom-color: var(--line-strong);
+  background: var(--surface-sunken);
+  font-size: 13px;
+  font-weight: 600;
+}
+.lt-table thead th:has(.lt-menu) {
+  padding: 0;
+}
+th.lt-c-students {
+  width: 156px;
+}
+th.lt-c-supervisor {
+  width: 140px;
+}
+th.lt-c-program {
+  width: 108px;
+}
+th.lt-c-institute {
+  width: 104px;
+}
+th.lt-c-year {
+  width: 84px;
+}
+th.lt-c-record {
+  width: 172px;
+}
+th.lt-c-pdf {
+  width: 82px;
+}
+
+.lt-menu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  height: 43px;
+  padding: 0 8px 0 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lt-menu:hover,
+.lt-menu[data-popup-open] {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.lt-menu .rh-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ink-muted);
+}
+.lt-menu .lt-menu__sorted,
+.lt-menu--on,
+.lt-menu--on .rh-icon {
+  color: var(--binding);
+}
+.lt-menu .lt-menu__sorted {
+  stroke-width: 2.75;
+}
+[aria-sort="ascending"] .lt-menu__sorted {
+  transform: rotate(180deg);
+}
+.lt-menu--on {
+  box-shadow: inset 0 -2px var(--binding);
+}
+.lt-menu:focus-visible,
+.lt-n button:focus-visible {
+  outline-offset: -3px;
+}
+
+.lt-row > td {
+  height: 62px;
+}
+.lt-row:hover > td {
+  background: var(--canvas);
+}
+.lt-table .lt-n {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 54px;
+  padding: 0;
+  border-right-color: var(--line-strong);
+  background: var(--surface-sunken);
+}
+.lt-table thead .lt-n {
+  z-index: 3;
+}
+/* The button fills the cell: a cell's own height is the least its content can stretch to. */
+.lt-n button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  min-height: 61px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.lt-n button:hover {
+  color: var(--ink);
+}
+.lt-n .rh-icon {
+  width: 14px;
+  height: 14px;
+  transition: transform var(--duration-base) var(--ease-standard);
+}
+.lt-n [aria-expanded="true"] .rh-icon {
+  transform: rotate(90deg);
+}
+.lt-table .lt-row[data-open] > td,
+.lt-table .lt-more > td {
+  background: var(--binding-soft);
+}
+.lt-table .lt-row[data-open] > td {
+  border-bottom-color: transparent;
+}
+.lt-table a.lt-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--ink);
+  font: 500 16px/22px var(--font-serif);
+  text-decoration: none;
+}
+.lt-table a.lt-title:hover {
+  color: var(--binding);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.lt-table mark {
+  background: var(--brass-soft);
+  color: inherit;
+}
+.lt-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.lt-muted {
+  color: var(--ink-muted);
+}
+.lt-id {
+  color: var(--brass);
+  font: 500 12.5px/20px var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.lt-unverified,
+.lt-pdf {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.lt-unverified {
+  color: var(--review);
+}
+.lt-unverified .rh-icon,
+.lt-pdf .rh-icon {
+  width: 16px;
+  height: 16px;
+}
+.lt-table .lt-more > td:last-child {
+  padding: 6px 14px 20px;
+}
+.lt-details {
+  display: grid;
+  grid-template-columns: minmax(0, 68ch) minmax(240px, 1fr);
+  gap: 16px 48px;
+}
+.lt-details .rh-btn {
+  margin-top: 12px;
+}
+.lt-details dl {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  margin: 0;
+}
+.lt-details dl div {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  gap: 12px;
+}
+.lt-details dt {
+  color: var(--ink-muted);
+}
+.lt-details dd {
+  margin: 0;
+}
+.lt .lib-pager {
+  margin: 0;
+  padding: 10px 14px;
+}
+.lt-popular {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+}
+
+/* A column's sorting and filter */
+.lt-pop {
+  display: flex;
+  flex-direction: column;
+  width: 290px;
+  max-height: min(460px, var(--available-height));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-overlay);
+  outline: none;
+}
+.lt-sorts {
+  display: grid;
+  flex: none;
+  padding: 6px;
+}
+.lt-sorts:not(:last-child) {
+  border-bottom: 1px solid var(--line);
+}
+.lt-sorts button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.lt-sorts button:hover {
+  background: var(--surface-sunken);
+}
+.lt-sorts [aria-pressed="true"] {
+  color: var(--binding);
+  font-weight: 600;
+}
+.lt-sorts .rh-icon {
+  width: 16px;
+  height: 16px;
+}
+.lt-pop .rh-facet__list {
+  overflow: auto;
+  margin: 0;
+  padding: 8px 16px;
+}
+.lt-pop .rh-facet__opt,
+.lt-pop .rh-facet__search {
+  flex: none;
+}
+.lt-pop .rh-facet__opt {
+  min-height: 36px;
+}
+.lt-pop__foot {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+}
+
+/* Phones: the same rows as a ruled list, with the number column kept */
+@media (max-width: 900px) {
+  .lt-page {
+    padding: 0 16px 40px;
+  }
+  .lt-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 24px 16px 20px;
+  }
+  .lt-hero h1 {
+    margin-top: 6px;
+    font-size: 28px;
+    line-height: 33px;
+  }
+  .lt-hero__lead {
+    margin-top: 8px;
+    font-size: 15px;
+    line-height: 23px;
+  }
+  .lt-hero .lib-searchbox {
+    margin-top: 16px;
+  }
+  /* One line, so the results stay close. */
+  .lt-hero__test {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 10px 10px 14px;
+  }
+  .lt-hero__test h2 {
+    font-size: 15px;
+    line-height: 21px;
+  }
+  .lt-hero__test p {
+    display: none;
+  }
+  .lt-results {
+    gap: 0;
+    padding-top: 16px;
+  }
+  /* No box of its own, so the bar can stay in view down the whole list. */
+  .lt-tools {
+    display: contents;
+  }
+  .lt-tools .lib-bar {
+    margin: 0 -16px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .lt-tools .lib-bar__tools {
+    display: flex;
+  }
+  .lt-tools .lib-chips {
+    padding: 12px 0;
+  }
+  .lt {
+    overflow: visible;
+    margin: 0 -16px;
+    border-width: 0 0 1px;
+    border-radius: 0;
+  }
+  .lt-scroll {
+    overflow: visible;
+    max-height: none;
+  }
+  .lt-table {
+    display: block;
+    min-width: 0;
+  }
+  .lt-table thead {
+    display: none;
+  }
+  .lt-table tbody {
+    display: block;
+  }
+  .lt-row {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    column-gap: 12px;
+    padding-right: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .lt-table .lt-row > td {
+    display: none;
+    height: auto;
+    padding: 4px 0 14px;
+    border: 0;
+    background: none;
+  }
+  .lt-table .lt-row > .lt-n {
+    display: block;
+    grid-row: 1 / 4;
+    width: auto;
+    padding: 0;
+    border-right: 1px solid var(--line-strong);
+    background: var(--surface-sunken);
+  }
+  .lt-n button {
+    flex-direction: column;
+    justify-content: flex-start;
+    min-height: 44px;
+    padding-top: 17px;
+  }
+  .lt-table .lt-row > .lt-c-title {
+    display: block;
+    grid-column: 2 / 4;
+    padding: 14px 0 4px;
+  }
+  .lt-table .lt-row > .lt-c-students {
+    display: block;
+    grid-column: 2 / 4;
+    padding: 0;
+    color: var(--ink-muted);
+  }
+  .lt-table .lt-row > .lt-c-record {
+    display: block;
+    grid-area: 3 / 2;
+  }
+  .lt-table .lt-row > .lt-c-year {
+    display: block;
+    grid-area: 3 / 3;
+  }
+  .lt-table a.lt-title {
+    -webkit-line-clamp: 4;
+    font-size: 17px;
+    line-height: 24px;
+  }
+  .lt-more {
+    display: block;
+    border-bottom: 1px solid var(--line);
+  }
+  .lt-table .lt-more > td:last-child {
+    display: block;
+    padding: 14px 16px 18px;
+    border: 0;
+  }
+  .lt-table .lt-more > .lt-n {
+    display: none;
+  }
+  .lt-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lt .lib-more {
+    padding: 0 0 16px;
+    border: 0;
+  }
+  .lt .lib-more > :not(.lt-scroll) {
+    margin-inline: 16px;
+  }
+  .lt .lib-more .rh-btn--block {
+    width: auto;
+  }
+}

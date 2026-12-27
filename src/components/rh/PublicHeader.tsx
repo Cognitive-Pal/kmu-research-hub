@@ -13,7 +13,7 @@ export type PublicHeaderProps = {
 export function PublicHeader({ links, home, actions }: PublicHeaderProps) {
   return (
     <header className="rh-pubhead">
-      <Wordmark link={home} />
+      <Wordmark bic link={home} />
       <nav className="rh-pubhead__nav">
         {links.map((l) => (
           <Link

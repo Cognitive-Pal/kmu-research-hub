@@ -4,6 +4,7 @@ import { hydrated, stateFile } from "./fixtures"
 import type { Role } from "./fixtures"
 
 const PAGES: Array<{ path: string; as?: Role }> = [
+  { path: "/" },
   { path: "/library" },
   { path: "/people" },
   { path: "/sign-in" },

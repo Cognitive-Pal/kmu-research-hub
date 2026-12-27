@@ -29,7 +29,7 @@ export type ResearchCardProps = {
 const escape = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 /** Marks each search word (3 letters or more) wherever it appears. */
-function mark(text: string, term?: string): ReactNode {
+export function markWords(text: string, term?: string): ReactNode {
   const words = (term ?? "")
     .split(/\s+/)
     .filter((w) => w.length >= 3)
@@ -43,7 +43,7 @@ export function ResearchCard(p: ResearchCardProps) {
   return (
     <article className={cx("rh-rcard", p.className)}>
       <Link {...p.link} className="rh-rcard__title">
-        <SkelText>{mark(p.title, p.highlight)}</SkelText>
+        <SkelText>{markWords(p.title, p.highlight)}</SkelText>
       </Link>
       <p className="rh-rcard__people">
         <SkelText>{p.student}</SkelText>
@@ -58,7 +58,7 @@ export function ResearchCard(p: ResearchCardProps) {
       </p>
       {p.abstract ? (
         <p className="rh-rcard__abs">
-          <SkelText>{mark(p.abstract, p.highlight)}</SkelText>
+          <SkelText>{markWords(p.abstract, p.highlight)}</SkelText>
         </p>
       ) : null}
       <div className="rh-rcard__meta">

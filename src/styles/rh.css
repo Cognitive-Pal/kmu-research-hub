@@ -48,6 +48,8 @@ body {
 .rh-wordmark:hover { text-decoration: none; }
 .rh-wordmark__text { display: flex; flex-direction: column; line-height: 1; }
 .rh-wordmark__name { font-weight: 600; font-size: 15.5px; letter-spacing: -0.005em; line-height: 18px; }
+.rh-wordmark__bic { display: flex; flex-direction: column; margin-left: 6px; padding-left: 16px; border-left: 1px solid var(--line-strong); font-size: 11px; line-height: 14px; color: var(--ink-muted); letter-spacing: 0.01em; white-space: nowrap; }
+.rh-wordmark__bic b { font-size: 15.5px; line-height: 18px; font-weight: 600; color: var(--binding); }
 .rh-wordmark__org { font-size: 11px; line-height: 14px; color: var(--ink-muted); letter-spacing: 0.01em; }
 
 /* Button */
@@ -157,7 +159,8 @@ body {
 @media (max-width: 640px) { .rh-input, .rh-textarea, .rh-select { font-size: 16px; } }
 
 /* Checkbox */
-.rh-check { display: inline-flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 14px; line-height: 20px; color: var(--ink); }
+/* Positioned, so the hidden input scrolls with its label and never stretches the page. */
+.rh-check { position: relative; display: inline-flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 14px; line-height: 20px; color: var(--ink); }
 .rh-check input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .rh-check__box { flex: none; width: 18px; height: 18px; margin-top: 1px; border: 1.5px solid var(--line-strong); border-radius: var(--radius-xs); background: var(--surface); display: grid; place-items: center; color: var(--on-binding); transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard); }
 .rh-check__box .rh-icon { width: 14px; height: 14px; stroke-width: 2.5; opacity: 0; }
@@ -211,7 +214,7 @@ body {
 .rh-status--draft { color: var(--ink-muted); border: 1px dashed var(--line-strong); }
 .rh-status--awaiting { color: var(--ink); background: var(--surface-sunken); border-color: var(--line); }
 .rh-status--revision, .rh-status--pending { color: var(--review); background: var(--review-soft); }
-.rh-status--approved, .rh-status--verified, .rh-status--accepted { color: var(--binding); background: var(--binding-soft); }
+.rh-status--approved, .rh-status--verified, .rh-status--accepted { color: var(--approved); background: var(--approved-soft); }
 .rh-status--rejected, .rh-status--declined { color: var(--blocked); background: var(--blocked-soft); }
 .rh-status--completed { color: var(--brass); background: var(--brass-soft); }
 
@@ -414,8 +417,8 @@ body {
 .rh-notice--review > .rh-icon { color: var(--review); }
 .rh-notice--blocked { background: var(--blocked-soft); }
 .rh-notice--blocked > .rh-icon { color: var(--blocked); }
-.rh-notice--success { background: var(--binding-soft); }
-.rh-notice--success > .rh-icon { color: var(--binding); }
+.rh-notice--success { background: var(--approved-soft); }
+.rh-notice--success > .rh-icon { color: var(--approved); }
 
 /* Tabs */
 .rh-tabs { display: flex; gap: 28px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
@@ -474,7 +477,7 @@ body {
 .rh-map__arrow .rh-icon { width: 18px; height: 18px; }
 .rh-map__state { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; padding-top: 12px; }
 .rh-map__state .rh-icon { width: 16px; height: 16px; stroke-width: 2; }
-.rh-map__state--auto { color: var(--binding); }
+.rh-map__state--auto { color: var(--approved); }
 .rh-map__state--choose { color: var(--review); }
 .rh-map__state--skip { color: var(--ink-muted); }
 .rh-map .rh-select { height: 40px; font-size: 14px; }

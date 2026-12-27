@@ -45,7 +45,7 @@ export function SearchBar({
         type="search"
         name="q"
         aria-label={label ?? "Search research"}
-        placeholder={placeholder ?? "Search by title, keyword or supervisor"}
+        placeholder={placeholder ?? "Search by title, keyword or abstract"}
         defaultValue={value}
         onChange={
           live && onSearch

@@ -8,7 +8,7 @@ export function LibraryHeader() {
   const { data: session } = useQuery(sessionQuery)
   return (
     <PublicHeader
-      home={{ to: "/library" }}
+      home={{ to: "/" }}
       links={[
         { label: "Library", link: { to: "/library" } },
         { label: "People", link: { to: "/people" } },

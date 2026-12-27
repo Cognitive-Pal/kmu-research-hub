@@ -25,14 +25,14 @@ The interface should feel like a well-kept university registry: calm, exact, tru
 
 ## Colour
 
-The palette comes from the bound thesis on a library shelf: bottle-green cloth (`binding`) with gold foil lettering (`brass`), on paper-grey pages (`canvas`).
+The palette comes from the bound thesis on a library shelf: burgundy cloth (`binding`) with gold foil lettering (`brass`), on paper-grey pages (`canvas`).
 
 - Page background is `canvas`; panels, inputs and the sidebar are `surface`; recessed areas (table headers, chips, hover) are `surface-sunken`; dialogs and sticky bars are `surface-raised`.
 - Text is `ink`; secondary text is `ink-muted`. Both pass 4.5:1 on every surface in both themes.
-- `binding` is the action colour: primary buttons, links, active navigation, checked boxes and the approved state. Text on a binding fill is `on-binding`, never literal white (binding turns light in the dark theme).
+- `binding` is the action colour: primary buttons, links, active navigation, checked boxes and the current step. It is never a status. Text on a binding fill is `on-binding`, never literal white (binding turns light in the dark theme).
 - `brass` is reserved for Research IDs, completed theses and Research of the Month. Never for buttons or links.
-- Similarity has its own three colours, separate from the brand: `original` (blue), `review` (amber), `blocked` (red), each with a `-soft` background. Original is blue, not green, so it never reads as an approval and stays distinct from blocked for colour-blind readers. Every use carries an icon and a word too.
-- Statuses reuse those colours: revision and pending verification use `review`; rejected and declined use `blocked`; approved and verified use `binding`; completed uses `brass`.
+- Similarity has its own three colours, separate from the brand: `original` (blue), `review` (amber), `blocked` (vermilion, leaning to orange so it stays apart from the burgundy brand), each with a `-soft` background. Original is blue, not green, so it never reads as an approval and stays distinct from blocked for colour-blind readers. Every use carries an icon and a word too.
+- Statuses reuse those colours: revision and pending verification use `review`; rejected and declined use `blocked`; approved, accepted and verified use `approved` (green), and so do success notices; completed uses `brass`.
 - `line` is for hairlines between rows and around panels. Control borders (inputs, checkboxes, secondary buttons) use `line-strong`, which keeps 3:1 against every surface.
 - Both light and dark themes are complete. Dark is a true dark theme, not an inversion: accents lighten and text on them darkens.
 
@@ -76,7 +76,7 @@ The palette comes from the bound thesis on a library shelf: bottle-green cloth (
 
 ## States and interaction
 
-- Focus: a 2px solid `focus` ring with 2px offset on every interactive element. It differs from `binding` so focus never looks like selection.
+- Focus: a 2px solid `focus` ring with 2px offset on every interactive element. It follows `binding`, so it matches buttons and links.
 - Hover changes background (`surface-sunken`) or fill (`binding-hover`) only; nothing moves.
 - Disabled controls use `surface-sunken` with `ink-disabled` text and always have a reason nearby.
 - Loading keeps the label and adds a spinner ("Checking similarity"). Lists show skeleton rows in `surface-sunken` after 300ms.
@@ -161,7 +161,7 @@ Every path named below is under `project/` in this design system: read `project/
 
 **Components** (`api/components/<Comp>.md`, 52; 13 of them showcase pages)
 
-- **Brand**: `Icon` — The Research Hub icon set: 45 line icons drawn for this product on a 24px grid with a 1.75px stroke, round caps and round joins · `Wordmark` — The product's sign: three thesis spines, two in binding green with brass foil bands and one leaning in ink, beside "Research Hub" set in the interface face
+- **Brand**: `Icon` — The Research Hub icon set: 45 line icons drawn for this product on a 24px grid with a 1.75px stroke, round caps and round joins · `Wordmark` — The product's sign: three thesis spines, two in binding burgundy with brass foil bands and one leaning in ink, beside "Research Hub" set in the interface face
 - **Actions**: `Button` — Buttons start an action; links go somewhere
 - **Forms**: `Field` — Wraps one form control with its label, an optional counter, and a hint or an error · `TextInput` — A single-line text input, 44px tall so it is also a comfortable touch target · `TextArea` — Multi-line text for abstracts, comments and reasons · `Select` — A native select with the system's border, height and chevron · `Checkbox` — An 18px checkbox with its label · `KeywordInput` — Collects 3 to 6 keywords as removable chips · `SearchBar` — The library search field. lg (default) is 48px with a Search button for public pages; md is a 44px filter field for lists inside the app
 - **Records**: `StatusBadge` — Shows where a research record or an account stands · `ResearchId` — The permanent identifier a title receives when the supervisor approves it: institute, program, year and a three-digit number · `ResearchCard` — One result in the research library: title in the serif, student and supervisor, two lines of abstract, then Research ID, program, institute, year and whether… · `JourneyTrack` — Shows a research record's stages and where it is now · `Steps` — A short numbered progress indicator for multi-step forms: registration (3 steps) and the archive import (4 steps) · `MetaList` — Label and value pairs for record details

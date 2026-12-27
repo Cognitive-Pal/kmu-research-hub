@@ -3,7 +3,7 @@ import { useState } from "react"
 import { Button } from "@/components/rh"
 import { PAGE_SIZE } from "@/domain/library"
 import { librarySearchQuery } from "./library.queries"
-import { ResultCard } from "./result-card"
+import { ResultsTable } from "./results-table"
 import type { LibrarySearchState } from "./library-search"
 
 /**
@@ -14,11 +14,13 @@ export function MoreResults({
   search,
   page,
   total,
+  programs,
   highlight,
 }: {
   search: LibrarySearchState
   page: number
   total: number
+  programs: Map<string, string>
   highlight?: string
 }) {
   const [extra, setExtra] = useState(0)
@@ -32,13 +34,12 @@ export function MoreResults({
   return (
     <div className="lib-more">
       {pages.length ? (
-        <div className="lib-list">
-          {pages.flatMap((p) =>
-            (p.data?.results ?? []).map((r) => (
-              <ResultCard key={r.id} item={r} highlight={highlight} />
-            ))
-          )}
-        </div>
+        <ResultsTable
+          results={pages.flatMap((p) => p.data?.results ?? [])}
+          programs={programs}
+          start={page * PAGE_SIZE + 1}
+          highlight={highlight}
+        />
       ) : null}
       <p className="lib-more__count">
         Showing {shown.toLocaleString("en-US")} of{" "}

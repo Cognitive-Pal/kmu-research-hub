@@ -15,8 +15,10 @@
 @import "./app-research.css";
 @import "./app-team.css";
 @import "./app-library.css";
+@import "./app-library-table.css";
 @import "./app-people.css";
 @import "./app-states.css";
+@import "./app-home.css";
 
 /* The design system lays the request footer out for desktop; let it wrap on phones. */
 .rh-req__foot {

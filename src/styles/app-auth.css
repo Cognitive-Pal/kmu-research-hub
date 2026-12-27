@@ -179,7 +179,7 @@
   stroke-width: 2.2;
 }
 .rules .ok {
-  color: var(--binding);
+  color: var(--approved);
 }
 
 .bigic {
@@ -195,8 +195,8 @@
   stroke-width: 2;
 }
 .bigic--ok {
-  background: var(--binding-soft);
-  color: var(--binding);
+  background: var(--approved-soft);
+  color: var(--approved);
 }
 .bigic--wait {
   background: var(--review-soft);
@@ -339,7 +339,7 @@
   margin-top: 1px;
 }
 .can .yes {
-  color: var(--binding);
+  color: var(--approved);
 }
 .can .no {
   color: var(--ink-muted);

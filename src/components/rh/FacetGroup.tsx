@@ -33,34 +33,8 @@ const fold = (s: string) =>
  * A filter group: chosen options first, then the rest in the given order. An option that would
  * give no results is greyed out until chosen. A long group, or one with `findMore`, has a search.
  */
-export function FacetGroup({
-  title,
-  options,
-  open: startOpen = true,
-  limit = 5,
-  onChange,
-  empty = "Nothing to filter by yet.",
-  findMore,
-}: FacetGroupProps) {
+export function FacetGroup({ open: startOpen = true, ...p }: FacetGroupProps) {
   const [open, setOpen] = useState(startOpen)
-  const [all, setAll] = useState(false)
-  const [text, setText] = useState("")
-  const found = useFound(findMore, text)
-  const searchable = Boolean(findMore) || options.length > limit * 2
-
-  const known = new Set(options.map((o) => o.value))
-  const words = fold(text)
-    .split(/[\s,]+/)
-    .filter(Boolean)
-  const matching = options
-    .filter((o) => words.every((w) => fold(o.label).includes(w)))
-    .concat(found.filter((o) => !known.has(o.value)))
-  const ordered = [
-    ...matching.filter((o) => o.checked),
-    ...matching.filter((o) => !o.checked),
-  ]
-  const shown = all || text ? ordered : ordered.slice(0, limit)
-
   return (
     <div className="rh-facet" data-open={String(open)}>
       <button
@@ -69,57 +43,91 @@ export function FacetGroup({
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        {title}
+        {p.title}
         <Icon name="chevron-down" />
       </button>
-      {open ? (
-        <div className="rh-facet__list">
-          {searchable ? (
-            <input
-              className="rh-input rh-facet__search"
-              type="search"
-              aria-label={`Search ${title.toLowerCase()}`}
-              placeholder={`Search ${title.toLowerCase()}`}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-            />
-          ) : null}
-          {shown.map((o) => {
-            const none = o.count === 0 && !o.checked
-            return (
-              <div
-                className={cx("rh-facet__opt", none && "rh-facet__opt--none")}
-                key={o.value}
-              >
-                <SkelFill>
-                  <Checkbox
-                    label={o.label}
-                    checked={!!o.checked}
-                    disabled={none}
-                    onChange={(c) => onChange?.(o.value, c)}
-                  />
-                </SkelFill>
-                {o.count === undefined ? null : (
-                  <span className="rh-facet__count">
-                    <SkelText>{o.count.toLocaleString("en-US")}</SkelText>
-                  </span>
-                )}
-              </div>
-            )
-          })}
-          {shown.length === 0 ? (
-            <p className="rh-facet__empty">{text ? "No match." : empty}</p>
-          ) : null}
-          {!text && ordered.length > limit ? (
-            <button
-              className="rh-facet__more"
-              type="button"
-              onClick={() => setAll(!all)}
-            >
-              {all ? "Show fewer" : `Show ${ordered.length - limit} more`}
-            </button>
-          ) : null}
-        </div>
+      {open ? <FacetOptions {...p} /> : null}
+    </div>
+  )
+}
+
+/** The options of a filter group on their own. With no limit they keep their order when chosen. */
+export function FacetOptions({
+  title,
+  options,
+  limit = 5,
+  onChange,
+  empty = "Nothing to filter by yet.",
+  findMore,
+}: Omit<FacetGroupProps, "open">) {
+  const [all, setAll] = useState(false)
+  const [text, setText] = useState("")
+  const found = useFound(findMore, text)
+  const searchable =
+    Boolean(findMore) || options.length > Math.min(limit * 2, 10)
+
+  const known = new Set(options.map((o) => o.value))
+  const words = fold(text)
+    .split(/[\s,]+/)
+    .filter(Boolean)
+  const matching = options
+    .filter((o) => words.every((w) => fold(o.label).includes(w)))
+    .concat(found.filter((o) => !known.has(o.value)))
+  const ordered =
+    limit === Infinity
+      ? matching
+      : [
+          ...matching.filter((o) => o.checked),
+          ...matching.filter((o) => !o.checked),
+        ]
+  const shown = all || text ? ordered : ordered.slice(0, limit)
+
+  return (
+    <div className="rh-facet__list">
+      {searchable ? (
+        <input
+          className="rh-input rh-facet__search"
+          type="search"
+          aria-label={`Search ${title.toLowerCase()}`}
+          placeholder={`Search ${title.toLowerCase()}`}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+      ) : null}
+      {shown.map((o) => {
+        const none = o.count === 0 && !o.checked
+        return (
+          <div
+            className={cx("rh-facet__opt", none && "rh-facet__opt--none")}
+            key={o.value}
+          >
+            <SkelFill>
+              <Checkbox
+                label={o.label}
+                checked={!!o.checked}
+                disabled={none}
+                onChange={(c) => onChange?.(o.value, c)}
+              />
+            </SkelFill>
+            {o.count === undefined ? null : (
+              <span className="rh-facet__count">
+                <SkelText>{o.count.toLocaleString("en-US")}</SkelText>
+              </span>
+            )}
+          </div>
+        )
+      })}
+      {shown.length === 0 ? (
+        <p className="rh-facet__empty">{text ? "No match." : empty}</p>
+      ) : null}
+      {!text && ordered.length > limit ? (
+        <button
+          className="rh-facet__more"
+          type="button"
+          onClick={() => setAll(!all)}
+        >
+          {all ? "Show fewer" : `Show ${ordered.length - limit} more`}
+        </button>
       ) : null}
     </div>
   )

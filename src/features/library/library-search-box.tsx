@@ -16,7 +16,7 @@ const MIN_CHARS = 2
  */
 export function LibrarySearchBox({
   value: initial,
-  placeholder = "Search by title, keyword or supervisor",
+  placeholder = "Search by title, keyword or abstract",
   onSearch,
 }: {
   value?: string

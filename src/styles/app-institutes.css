@@ -219,8 +219,8 @@
   stroke-width: 2;
 }
 .stage--live {
-  color: var(--binding);
-  background: var(--binding-soft);
+  color: var(--approved);
+  background: var(--approved-soft);
 }
 .stage--setting_up {
   color: var(--ink);
@@ -328,7 +328,7 @@
   margin-top: 1px;
 }
 .checks .ok {
-  color: var(--binding);
+  color: var(--approved);
 }
 .checks .warn {
   color: var(--review);

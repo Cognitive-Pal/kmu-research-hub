@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react"
+import { useState } from "react"
 import {
   Button,
   Dialog,
@@ -10,12 +10,12 @@ import {
   Select,
   SkelText,
 } from "@/components/rh"
-import { FilterPane } from "@/components/app/filter-pane"
 import { LoadError } from "@/components/app/route-states"
 import { PAGE_SIZE, pageList } from "@/domain/library"
-import { LibrarySearchBox } from "./library-search-box"
+import { LibraryHero } from "./library-hero"
 import { MoreResults } from "./more-results"
-import { ResultCard } from "./result-card"
+import { ColumnMenu } from "./column-menu"
+import { ResultsTable } from "./results-table"
 import type { LibrarySort } from "@/domain/library"
 import type { LibraryResult } from "./library.queries"
 
@@ -44,11 +44,12 @@ const FACETS: Array<{ key: ListKey; title: string; empty: string }> = [
   { key: "supervisor", title: "Supervisor", empty: "No supervisors yet." },
   { key: "institute", title: "Institute", empty: "No institutes yet." },
 ]
-const INTRO =
-  "Search past and current research from every KMU institute, find the gap, and choose a topic nobody has studied yet."
 const count = (n: number) => n.toLocaleString("en-US")
 
-/** Hero with search, facets and the result list. Every change goes through `onChange`, into the URL. */
+/**
+ * The library as a sheet: each column heading sorts and filters its own column. Phones show the
+ * rows as a list, with the same filters in a sheet. Every change goes through `onChange`, into the URL.
+ */
 export function LibrarySearch({
   search,
   result,
@@ -98,6 +99,17 @@ export function LibrarySearch({
   const clearFilters = () =>
     onChange({ q: search.q, sort: search.sort, page: undefined })
 
+  const pdfFilter = {
+    options: [
+      {
+        value: "pdf",
+        label: "Has thesis PDF",
+        count: result.facets.hasPdf,
+        checked: !!search.hasPdf,
+      },
+    ],
+    onChange: (_: string, on: boolean) => set({ hasPdf: on || undefined }),
+  }
   const facets = (
     <>
       {FACETS.map(({ key, title, empty }) => (
@@ -113,18 +125,7 @@ export function LibrarySearch({
           onChange={(value, on) => toggle(key, value, on)}
         />
       ))}
-      <FacetGroup
-        title="Availability"
-        options={[
-          {
-            value: "pdf",
-            label: "Has thesis PDF",
-            count: result.facets.hasPdf,
-            checked: !!search.hasPdf,
-          },
-        ]}
-        onChange={(_, on) => set({ hasPdf: on || undefined })}
-      />
+      <FacetGroup title="Availability" {...pdfFilter} />
     </>
   )
 
@@ -134,109 +135,131 @@ export function LibrarySearch({
   const to = Math.min(page * PAGE_SIZE, result.total)
   const sort = search.sort ?? (search.q ? "relevance" : "newest")
   const highlight = result.didYouMean ? undefined : search.q
+  const programs = new Map(result.facets.program.map((f) => [f.value, f.label]))
+
+  const filterMenu = (key: ListKey, sorts?: Array<LibrarySort>) => {
+    const { title, empty } = FACETS.find((f) => f.key === key)!
+    return (
+      <ColumnMenu
+        title={title}
+        className={`lt-c-${key}`}
+        sorts={SORTS.filter((o) => sorts?.includes(o.value))}
+        sort={sort}
+        onSort={(v) => set({ sort: v })}
+        chosen={search[key]?.length}
+        onClear={() => set({ [key]: undefined })}
+        filter={{
+          empty,
+          options: result.facets[key].map((f) => ({
+            ...f,
+            checked: (search[key] ?? []).includes(f.value),
+          })),
+          onChange: (value, on) => toggle(key, value, on),
+        }}
+      />
+    )
+  }
+  const head = (
+    <tr>
+      <th className="lt-n" scope="col">
+        <span className="rh-sr">Row</span>
+      </th>
+      <ColumnMenu
+        title="Title"
+        className="lt-c-title"
+        sorts={SORTS.filter(
+          (o) => o.value === "title" || (o.value === "relevance" && search.q)
+        )}
+        sort={sort}
+        onSort={(v) => set({ sort: v })}
+      />
+      <th className="lt-c-students" scope="col">
+        Students
+      </th>
+      {filterMenu("supervisor")}
+      {filterMenu("program")}
+      {filterMenu("institute")}
+      {filterMenu("year", ["newest", "oldest"])}
+      <th className="lt-c-record" scope="col">
+        Research ID
+      </th>
+      <ColumnMenu
+        title="PDF"
+        className="lt-c-pdf"
+        chosen={search.hasPdf ? 1 : 0}
+        onClear={() => set({ hasPdf: undefined })}
+        filter={pdfFilter}
+      />
+    </tr>
+  )
 
   return (
     <>
-      <section className="lib-hero">
-        <span className="rh-overline">Research library</span>
-        <h1>Build on what KMU already knows</h1>
-        <p>{INTRO}</p>
-        <LibrarySearchBox
-          key={search.q ?? ""}
-          value={search.q}
-          onSearch={(q) => set({ q: q || undefined, sort: undefined })}
-        />
-        {result.popular.length ? (
-          <div className="lib-hero__hint">
-            Popular:
-            {result.popular.map((k, i) => (
-              <Fragment key={k}>
-                {i ? <span aria-hidden="true">·</span> : null}
-                <button
-                  type="button"
-                  className="lib-link"
-                  onClick={() => set({ q: k, sort: undefined })}
-                >
-                  <SkelText>{k}</SkelText>
-                </button>
-              </Fragment>
-            ))}
-          </div>
-        ) : null}
-      </section>
-      <div className="lib-body">
-        <FilterPane
-          label="Filter results"
-          heading={
-            <>
-              <span className="rh-overline">Filter results</span>
-              {chips.length ? (
-                <Button variant="link" size="sm" onClick={clearFilters}>
-                  Clear all
-                </Button>
-              ) : null}
-            </>
-          }
-        >
-          {facets}
-        </FilterPane>
+      <LibraryHero
+        q={search.q}
+        popular={result.popular}
+        onSearch={(q) => set({ q: q || undefined, sort: undefined })}
+      />
+      <div className="lt-page">
         <section
-          className="lib-results rh-busy"
+          className="lt-results rh-busy"
           aria-busy={busy}
           aria-label="Results"
         >
-          <div className="lib-bar">
-            <p className="lib-bar__count" aria-live="polite">
-              <b className="tnum">
-                <SkelText>{count(result.total)}</SkelText>
-              </b>{" "}
-              {result.total === 1 ? "result" : "results"}
-              {search.q ? (
-                <>
-                  {" "}
-                  for <b>“{search.q}”</b>
-                </>
-              ) : null}
-            </p>
-            <div className="lib-bar__tools">
-              <Button
-                className="lib-filter-btn"
-                size="sm"
-                icon="filter"
-                onClick={() => setFiltersOpen(true)}
-              >
-                Filter{chips.length ? ` (${chips.length})` : ""}
-              </Button>
-              <label className="lib-sort">
-                <span>Sort by</span>
-                <Select
-                  aria-label="Sort by"
-                  options={SORTS}
-                  value={sort}
-                  onValueChange={(v) => set({ sort: v as LibrarySort })}
-                />
-              </label>
+          <div className="lt-tools">
+            <div className="lib-bar">
+              <p className="lib-bar__count" aria-live="polite">
+                <b className="tnum">
+                  <SkelText>{count(result.total)}</SkelText>
+                </b>{" "}
+                {result.total === 1 ? "result" : "results"}
+                {search.q ? (
+                  <>
+                    {" "}
+                    for <b>“{search.q}”</b>
+                  </>
+                ) : null}
+              </p>
+              <div className="lib-bar__tools">
+                <Button
+                  className="lib-filter-btn"
+                  size="sm"
+                  icon="filter"
+                  onClick={() => setFiltersOpen(true)}
+                >
+                  Filter{chips.length ? ` (${chips.length})` : ""}
+                </Button>
+                <label className="lib-sort">
+                  <span>Sort by</span>
+                  <Select
+                    aria-label="Sort by"
+                    options={SORTS}
+                    value={sort}
+                    onValueChange={(v) => set({ sort: v as LibrarySort })}
+                  />
+                </label>
+              </div>
             </div>
+            {chips.length ? (
+              <div className="lib-chips">
+                {chips.map((c) => (
+                  <span key={c.key} className="rh-tag">
+                    {c.label}
+                    <button
+                      type="button"
+                      aria-label={`Remove filter ${c.label}`}
+                      onClick={c.remove}
+                    >
+                      <Icon name="x" />
+                    </button>
+                  </span>
+                ))}
+                <Button variant="link" size="sm" onClick={clearFilters}>
+                  Clear filters
+                </Button>
+              </div>
+            ) : null}
           </div>
-          {chips.length ? (
-            <div className="lib-chips">
-              {chips.map((c) => (
-                <span key={c.key} className="rh-tag">
-                  {c.label}
-                  <button
-                    type="button"
-                    aria-label={`Remove filter ${c.label}`}
-                    onClick={c.remove}
-                  >
-                    <Icon name="x" />
-                  </button>
-                </span>
-              ))}
-              <Button variant="link" size="sm" onClick={clearFilters}>
-                Clear filters
-              </Button>
-            </div>
-          ) : null}
           {failed ? (
             <Notice tone="blocked" title="The latest search did not load">
               These are the results from before.{" "}
@@ -258,37 +281,58 @@ export function LibrarySearch({
               ?
             </Notice>
           ) : null}
-          {result.results.length ? (
-            <div className="lib-list">
-              {result.results.map((r) => (
-                <ResultCard key={r.id} item={r} highlight={highlight} />
-              ))}
-            </div>
-          ) : (
-            <EmptyState
-              icon="search"
-              title="No theses match"
-              body="Try fewer words or remove a filter."
-            />
-          )}
-          {last > 1 ? (
-            <MoreResults
-              key={JSON.stringify({ ...search, page })}
-              search={search}
-              page={page}
-              total={result.total}
+          <div className="lt">
+            <ResultsTable
+              head={head}
+              results={result.results}
+              programs={programs}
+              start={from}
               highlight={highlight}
+              empty={
+                <EmptyState
+                  icon="search"
+                  title="No theses match"
+                  body="Try fewer words or remove a filter."
+                  action={
+                    result.popular.length ? (
+                      <p className="lt-popular">
+                        Popular:
+                        {result.popular.map((k) => (
+                          <button
+                            key={k}
+                            type="button"
+                            className="lib-link"
+                            onClick={() => onChange({ q: k })}
+                          >
+                            {k}
+                          </button>
+                        ))}
+                      </p>
+                    ) : undefined
+                  }
+                />
+              }
             />
-          ) : null}
-          {last > 1 ? (
-            <Pagination
-              className="lib-pager"
-              summary={`Showing ${from} to ${to} of ${count(result.total)}`}
-              pages={pageList(page, last)}
-              current={page}
-              onPage={(p) => onChange({ ...search, page: p })}
-            />
-          ) : null}
+            {last > 1 ? (
+              <>
+                <MoreResults
+                  key={JSON.stringify({ ...search, page })}
+                  search={search}
+                  page={page}
+                  total={result.total}
+                  programs={programs}
+                  highlight={highlight}
+                />
+                <Pagination
+                  className="lib-pager"
+                  summary={`Showing ${from} to ${to} of ${count(result.total)}`}
+                  pages={pageList(page, last)}
+                  current={page}
+                  onPage={(p) => onChange({ ...search, page: p })}
+                />
+              </>
+            ) : null}
+          </div>
         </section>
       </div>
       <Dialog

@@ -21,7 +21,7 @@ const SAMPLE_LIBRARY: LibraryResult = {
     students: SAMPLE.student,
     supervisor: SAMPLE.supervisor,
     coSupervisor: null,
-    program: SAMPLE.program,
+    program: "DPT",
     institute: "IPMR",
     instituteName: "Institute of Physical Medicine and Rehabilitation",
     year: 2025,

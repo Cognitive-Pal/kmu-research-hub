@@ -316,7 +316,7 @@
   padding-left: 42px;
 }
 .co-pick .ok {
-  color: var(--binding);
+  color: var(--approved);
 }
 .g2 {
   display: grid;

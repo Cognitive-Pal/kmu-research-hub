@@ -22,7 +22,7 @@ test("a visitor searches, filters by year and opens a record", async ({
   await sheet.getByRole("button", { name: /^Show \d+ results?$/ }).click()
   await expect(page).toHaveURL(/year=/)
 
-  await page.locator(".lib-list a").first().click()
+  await page.locator(".lt-title").first().click()
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
   await expect(
     page.getByText("Sign in to download the full thesis")

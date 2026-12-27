@@ -293,8 +293,8 @@
   height: 17px;
 }
 .feed__ic--ok {
-  background: var(--binding-soft);
-  color: var(--binding);
+  background: var(--approved-soft);
+  color: var(--approved);
 }
 .feed__ic--id {
   background: var(--brass-soft);
@@ -449,7 +449,7 @@
 }
 .sv-confirm__done {
   font-size: 13.5px;
-  color: var(--binding);
+  color: var(--approved);
   font-weight: 500;
 }
 .sv-permission {
