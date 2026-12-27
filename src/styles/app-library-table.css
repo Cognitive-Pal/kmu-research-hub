@@ -1,62 +1,156 @@
 /* The library as a sheet. The design is design/library-table.html. */
 
 .lt-page {
-  padding: 12px 40px 40px;
+  padding: 28px 40px 40px;
+  scroll-margin-top: 64px;
 }
 
-/* The question people arrive with, the search that answers it, and what to do with a title of their own */
+/* The university's name. The same burgundy cloth in both themes, like the homepage. */
+.lt-band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 14px 40px;
+  background: #6d1a36;
+  color: #f7f0f2;
+}
+.lt-band b,
+.lt-band span {
+  display: block;
+}
+.lt-band b {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.lt-band span {
+  color: #dfc4cc;
+  font-size: 14px;
+  line-height: 20px;
+}
+.lt-band i {
+  flex: none;
+  font: italic 500 16px/22px var(--font-serif);
+}
+
+/* The welcome, and the main things people do here */
 .lt-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  align-items: end;
-  gap: 32px 72px;
-  padding: 40px 40px 36px;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: 32px 56px;
+  padding: 36px 40px;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
 }
-.lt-hero__main > * {
-  max-width: 720px;
-}
 .lt-hero h1 {
-  margin-top: 10px;
-  font-size: 38px;
-  line-height: 44px;
+  font-size: 46px;
+  line-height: 50px;
   font-weight: 600;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
+  letter-spacing: -0.03em;
 }
-.lt-hero__lead {
-  margin-top: 12px;
-  color: var(--ink-muted);
+.lt-hero__welcome {
+  display: block;
+  width: fit-content;
+  margin-bottom: 12px;
+  padding: 4px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--binding);
+  color: var(--on-binding);
   font-size: 16px;
-  line-height: 25px;
-  text-wrap: pretty;
+  line-height: 24px;
+  letter-spacing: 0;
 }
-.lt-hero .lib-searchbox {
-  margin: 24px 0 0;
+.lt-hero__kmu {
+  display: block;
+  color: var(--binding);
 }
-.lt-hero__popular {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  margin-top: 12px;
-  color: var(--ink-muted);
-  font-size: 13.5px;
-}
-.lt-hero__test {
-  padding: 20px;
-  border-radius: var(--radius-md);
-  background: var(--binding-soft);
-}
-.lt-hero__test h2 {
-  font-size: 17px;
+.lt-hero__motto {
+  margin-top: 10px;
+  color: var(--binding);
+  font-size: 16px;
   line-height: 24px;
   font-weight: 600;
 }
-.lt-hero__test p {
-  margin: 6px 0 16px;
+.lt-hero__motto i {
+  margin: 0 6px;
+}
+.lt-hero__lead {
+  max-width: 52ch;
+  margin: 10px 0 20px;
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 23px;
+  text-wrap: pretty;
+}
+.lt-tasks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lt-tasks li:only-child {
+  grid-column: 1 / -1;
+}
+a.lt-task {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  text-decoration: none;
+}
+a.lt-task:hover {
+  background: var(--canvas);
+  border-color: var(--line-strong);
+}
+.lt-task__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--binding-soft);
+  color: var(--binding);
+}
+.lt-task b {
+  display: block;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.lt-task__body {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-muted);
   font-size: 14px;
-  line-height: 21px;
+  line-height: 20px;
+}
+
+.lt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 40px;
+}
+.lt-head :is(h1, h2) {
+  flex: none;
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.lt-head .lib-searchbox {
+  flex: 0 1 600px;
+  margin: 0;
 }
 .lt-results {
   display: flex;
@@ -420,40 +514,66 @@ th.lt-c-pdf {
 /* Phones: the same rows as a ruled list, with the number column kept */
 @media (max-width: 900px) {
   .lt-page {
-    padding: 0 16px 40px;
+    padding: 20px 16px 40px;
+  }
+  .lt-band {
+    padding: 12px 16px;
+  }
+  .lt-band b {
+    font-size: 16px;
+    line-height: 21px;
+    text-wrap: balance;
+  }
+  .lt-band span {
+    font-size: 13px;
+  }
+  .lt-band i {
+    display: none;
   }
   .lt-hero {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
-    padding: 24px 16px 20px;
+    padding: 24px 16px;
   }
   .lt-hero h1 {
-    margin-top: 6px;
-    font-size: 28px;
-    line-height: 33px;
+    font-size: 36px;
+    line-height: 39px;
   }
-  .lt-hero__lead {
-    margin-top: 8px;
-    font-size: 15px;
-    line-height: 23px;
+  .lt-tasks {
+    gap: 8px;
   }
-  .lt-hero .lib-searchbox {
-    margin-top: 16px;
+  /* Names only, so the library stays close. */
+  a.lt-task {
+    gap: 10px;
+    padding: 10px;
   }
-  /* One line, so the results stay close. */
-  .lt-hero__test {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 10px 10px 10px 14px;
+  .lt-task__icon {
+    width: 36px;
+    height: 36px;
   }
-  .lt-hero__test h2 {
-    font-size: 15px;
-    line-height: 21px;
+  .lt-task__icon .rh-icon {
+    width: 19px;
+    height: 19px;
   }
-  .lt-hero__test p {
+  .lt-task b {
+    font-size: 14px;
+    line-height: 19px;
+  }
+  .lt-task__body {
     display: none;
+  }
+  .lt-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .lt-head :is(h1, h2) {
+    font-size: 24px;
+    line-height: 30px;
+  }
+  .lt-head .lib-searchbox {
+    flex: none;
+    width: 100%;
+    max-width: none;
   }
   .lt-results {
     gap: 0;
@@ -570,5 +690,37 @@ th.lt-c-pdf {
   }
   .lt .lib-more .rh-btn--block {
     width: auto;
+  }
+}
+
+/* Without the wordmark the header stays one row on phones. */
+@media (max-width: 640px) {
+  .pub > .rh-pubhead--bare {
+    flex-wrap: nowrap;
+    gap: 4px;
+    height: 64px;
+    padding: 0 12px;
+  }
+  .pub .rh-pubhead--bare .rh-pubhead__nav {
+    order: 0;
+    width: auto;
+    margin: 0 auto 0 0;
+    gap: 0;
+  }
+  .pub .rh-pubhead--bare .rh-pubhead__nav a {
+    height: 40px;
+    padding: 0 8px;
+  }
+  .rh-pubhead--bare .rh-icon {
+    display: none;
+  }
+  .rh-pubhead--bare .rh-pubhead__actions {
+    gap: 2px;
+  }
+  .rh-pubhead--bare .rh-btn {
+    padding-inline: 9px;
+  }
+  .pub .lt-page .lib-bar {
+    top: 63px;
   }
 }

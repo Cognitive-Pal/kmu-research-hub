@@ -16,8 +16,18 @@ export function useMotion(
     if (!root || typeof window.matchMedia !== "function") return
     gsap.registerPlugin(ScrollTrigger)
     const mm = gsap.matchMedia(root)
-    mm.add("(prefers-reduced-motion: no-preference)", () => setup(root))
-    return () => mm.revert()
+    let gone = false
+    // GSAP copies an element's current `translate` into its own transform, so starting during a CSS
+    // entrance would leave the element wherever the entrance had it: books stayed below the shelf.
+    const entrances = root.getAnimations({ subtree: true })
+    void Promise.allSettled(entrances.map((a) => a.finished)).then(() => {
+      if (gone) return
+      mm.add("(prefers-reduced-motion: no-preference)", () => setup(root))
+    })
+    return () => {
+      gone = true
+      mm.revert()
+    }
     // `setup` only reads the DOM and refs, so it runs once per mount.
   }, [scope])
 }

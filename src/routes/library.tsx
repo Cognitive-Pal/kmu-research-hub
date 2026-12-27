@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { libraryQuery } from "@/domain/library"
 import { LibraryHeader } from "@/features/library/library-header"
+import { LibraryBand } from "@/features/library/library-hero"
 import { LibraryError, LibrarySearch } from "@/features/library/library-search"
 import { LibrarySkeleton } from "@/features/library/library-skeleton"
 import { librarySearchQuery } from "@/features/library/library.queries"
@@ -45,7 +46,8 @@ function Library() {
   })
   return (
     <div className="pub">
-      <LibraryHeader />
+      <LibraryBand />
+      <LibraryHeader bare />
       <main>
         {data ? (
           <LibrarySearch

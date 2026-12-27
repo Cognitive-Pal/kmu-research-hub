@@ -1,19 +1,29 @@
 import { Link } from "@tanstack/react-router"
+import { Icon } from "./Icon"
 import { Wordmark } from "./Wordmark"
+import { cx } from "./cx"
 import type { ReactNode } from "react"
 import type { LinkOptions } from "@tanstack/react-router"
+import type { IconName } from "./Icon"
 
 export type PublicHeaderProps = {
-  links: Array<{ label: string; link: LinkOptions }>
+  links: Array<{ label: string; link: LinkOptions; icon?: IconName }>
   home?: LinkOptions
+  /** Leaves the wordmark out, for a page that names the university above the header. */
+  bare?: boolean
   /** Right side, e.g. Register and Sign in buttons. */
   actions?: ReactNode
 }
 
-export function PublicHeader({ links, home, actions }: PublicHeaderProps) {
+export function PublicHeader({
+  links,
+  home,
+  bare,
+  actions,
+}: PublicHeaderProps) {
   return (
-    <header className="rh-pubhead">
-      <Wordmark bic link={home} />
+    <header className={cx("rh-pubhead", bare && "rh-pubhead--bare")}>
+      {bare ? null : <Wordmark bic link={home} />}
       <nav className="rh-pubhead__nav">
         {links.map((l) => (
           <Link
@@ -21,11 +31,12 @@ export function PublicHeader({ links, home, actions }: PublicHeaderProps) {
             {...l.link}
             activeProps={{ "aria-current": "page" }}
           >
+            {l.icon ? <Icon name={l.icon} size={18} /> : null}
             {l.label}
           </Link>
         ))}
       </nav>
-      <div style={{ display: "flex", gap: 8 }}>{actions}</div>
+      <div className="rh-pubhead__actions">{actions}</div>
     </header>
   )
 }

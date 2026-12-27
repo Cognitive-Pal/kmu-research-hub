@@ -13,6 +13,7 @@ import {
 import { LoadError } from "@/components/app/route-states"
 import { PAGE_SIZE, pageList } from "@/domain/library"
 import { LibraryHero } from "./library-hero"
+import { LibrarySearchBox } from "./library-search-box"
 import { MoreResults } from "./more-results"
 import { ColumnMenu } from "./column-menu"
 import { ResultsTable } from "./results-table"
@@ -129,6 +130,7 @@ export function LibrarySearch({
     </>
   )
 
+  const Heading = search.q ? "h1" : "h2"
   const page = result.page
   const last = Math.max(1, Math.ceil(result.total / PAGE_SIZE))
   const from = result.total ? (page - 1) * PAGE_SIZE + 1 : 0
@@ -195,12 +197,17 @@ export function LibrarySearch({
 
   return (
     <>
-      <LibraryHero
-        q={search.q}
-        popular={result.popular}
-        onSearch={(q) => set({ q: q || undefined, sort: undefined })}
-      />
-      <div className="lt-page">
+      {/* Someone who searched came for the results, so those come first. */}
+      {search.q ? null : <LibraryHero />}
+      <div className="lt-page" id="library">
+        <div className="lt-head">
+          <Heading>Research library</Heading>
+          <LibrarySearchBox
+            key={search.q ?? ""}
+            value={search.q}
+            onSearch={(q) => set({ q: q || undefined, sort: undefined })}
+          />
+        </div>
         <section
           className="lt-results rh-busy"
           aria-busy={busy}
