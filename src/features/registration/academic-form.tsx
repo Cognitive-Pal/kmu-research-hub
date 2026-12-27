@@ -224,7 +224,7 @@ export function AcademicForm({
           mono: true,
         })}
         {text("registrationNo", "Registration number", {
-          hint: "On your KMU registration slip. Classmates can find you by it, and your past theses show on your dashboard by it.",
+          hint: "On your KMU registration slip. Classmates can find you by it.",
           optional: true,
           mono: true,
         })}
@@ -242,7 +242,7 @@ export function AcademicForm({
             type: "tel",
           })}
           {text("cnic", "CNIC or B-Form number", {
-            hint: "13 digits, for example 17301-1234567-1. Your past theses show on your dashboard by it.",
+            hint: "13 digits, for example 17301-1234567-1. Your past theses show on your dashboard only by this number.",
             optional: true,
             mono: true,
           })}

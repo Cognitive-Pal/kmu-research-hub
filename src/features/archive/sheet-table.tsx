@@ -509,7 +509,7 @@ const SheetRow = memo(function SheetRowView({
               <>
                 <div className="sh-one">{person.names}</div>
                 <small>
-                  {person.regNos[0] ?? (cnic ? dashed(cnic) : "no number")}
+                  {cnic ? dashed(cnic) : (person.regNos[0] ?? "no number")}
                 </small>
               </>
             ) : (

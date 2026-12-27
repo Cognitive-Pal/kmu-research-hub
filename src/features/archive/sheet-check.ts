@@ -100,10 +100,7 @@ export function checkSheet(
         }
         if (student) wrong ??= { col, what: BAD_CNIC }
       } else if (field === "studentNames" && p.badRegNo) {
-        problems[col] = {
-          text: `${HALF_REG_NO}. Add it to link the thesis by that number.`,
-          out: false,
-        }
+        // Only a problem when no author has another number: theses are matched to students by CNIC.
         wrong ??= { col, what: HALF_REG_NO }
       }
       if (field === "studentNames" && JOINED_NAMES.test(p.names))
@@ -153,7 +150,20 @@ export function checkSheet(
             : "No author has a CNIC or registration number, so this row is left out. Add one for any author.",
           out: true,
         }
-    } else if (parsed.success) ready.push({ ...parsed.data, row: r.row })
+    } else {
+      if (
+        !splitPeople([r.studentNames, r.studentCnics].join("; ")).cnics.length
+      )
+        problems[
+          columnOf(
+            NUMBER_COLUMNS.find((f) => mapping.includes(f)) ?? "studentNames"
+          )
+        ] ??= {
+          text: "No author has a CNIC, so no student will see this thesis on their dashboard. It is still imported.",
+          out: false,
+        }
+      if (parsed.success) ready.push({ ...parsed.data, row: r.row })
+    }
     if (namesOtherInstitute(r.institute, institute))
       problems[columnOf("institute")] = {
         text: "This names another institute, so this row is left out.",
@@ -164,7 +174,7 @@ export function checkSheet(
   })
 
   const byRow = new Map(checked.map((c) => [c.row, c]))
-  markSharedRegNos(
+  markSharedCnics(
     ready.map((r) => byRow.get(r.row)!),
     mapping
   )
@@ -195,37 +205,33 @@ export function checkSheet(
   }
 }
 
-/** Marks registration numbers the file gives to two different people: one is a typing mistake. */
-function markSharedRegNos(
+/**
+ * Marks CNICs the file gives to two different people: one is a typing mistake, and the thesis would
+ * show to the wrong student. A shared registration number is fine, because nothing is matched by it.
+ */
+function markSharedCnics(
   rows: Array<Pick<CheckedRow, "row" | "cells" | "problems">>,
   mapping: Array<ArchiveField | null>
 ) {
-  type Holder = {
-    row: (typeof rows)[number]
-    col: number
-    name: string
-    cnic: string | undefined
-  }
+  type Holder = { row: (typeof rows)[number]; col: number; name: string }
   const seen = new Map<string, Array<Holder>>()
   for (const row of rows)
     mapping.forEach((field, col) => {
       if (field !== "studentNames") return
       for (const author of (row.cells[col] ?? "").split(";")) {
-        const { names, cnics, regNos } = splitPeople(author)
-        if (regNos.length !== 1) continue
-        const holders = seen.get(regNos[0]!) ?? []
-        holders.push({ row, col, name: names, cnic: cnics[0] })
-        seen.set(regNos[0]!, holders)
+        const { names, cnics } = splitPeople(author)
+        if (cnics.length !== 1 || !names) continue
+        const holders = seen.get(cnics[0]!) ?? []
+        holders.push({ row, col, name: names })
+        seen.set(cnics[0]!, holders)
       }
     })
   for (const holders of seen.values())
     for (const h of holders) {
-      const other = holders.find((o) =>
-        h.cnic && o.cnic ? h.cnic !== o.cnic : fold(h.name) !== fold(o.name)
-      )
+      const other = holders.find((o) => fold(h.name) !== fold(o.name))
       if (other)
         h.row.problems[h.col] ??= {
-          text: `${other.name || "Someone"} in ${other.row === h.row ? "this row" : `row ${other.row.row}`} has the same registration number. One of them is wrong.`,
+          text: `${other.name} in ${other.row === h.row ? "this row" : `row ${other.row.row}`} has the same CNIC. Check that both are right.`,
           out: false,
           go: { row: other.row.row, col: other.col },
         }

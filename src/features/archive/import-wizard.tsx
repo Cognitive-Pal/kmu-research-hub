@@ -251,6 +251,7 @@ function Drop({
       <span>
         Excel or CSV, up to {n(MAX_ARCHIVE_ROWS)} rows. Each thesis needs a
         title, a year or batch, and one author’s CNIC or registration number.
+        Students see their own theses by CNIC only.
       </span>
       <FilePicker
         label="Choose file"

@@ -465,35 +465,28 @@ describe("past theses by CNIC", () => {
     expect(await myPastTheses(deps, farah)).toHaveLength(1)
   })
 
-  it("shows a thesis to every author by registration number, with all the names, within their institute", async () => {
+  it("never matches by registration number, even when several authors share one", async () => {
     const { deps } = testDeps()
-    const setRegNo = (registrationNo: string) =>
-      testDb()
-        .update(students)
-        .set({ registrationNo })
-        .where(eq(students.userId, "usr_ayesha"))
+    const REG = "2020/KMU/IPMR/PO/5"
+    await testDb()
+      .update(students)
+      .set({ registrationNo: REG })
+      .where(eq(students.userId, "usr_ayesha"))
+    const [a, b] = rowsOf(2)
     await importRows(
       [
         thesis({
-          studentNames:
-            "Ayesha Khan, 2020/KMU/IPMR/P&O/05; Sara\nRegistration: 2020/KMU/IPMR/PO/16",
+          ...a!,
+          studentNames: `Ayesha Khan, 17301-0000001-1, ${REG}`,
         }),
+        thesis({ ...b!, studentNames: `Sara, 17301-0000009-1, ${REG}` }),
       ],
       deps
     )
     expect(await myPastTheses(deps, ayesha)).toEqual([])
-    for (const regNo of ["2020/KMU/IPMR/PO/5", "2020/KMU/IPMR/P&O/16"]) {
-      await setRegNo(regNo)
-      const mine = await myPastTheses(deps, ayesha)
-      expect(mine).toMatchObject([
-        { students: "Ayesha Khan; Sara", asStudent: true },
-      ])
-      expect(JSON.stringify(mine)).not.toMatch(/2020\/KMU/)
-    }
-    await testDb()
-      .update(students)
-      .set({ instituteId: "ins_pic", programId: null })
-      .where(eq(students.userId, "usr_ayesha"))
-    expect(await myPastTheses(deps, ayesha)).toEqual([])
+    await setCnic("usr_ayesha", AYESHA)
+    expect(await myPastTheses(deps, ayesha)).toMatchObject([
+      { title: a!.title, students: "Ayesha Khan" },
+    ])
   })
 })

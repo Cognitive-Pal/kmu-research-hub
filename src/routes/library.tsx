@@ -26,7 +26,7 @@ export const Route = createFileRoute("/library")({
   },
   head: () => ({
     meta: [
-      { title: "Research library · Research Hub" },
+      { title: "Research Hub · Khyber Medical University" },
       {
         name: "description",
         content:

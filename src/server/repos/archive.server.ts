@@ -114,27 +114,11 @@ export async function setArchivePeople(
 }
 
 /**
- * Archive records that name this person, newest first: a student by CNIC or by registration number
- * (within their own institute), a supervisor by CNIC. Hidden ones stay out.
+ * Archive records that carry this person's CNIC, newest first. Registration numbers do not count:
+ * files give the same one to several people. Hidden records stay out.
  */
-export function thesesOf(
-  ex: Executor,
-  who: {
-    cnic: string | null
-    regNo: { key: string; instituteId: string } | null
-  }
-) {
-  const student = sql`(${
-    or(
-      who.cnic ? arrayContains(research.studentCnics, [who.cnic]) : undefined,
-      who.regNo
-        ? and(
-            eq(research.instituteId, who.regNo.instituteId),
-            arrayContains(research.studentRegNos, [who.regNo.key])
-          )
-        : undefined
-    ) ?? sql`false`
-  })`
+export function thesesOf(ex: Executor, cnic: string) {
+  const student = arrayContains(research.studentCnics, [cnic])
   return ex
     .select({
       id: research.id,
@@ -157,12 +141,7 @@ export function thesesOf(
       and(
         eq(research.source, "archive"),
         eq(research.hidden, false),
-        or(
-          student,
-          who.cnic
-            ? arrayContains(research.supervisorCnics, [who.cnic])
-            : undefined
-        )
+        or(student, arrayContains(research.supervisorCnics, [cnic]))
       )
     )
     .orderBy(desc(research.year), research.title)

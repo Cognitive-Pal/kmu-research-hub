@@ -220,7 +220,7 @@ export const archiveRow = z.object({
 })
 export type ArchiveRow = z.output<typeof archiveRow>
 
-/** A thesis is imported only when a CNIC or registration number links it to at least one author. */
+/** A thesis is imported only when at least one author has a CNIC or a registration number. */
 export function hasAuthorNumber(
   r: Pick<ArchiveRow, "studentNames" | "studentCnics" | "studentRegNos">
 ): boolean {

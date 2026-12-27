@@ -10,6 +10,7 @@ const MAPPING: Array<ArchiveField | null> = [
   "studentNames",
   "institute",
 ]
+const cnic = (n: number) => `17301-000000${n}-1`
 const reg = (n: number) => `2022/KMU/IPMR/PO/${n}`
 const sheet = (...rows: Array<Array<string>>) => ({
   rows,
@@ -23,20 +24,20 @@ const check = (
 describe("checkSheet", () => {
   it("puts each problem on its cell and says which rows are left out", () => {
     const { checked, rows } = check([
-      ["Neck pain in bankers", "2021 - 2025", `Ali, ${reg(1)}`, "", "IPMR"],
-      ["", "2020", `Sara, ${reg(2)}`, ""],
-      ["Knee pain in cooks", "1985", `Omar, ${reg(3)}`, ""],
+      ["Neck pain in bankers", "2021 - 2025", `Ali, ${cnic(1)}`, "", "IPMR"],
+      ["", "2020", `Sara, ${cnic(2)}`, ""],
+      ["Knee pain in cooks", "1985", `Omar, ${cnic(3)}`, ""],
       ["Hip pain in runners", "2020", "Huda", "Zoya"],
       ["Back pain in nurses", "2020", "Huda 2020/KMU/IPMR/PO/", ""],
       [
         "Foot pain in guards",
         "2020",
         "Hina, 17301-000001-1",
-        `Bilal, ${reg(4)}`,
+        `Bilal, ${cnic(4)}`,
       ],
-      ["Hand pain in clerks", "2020", `Nida, ${reg(5)}`, "", "PIC"],
-      ["Head pain in pilots", "2020", reg(6), ""],
-      ["Wrist pain in chefs", "2020", `nadia sample. Rabia ${reg(7)}`, ""],
+      ["Hand pain in clerks", "2020", `Nida, ${cnic(5)}`, "", "PIC"],
+      ["Head pain in pilots", "2020", cnic(6), ""],
+      ["Wrist pain in chefs", "2020", `nadia sample. Rabia ${cnic(7)}`, ""],
     ])
     expect(checked.map((c) => [c.row, c.state, c.problems])).toEqual([
       [2, "ok", {}],
@@ -127,16 +128,16 @@ describe("checkSheet", () => {
 
   it("follows a correction", () => {
     const rows = [["Hip pain in runners", "2020", "Huda", "Zoya"]]
-    const fixed = check(rows, { edits: { 2: { 3: `Zoya, ${reg(8)}` } } })
+    const fixed = check(rows, { edits: { 2: { 3: `Zoya, ${cnic(8)}` } } })
     expect(fixed.checked[0]).toMatchObject({ state: "ok", problems: {} })
-    expect(fixed.checked[0]!.cells[3]).toBe(`Zoya, ${reg(8)}`)
+    expect(fixed.checked[0]!.cells[3]).toBe(`Zoya, ${cnic(8)}`)
     expect(fixed.rows).toHaveLength(1)
   })
 
   it("imports one copy of a repeated title, the first unless another is chosen", () => {
     const rows = [
-      ["Neck pain in bankers", "2020", `Ali, ${reg(1)}`, ""],
-      ["Neck pain in Bankers.", "2021", `Ali, ${reg(1)}`, ""],
+      ["Neck pain in bankers", "2020", `Ali, ${cnic(1)}`, ""],
+      ["Neck pain in Bankers.", "2021", `Ali, ${cnic(1)}`, ""],
     ]
     const first = check(rows)
     expect(first.dropped).toEqual([3])
@@ -153,23 +154,54 @@ describe("checkSheet", () => {
     )
   })
 
-  it("marks one registration number given to two people, however it is written", () => {
+  it("accepts one registration number for several people", () => {
+    const { checked, rows } = check([
+      [
+        "Neck pain in bankers",
+        "2020",
+        `Ali, ${cnic(1)}, ${reg(16)}`,
+        `Omar, ${cnic(2)}, ${reg(16)}`,
+      ],
+      ["Hip pain in runners", "2020", `Sara, ${cnic(3)}, ${reg(16)}`, ""],
+      ["Foot pain in guards", "2020", `Hina, ${cnic(4)} 2020/KMU/IPMR/PO/`, ""],
+    ])
+    expect(checked.map((c) => c.problems)).toEqual([{}, {}, {}])
+    expect(rows).toHaveLength(3)
+  })
+
+  it("imports a thesis with only registration numbers, saying no student will see it", () => {
+    const { checked, rows } = check([
+      ["Neck pain in bankers", "2020", `Ali, ${reg(1)}`, ""],
+    ])
+    expect(checked[0]).toMatchObject({
+      state: "check",
+      problems: {
+        2: {
+          text: expect.stringContaining("No author has a CNIC"),
+          out: false,
+        },
+      },
+    })
+    expect(rows).toHaveLength(1)
+  })
+
+  it("marks one CNIC given to two people", () => {
     const { checked } = check([
-      ["Neck pain in bankers", "2020", `Ali, ${reg(16)}`, `Omar, ${reg(1)}`],
-      ["Hip pain in runners", "2020", "Sara, 2022/kmu/ipmr/p&o/16", ""],
-      ["Foot pain in guards", "2020", "OMAR, 2022/KMU/IPMR/PO/01", ""],
+      ["Neck pain in bankers", "2020", `Ali, ${cnic(1)}`, `Omar, ${cnic(2)}`],
+      ["Hip pain in runners", "2020", "Sara, 1730100000011", ""],
+      ["Foot pain in guards", "2020", `OMAR, ${cnic(2)}`, ""],
     ])
     expect(checked.map((c) => c.problems)).toEqual([
       {
         2: {
-          text: "Sara in row 3 has the same registration number. One of them is wrong.",
+          text: "Sara in row 3 has the same CNIC. Check that both are right.",
           out: false,
           go: { row: 3, col: 2 },
         },
       },
       {
         2: {
-          text: "Ali in row 2 has the same registration number. One of them is wrong.",
+          text: "Ali in row 2 has the same CNIC. Check that both are right.",
           out: false,
           go: { row: 2, col: 2 },
         },

@@ -16,18 +16,7 @@ export function LibraryHeader({ bare }: { bare?: boolean }) {
     <PublicHeader
       home={{ to: "/" }}
       bare={bare}
-      links={
-        bare
-          ? [
-              {
-                label: "Home",
-                icon: "home",
-                link: { to: "/", activeOptions: { exact: true } },
-              },
-              ...LINKS,
-            ]
-          : LINKS.map(({ label, link }) => ({ label, link }))
-      }
+      links={bare ? LINKS : LINKS.map(({ label, link }) => ({ label, link }))}
       actions={
         session ? (
           <Button href={homePathFor(session)}>My dashboard</Button>

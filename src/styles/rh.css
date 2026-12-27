@@ -521,7 +521,6 @@ body {
 .rh-pubhead__actions { display: flex; gap: 8px; }
 .rh-pubhead--bare .rh-pubhead__nav { margin-left: 0; gap: 8px; }
 .rh-pubhead--bare .rh-pubhead__nav a { gap: 8px; height: 40px; padding: 0 14px; }
-.rh-pubhead--bare .rh-pubhead__nav a[aria-current="page"] { background: var(--binding); color: var(--on-binding); }
 .rh-pubhead__nav a:hover { color: var(--ink); background: var(--surface-sunken); text-decoration: none; }
 .rh-pubhead__nav a[aria-current="page"] { color: var(--ink); }
 

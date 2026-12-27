@@ -5,7 +5,6 @@ import {
   hasAuthorNumber,
   matchProgram,
   namesOtherInstitute,
-  regNoKey,
   splitPeople,
 } from "@/domain/archive"
 import { newId } from "@/domain/ids"
@@ -28,7 +27,6 @@ import {
 import { writeAudit } from "../repos/audit.server"
 import { getInstitute, institutePrograms } from "../repos/institutes.server"
 import { getProfile } from "../repos/people.server"
-import { getStudent } from "../repos/students.server"
 import type { NumberedArchiveRow } from "@/domain/archive"
 import type { Viewer } from "@/domain/authz"
 import type { Executor } from "../db/client.server"
@@ -278,19 +276,11 @@ export async function undoArchiveImport(
   await Promise.all(keys.map((k) => deps.ports.storage.delete(k)))
 }
 
-/** Past theses an institute admin uploaded under the viewer's own CNIC or registration number. */
+/** Past theses an institute admin uploaded under the viewer's own CNIC. */
 export async function myPastTheses(deps: Deps, viewer: Viewer) {
   requireRole(viewer, ["student", "supervisor"])
-  const [p, s] = await Promise.all([
-    getProfile(deps.db, viewer.userId),
-    getStudent(deps.db, viewer.userId),
-  ])
-  const cnic = p?.cnic ?? null
-  const regNo =
-    s?.registrationNo && s.instituteId
-      ? { key: regNoKey(s.registrationNo), instituteId: s.instituteId }
-      : null
-  return cnic || regNo ? thesesOf(deps.db, { cnic, regNo }) : []
+  const cnic = (await getProfile(deps.db, viewer.userId))?.cnic
+  return cnic ? thesesOf(deps.db, cnic) : []
 }
 
 /** The import's rows still waiting for their PDF, so the browser can match files by name. */
