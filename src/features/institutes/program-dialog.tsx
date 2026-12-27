@@ -12,6 +12,7 @@ import { programsInput } from "@/domain/institutes"
 import { PROGRAM_LEVELS, PROGRAM_LEVEL_LABELS } from "@/domain/students"
 import { formError } from "@/lib/form-error"
 import { issuesByPath } from "@/lib/zod-issues"
+import { useFormErrors } from "@/lib/form-errors"
 import { useSavePrograms } from "./setup.mutations"
 import type { ProgramLevel } from "@/domain/students"
 import type { ProgramRow } from "./setup.queries"
@@ -36,7 +37,7 @@ export function ProgramDialog({
   const [form, setForm] = useState<Form>(
     program ?? { name: "", code: "", level: "undergraduate", active: true }
   )
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors, failWith] = useFormErrors()
   const [notice, setNotice] = useState<string | null>(null)
   const save = useSavePrograms()
 
@@ -51,7 +52,7 @@ export function ProgramDialog({
       const issues: Record<string, string> = {}
       for (const [k, v] of Object.entries(issuesByPath(r.error)))
         issues[k.replace(/^programs\.0\./, "")] = v
-      return setErrors(issues)
+      return failWith(issues)
     }
     setErrors({})
     try {
@@ -59,7 +60,7 @@ export function ProgramDialog({
       onClose()
     } catch (err) {
       const { issues, notice } = formError(err)
-      setErrors(issues)
+      failWith(issues)
       setNotice(notice)
     }
   }

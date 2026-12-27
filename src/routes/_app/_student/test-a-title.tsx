@@ -14,6 +14,7 @@ import { CheckPanel } from "@/components/app/check-panel"
 import { newResearchOptionsQuery } from "@/features/research/research.queries"
 import { testTitleFn } from "@/features/research/research.functions"
 import { useTitleCheck } from "@/hooks/use-title-check"
+import { useShowFirstError } from "@/lib/form-errors"
 import { onEnter } from "@/lib/on-enter"
 import type { FormEvent } from "react"
 
@@ -35,6 +36,7 @@ function TestATitle() {
   const { title = "" } = Route.useSearch()
   const [form, setForm] = useState({ title, keywords: [] as Array<string> })
   const [titleError, setTitleError] = useState<string | null>(null)
+  const showFirstError = useShowFirstError()
   const check = useTitleCheck(form, (data) => testTitleFn({ data }))
 
   const { data: options } = useQuery(newResearchOptionsQuery)
@@ -49,7 +51,9 @@ function TestATitle() {
 
   const submit = (e?: FormEvent) => {
     e?.preventDefault()
-    setTitleError(check.run())
+    const problem = check.run()
+    setTitleError(problem)
+    if (problem) showFirstError()
   }
 
   return (

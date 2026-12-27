@@ -3,6 +3,7 @@ import { Button, Dialog, Notice } from "@/components/rh"
 import { editInstituteInput } from "@/domain/institutes"
 import { formError } from "@/lib/form-error"
 import { issuesByPath } from "@/lib/zod-issues"
+import { useFormErrors } from "@/lib/form-errors"
 import { InstituteFields, emptyFocal, filledFocal } from "./institute-fields"
 import { useEditInstitute } from "./institutes.mutations"
 import type { InstituteForm } from "./institute-fields"
@@ -36,7 +37,7 @@ export function EditInstituteDialog({
       : emptyFocal,
   }
   const [form, setForm] = useState(saved)
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors, failWith] = useFormErrors()
   const [notice, setNotice] = useState<string | null>(null)
   const edit = useEditInstitute()
 
@@ -57,14 +58,14 @@ export function EditInstituteDialog({
       focal: admin ? { ...focal, userId: admin.userId } : undefined,
       newFocal: admin ? undefined : filledFocal(focal),
     })
-    if (!r.success) return setErrors(issuesByPath(r.error))
+    if (!r.success) return failWith(issuesByPath(r.error))
     setErrors({})
     try {
       await edit.mutateAsync(r.data)
       close()
     } catch (err) {
       const failed = formError(err)
-      setErrors(failed.issues)
+      failWith(failed.issues)
       setNotice(failed.notice)
     }
   }

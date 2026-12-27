@@ -16,6 +16,7 @@ import { sampleSetup } from "@/features/institutes/setup-samples"
 import { setupQuery } from "@/features/institutes/setup.queries"
 import { issuesByPath } from "@/lib/zod-issues"
 import { formError } from "@/lib/form-error"
+import { useFormErrors } from "@/lib/form-errors"
 import type { Setup } from "@/features/institutes/setup.queries"
 
 export const Route = createFileRoute("/_app/admin/profile")({
@@ -67,7 +68,7 @@ function ProfileForm({ setup }: { setup: Setup }) {
     city: inst.city,
     status: inst.status,
   })
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors, failWith] = useFormErrors()
   const [notice, setNotice] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const update = useUpdateProfile()
@@ -82,14 +83,14 @@ function ProfileForm({ setup }: { setup: Setup }) {
       ...form,
       code: codeEditable ? form.code : undefined,
     })
-    if (!r.success) return setErrors(issuesByPath(r.error))
+    if (!r.success) return failWith(issuesByPath(r.error))
     setErrors({})
     try {
       await update.mutateAsync(r.data)
       setSaved(true)
     } catch (err) {
       const { issues, notice } = formError(err)
-      setErrors(issues)
+      failWith(issues)
       setNotice(notice)
     }
   }

@@ -10,6 +10,7 @@ import { signInFields } from "@/domain/auth"
 import { SIGN_IN_LABEL, SIGN_IN_ROLES, tabForPath } from "@/domain/home"
 import { isAppError } from "@/lib/app-error"
 import { issuesByPath } from "@/lib/zod-issues"
+import { useFormErrors } from "@/lib/form-errors"
 import type { SignInRole } from "@/domain/home"
 
 export const Route = createFileRoute("/sign-in")({
@@ -65,7 +66,7 @@ function SignIn() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   // Field problems under their field; a refused sign-in or a limit in the notice.
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors, failWith] = useFormErrors()
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -78,7 +79,7 @@ function SignIn() {
       password: String(f.get("password") ?? ""),
       as,
     })
-    if (!parsed.success) return setErrors(issuesByPath(parsed.error))
+    if (!parsed.success) return failWith(issuesByPath(parsed.error))
     setErrors({})
     setBusy(true)
     try {
@@ -87,13 +88,15 @@ function SignIn() {
       await navigate({ href: r.to })
     } catch (err) {
       if (isAppError(err) && Object.keys(err.issues).length)
-        setErrors(err.issues)
-      else
+        failWith(err.issues)
+      else {
         setNotice(
           isAppError(err)
             ? err.message
             : "We could not reach Research Hub. Check your connection, then try again."
         )
+        failWith({})
+      }
     } finally {
       setBusy(false)
     }

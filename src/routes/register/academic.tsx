@@ -29,6 +29,7 @@ import { DirectoryFields } from "@/features/tags/directory-fields"
 import { useSaveDirectoryProfile } from "@/features/tags/tags.mutations"
 import { isAppError } from "@/lib/app-error"
 import { requireSignedIn } from "@/lib/guards"
+import { useFormErrors } from "@/lib/form-errors"
 import type { AcademicDraft } from "@/features/registration/academic-draft"
 import type { DirectoryDraft } from "@/features/tags/directory-draft"
 import type { Tag } from "@/domain/tags"
@@ -110,7 +111,7 @@ function RegisterAcademic() {
   const [draft, setDraft] = useState<AcademicDraft>(emptyDraft)
   const [directory, setDirectory] =
     useState<DirectoryDraft>(emptyDirectoryDraft)
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors, failWith] = useFormErrors()
   const [step, setStep] = useState<"form" | "confirm">("form")
   const [matches, setMatches] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
@@ -121,11 +122,14 @@ function RegisterAcademic() {
     e.preventDefault()
     const r = checkDraft(draft)
     const d = checkDirectoryDraft(directory)
-    setErrors({ ...(r.ok ? {} : r.issues), ...(d.ok ? {} : d.issues) })
-    if (r.ok && d.ok) {
-      setStep("confirm")
-      scrollAuthToTop()
-    }
+    if (!r.ok || !d.ok)
+      return failWith({
+        ...(r.ok ? {} : r.issues),
+        ...(d.ok ? {} : d.issues),
+      })
+    setErrors({})
+    setStep("confirm")
+    scrollAuthToTop()
   }
 
   async function onCreate(e: React.FormEvent<HTMLFormElement>) {
@@ -142,12 +146,14 @@ function RegisterAcademic() {
     } catch (err) {
       const issues = isAppError(err) ? err.issues : {}
       if (Object.keys(issues).length) {
-        setErrors(issues)
+        failWith(issues)
         setStep("form")
-      } else
+      } else {
         setNotice(
           isAppError(err) ? err.message : "Something went wrong. Try again."
         )
+        failWith({})
+      }
     } finally {
       setBusy(false)
     }

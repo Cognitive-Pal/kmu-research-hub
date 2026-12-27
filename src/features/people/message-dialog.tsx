@@ -17,6 +17,7 @@ import {
 import { toAppError } from "@/lib/app-error"
 import { formError } from "@/lib/form-error"
 import { submitOnCtrlEnter } from "@/lib/on-enter"
+import { useFormErrors } from "@/lib/form-errors"
 import { useSendMessage } from "./people.mutations"
 import type { ChangeEvent, FormEvent } from "react"
 import type { TurnstileHandle } from "@/components/app/turnstile"
@@ -38,7 +39,7 @@ export function MessageDialog({
     subject: "",
     message: "",
   })
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors, failWith] = useFormErrors()
   const [notice, setNotice] = useState<string | null>(null)
   const [token, setToken] = useState<string | null>(null)
   const turnstile = useRef<TurnstileHandle>(null)
@@ -51,15 +52,17 @@ export function MessageDialog({
     const r = contactInput
       .omit({ turnstileToken: true })
       .safeParse({ ...form, recipientId: person.id })
-    if (!r.success) return setErrors(toAppError(r.error).issues)
+    if (!r.success) return failWith(toAppError(r.error).issues)
     setErrors({})
-    if (!token)
-      return setNotice("Wait for the check to finish, then try again.")
+    if (!token) {
+      setNotice("Wait for the check to finish, then try again.")
+      return failWith({})
+    }
     try {
       await send.mutateAsync({ ...r.data, turnstileToken: token })
     } catch (err) {
       const failed = formError(err)
-      setErrors(failed.issues)
+      failWith(failed.issues)
       setNotice(failed.notice)
       turnstile.current?.reset()
     }

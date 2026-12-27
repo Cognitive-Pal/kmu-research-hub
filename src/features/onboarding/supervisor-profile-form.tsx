@@ -20,6 +20,7 @@ import {
 import { DirectoryFields } from "@/features/tags/directory-fields"
 import { useSaveDirectoryProfile } from "@/features/tags/tags.mutations"
 import { formError } from "@/lib/form-error"
+import { useFormErrors } from "@/lib/form-errors"
 import type { SupervisorProfile } from "@/features/onboarding/onboarding.queries"
 import type { DirectoryDraft } from "@/features/tags/directory-draft"
 import type { MyDirectoryProfile } from "@/features/tags/tags.queries"
@@ -67,7 +68,7 @@ export function SupervisorProfileForm({
     bio: saved.bio,
   })
   const [directory, setDirectory] = useState<DirectoryDraft>(savedDirectory)
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors, failWith] = useFormErrors()
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -80,7 +81,7 @@ export function SupervisorProfileForm({
       const issues: Record<string, string> = d.ok ? {} : { ...d.issues }
       for (const i of r.error?.issues ?? [])
         issues[String(i.path[0])] ??= i.message
-      return setErrors(issues)
+      return failWith(issues)
     }
     setErrors({})
     setBusy(true)
@@ -91,7 +92,7 @@ export function SupervisorProfileForm({
       await onSaved()
     } catch (err) {
       const failed = formError(err)
-      setErrors(failed.issues)
+      failWith(failed.issues)
       setNotice(failed.notice)
     } finally {
       setBusy(false)

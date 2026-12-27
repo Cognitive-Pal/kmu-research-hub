@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Button, Notice } from "@/components/rh"
 import { formError } from "@/lib/form-error"
+import { useFormErrors } from "@/lib/form-errors"
 import { checkDirectoryDraft, clearDirectoryErrors } from "./directory-draft"
 import { DirectoryFields } from "./directory-fields"
 import { useSaveDirectoryProfile } from "./tags.mutations"
@@ -20,7 +21,7 @@ export function DirectoryForm({
 }) {
   const save = useSaveDirectoryProfile()
   const [draft, setDraft] = useState<DirectoryDraft>(saved)
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors, failWith] = useFormErrors()
   const [notice, setNotice] = useState<{
     tone: "success" | "blocked"
     text: string
@@ -31,7 +32,7 @@ export function DirectoryForm({
     e.preventDefault()
     setNotice(null)
     const r = checkDirectoryDraft(draft)
-    if (!r.ok) return setErrors(r.issues)
+    if (!r.ok) return failWith(r.issues)
     setErrors({})
     setBusy(true)
     try {
@@ -40,7 +41,7 @@ export function DirectoryForm({
       else setNotice({ tone: "success", text: "Saved." })
     } catch (err) {
       const failed = formError(err)
-      setErrors(failed.issues)
+      failWith(failed.issues)
       setNotice(failed.notice ? { tone: "blocked", text: failed.notice } : null)
     } finally {
       setBusy(false)

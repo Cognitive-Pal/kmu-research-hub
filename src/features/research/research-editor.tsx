@@ -16,6 +16,7 @@ import { useTitleCheck } from "@/hooks/use-title-check"
 import { researchInput } from "@/domain/research"
 import { isAppError, toAppError } from "@/lib/app-error"
 import { onEnter } from "@/lib/on-enter"
+import { useFormErrors } from "@/lib/form-errors"
 import { checkTitleFn } from "./research.functions"
 import {
   useResendAfterRevision,
@@ -77,7 +78,7 @@ export function ResearchEditor({
   const [coAuthors, setCoAuthors] = useState<Array<FoundStudent>>([])
   const toInvite = coAuthors.length
   const inviting = toInvite > 0
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors, failWith] = useFormErrors()
   const [busy, setBusy] = useState(false)
   const save = useSaveDraft()
   const send = useSendToSupervisor()
@@ -93,7 +94,7 @@ export function ResearchEditor({
   const result = check.result
   const runCheck = () => {
     const tooShort = check.run()
-    if (tooShort) setErrors((e) => ({ ...e, title: tooShort }))
+    if (tooShort) failWith({ ...errors, title: tooShort })
   }
   const blocked = result?.band === "blocked"
   const chosen = supervisors.find((s) => s.userId === supervisorId)
@@ -127,7 +128,7 @@ export function ResearchEditor({
     try {
       await action()
     } catch (err) {
-      setErrors(
+      failWith(
         isAppError(err)
           ? { _: err.message, ...err.issues }
           : { _: "Something went wrong. Try again." }
@@ -163,7 +164,7 @@ export function ResearchEditor({
       if (mode !== "revision" && !supervisorId)
         missing.supervisorId = "Choose a supervisor."
       if (Object.keys(missing).length) {
-        setErrors(missing)
+        failWith(missing)
         return
       }
       const researchId = await persist()

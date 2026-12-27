@@ -12,6 +12,7 @@ import { PROGRAM_LEVELS, PROGRAM_LEVEL_LABELS } from "@/domain/students"
 import { formError } from "@/lib/form-error"
 import { Turnstile } from "@/components/app/turnstile"
 import { issuesByPath } from "@/lib/zod-issues"
+import { useFormErrors } from "@/lib/form-errors"
 import { LetterField } from "./letter-field"
 import type { TurnstileHandle } from "@/components/app/turnstile"
 import type { InstituteRequestInput } from "@/domain/institutes"
@@ -61,15 +62,10 @@ export function RequestForm({
   const [fileName, setFileName] = useState(letterName)
   const [confirmed, setConfirmed] = useState(false)
   const [token, setToken] = useState<string | null>(null)
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors, failWith] = useFormErrors()
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const turnstile = useRef<TurnstileHandle>(null)
-  const top = useRef<HTMLDivElement>(null)
-  const showNotice = (message: string) => {
-    setNotice(message)
-    top.current?.scrollIntoView({ behavior: "smooth", block: "start" })
-  }
 
   const bind = (
     path: string,
@@ -106,8 +102,8 @@ export function RequestForm({
     const issues = r.success ? {} : issuesByPath(r.error)
     if (!confirmed) issues.confirmed = "Tick to confirm before sending."
     if (!r.success || !confirmed) {
-      setErrors(issues)
-      showNotice(
+      failWith(issues)
+      setNotice(
         issues.turnstileToken && Object.keys(issues).length === 1
           ? "Wait for the check to finish, then send again."
           : "Check the highlighted fields."
@@ -120,9 +116,8 @@ export function RequestForm({
       await onSubmit(r.data)
     } catch (err) {
       const { issues, notice } = formError(err)
-      setErrors(issues)
-      // A long form: the summary up top leads to the field further down.
-      showNotice(notice ?? "Check the highlighted fields.")
+      failWith(issues)
+      setNotice(notice ?? "Check the highlighted fields.")
       turnstile.current?.reset()
     } finally {
       setBusy(false)
@@ -131,7 +126,6 @@ export function RequestForm({
 
   return (
     <form className="form" onSubmit={submit} noValidate>
-      <div ref={top} />
       {notice && (
         <Notice tone="blocked" className="form-notice">
           {notice}

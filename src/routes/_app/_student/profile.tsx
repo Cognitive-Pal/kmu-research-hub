@@ -21,6 +21,7 @@ import {
   myDirectoryProfileQuery,
 } from "@/features/tags/tags.queries"
 import { formError } from "@/lib/form-error"
+import { useFormErrors } from "@/lib/form-errors"
 import type { MyDirectoryProfile } from "@/features/tags/tags.queries"
 import type { AcademicDraft } from "@/features/registration/academic-draft"
 import type { AcademicDetails } from "@/features/registration/registration.queries"
@@ -80,7 +81,7 @@ function AcademicDetailsForm({ mine }: { mine: AcademicDetails }) {
   const [draft, setDraft] = useState<AcademicDraft>(
     mine.details ? draftFrom(mine.details) : emptyDraft
   )
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors, failWith] = useFormErrors()
   const [notice, setNotice] = useState<{
     tone: "success" | "blocked"
     text: string
@@ -91,7 +92,7 @@ function AcademicDetailsForm({ mine }: { mine: AcademicDetails }) {
     e.preventDefault()
     const r = checkDraft(draft)
     setNotice(null)
-    if (!r.ok) return setErrors(r.issues)
+    if (!r.ok) return failWith(r.issues)
     setErrors({})
     setBusy(true)
     try {
@@ -104,7 +105,7 @@ function AcademicDetailsForm({ mine }: { mine: AcademicDetails }) {
       setNotice({ tone: "success", text: "Your details are saved." })
     } catch (err) {
       const { issues, notice } = formError(err)
-      setErrors(issues)
+      failWith(issues)
       setNotice(notice ? { tone: "blocked", text: notice } : null)
     } finally {
       setBusy(false)

@@ -23,6 +23,7 @@ import { registerFacultyFn } from "@/features/registration/faculty.functions"
 import { InstitutePicker } from "@/features/registration/institute-picker"
 import { RegisterAs } from "@/features/registration/register-as"
 import { formError } from "@/lib/form-error"
+import { useFormErrors } from "@/lib/form-errors"
 import type { TurnstileHandle } from "@/components/app/turnstile"
 
 export const Route = createFileRoute("/register/faculty")({
@@ -72,7 +73,7 @@ function RegisterFaculty() {
   const qc = useQueryClient()
   const { data: siteKey } = useQuery(turnstileSiteKeyQuery)
   const [form, setForm] = useState(empty)
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors, failWith] = useFormErrors()
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [token, setToken] = useState<string | null>(null)
@@ -86,11 +87,13 @@ function RegisterFaculty() {
     if (!r.success) {
       const issues: Record<string, string> = {}
       for (const i of r.error.issues) issues[String(i.path[0])] ??= i.message
-      return setErrors(issues)
+      return failWith(issues)
     }
     setErrors({})
-    if (!token)
-      return setNotice("Wait for the check to finish, then try again.")
+    if (!token) {
+      setNotice("Wait for the check to finish, then try again.")
+      return failWith({})
+    }
     setBusy(true)
     try {
       await registerFacultyFn({ data: { ...r.data, turnstileToken: token } })
@@ -101,7 +104,7 @@ function RegisterFaculty() {
         err,
         "We could not create the account. Try again."
       )
-      setErrors(issues)
+      failWith(issues)
       setNotice(notice)
       turnstile.current?.reset()
     } finally {

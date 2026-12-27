@@ -3,6 +3,7 @@ import { Button, Dialog, Icon, Notice } from "@/components/rh"
 import { addInstituteInput } from "@/domain/institutes"
 import { formError } from "@/lib/form-error"
 import { issuesByPath } from "@/lib/zod-issues"
+import { useFormErrors } from "@/lib/form-errors"
 import { InstituteFields, emptyFocal, filledFocal } from "./institute-fields"
 import { useAddInstitute } from "./institutes.mutations"
 import type { InstituteForm } from "./institute-fields"
@@ -28,7 +29,7 @@ export function AddInstituteDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const [form, setForm] = useState(empty)
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors, failWith] = useFormErrors()
   const [notice, setNotice] = useState<string | null>(null)
   const [done, setDone] = useState<AddInstituteInput | null>(null)
   const add = useAddInstitute()
@@ -48,14 +49,14 @@ export function AddInstituteDialog({
       ...form,
       focal: filledFocal(form.focal),
     })
-    if (!r.success) return setErrors(issuesByPath(r.error))
+    if (!r.success) return failWith(issuesByPath(r.error))
     setErrors({})
     try {
       await add.mutateAsync(r.data)
       setDone(r.data)
     } catch (err) {
       const { issues, notice } = formError(err)
-      setErrors(issues)
+      failWith(issues)
       setNotice(notice)
     }
   }

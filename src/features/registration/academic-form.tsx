@@ -224,7 +224,7 @@ export function AcademicForm({
           mono: true,
         })}
         {text("registrationNo", "Registration number", {
-          hint: "On your KMU registration slip. Classmates can find you by it.",
+          hint: "On your KMU registration slip. Classmates can find you by it, and your past theses show on your dashboard by it.",
           optional: true,
           mono: true,
         })}

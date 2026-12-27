@@ -13,6 +13,7 @@ import {
 } from "@/components/rh"
 import { isAppError } from "@/lib/app-error"
 import { TextDialog } from "@/components/app/text-dialog"
+import { useFormErrors } from "@/lib/form-errors"
 import { CaseSummary } from "./case-summary"
 import {
   useApproveTitle,
@@ -52,7 +53,7 @@ function ReviewPanelView({
   const [dialog, setDialog] = useState<"revision" | "reject" | null>(null)
   const [allow, setAllow] = useState(false)
   const [reason, setReason] = useState("")
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors, failWith] = useFormErrors()
   const r = d.research
   const blocked = d.check?.band === "blocked"
   const first = d.student.name.split(" ")[0]
@@ -66,7 +67,7 @@ function ReviewPanelView({
       })
       await navigate({ to: "/supervisor/students" })
     } catch (err) {
-      setErrors(
+      failWith(
         isAppError(err)
           ? { _: err.message, ...err.issues }
           : { _: "Something went wrong. Try again." }

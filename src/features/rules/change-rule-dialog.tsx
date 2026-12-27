@@ -9,6 +9,7 @@ import {
   TextInput,
 } from "@/components/rh"
 import { isAppError } from "@/lib/app-error"
+import { useFormErrors } from "@/lib/form-errors"
 import { FIELD_LABELS } from "./rule-catalog"
 import { useUpdateRules } from "./rules.mutations"
 import type { RuleRow } from "./rule-catalog"
@@ -30,7 +31,7 @@ export function ChangeRuleDialog({
     Object.fromEntries(row.keys.map((k) => [k, String(rules[k])]))
   )
   const [note, setNote] = useState("")
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors, failWith] = useFormErrors()
   const [notice, setNotice] = useState<string | null>(null)
   const update = useUpdateRules()
 
@@ -44,22 +45,21 @@ export function ChangeRuleDialog({
       ])
     )
     if (note.trim().length < 5)
-      return setErrors({ note: "Say why, in a few words." })
+      return failWith({ note: "Say why, in a few words." })
     setErrors({})
     try {
       await update.mutateAsync({ patch, note, expectedVersion: version })
       onClose()
     } catch (err) {
       // Field issues come back as "patch.blockAt" from the validator, "blockAt" from the rules check.
-      if (isAppError(err))
-        setErrors(
-          Object.fromEntries(
-            Object.entries(err.issues).map(([k, v]) => [
-              k.replace(/^patch\./, ""),
-              v,
-            ])
-          )
+      failWith(
+        Object.fromEntries(
+          Object.entries(isAppError(err) ? err.issues : {}).map(([k, v]) => [
+            k.replace(/^patch\./, ""),
+            v,
+          ])
         )
+      )
       setNotice(
         isAppError(err) ? err.message : "Something went wrong. Try again."
       )

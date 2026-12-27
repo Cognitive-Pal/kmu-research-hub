@@ -13,6 +13,7 @@ import {
 } from "@/components/rh"
 import { isAppError } from "@/lib/app-error"
 import { submitOnCtrlEnter } from "@/lib/on-enter"
+import { useFormErrors } from "@/lib/form-errors"
 import {
   useAddKmuCoSupervisor,
   useRequestOutsideCoSupervisor,
@@ -46,7 +47,7 @@ export function AddCoSupervisorDialog({
   const [query, setQuery] = useState("")
   const [picked, setPicked] = useState<FacultyMatch | null>(null)
   const [person, setPerson] = useState(EMPTY)
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors, failWith] = useFormErrors()
   const addKmu = useAddKmuCoSupervisor()
   const askOutside = useRequestOutsideCoSupervisor()
   const { data: matches, isFetching } = useQuery({
@@ -72,7 +73,7 @@ export function AddCoSupervisorDialog({
       close()
     } catch (err) {
       // Field problems show under their fields; only other problems get the notice.
-      setErrors(
+      failWith(
         !isAppError(err)
           ? { _: "Something went wrong. Try again." }
           : Object.keys(err.issues).length
