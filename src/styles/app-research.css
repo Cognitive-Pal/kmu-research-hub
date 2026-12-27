@@ -548,7 +548,9 @@
   margin: 0;
   padding: 14px 20px;
 }
+/* A block, so the gaps between the lines of a long title can be tapped too. */
 .past__title {
+  display: block;
   font-family: var(--font-serif);
   font-size: 15.5px;
   line-height: 22px;

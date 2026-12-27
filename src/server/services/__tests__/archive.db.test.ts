@@ -15,6 +15,7 @@ import {
   jobsOutbox,
   profiles,
   research,
+  students,
 } from "@/server/db/schema.server"
 import { drainPendingJobs } from "@/server/jobs/jobs.server"
 import "@/server/jobs/archive.jobs.server"
@@ -72,6 +73,7 @@ const rowsOf = (n: number, from = 0): Array<NumberedArchiveRow> =>
     year: 2015,
     keywords: ["shoulder"],
     studentCnics: [],
+    studentRegNos: ["2015/KMU/IPMR/DPT/1"],
     supervisorCnics: [],
     program: "dpt",
   }))
@@ -154,6 +156,8 @@ describe("archive import", () => {
         {
           ...rowsOf(1)[0]!,
           row: 5,
+          studentRegNos: [],
+          studentNames: "Ali, 2015/KMU/IPMR/DPT/1",
           title: "Archive Thesis Number 0 on Shoulder Rehabilitation.",
         },
         { ...rowsOf(1, 7)[0]!, program: "MS Physio", pdfFileName: "t7.pdf" },
@@ -162,7 +166,13 @@ describe("archive import", () => {
     })
     expect(result).toEqual({
       imported: 1,
-      skipped: [{ row: 5, reason: "Already in Research Hub" }],
+      skipped: [
+        {
+          row: 5,
+          reason:
+            "Already in Research Hub. Its CNICs and registration numbers were updated",
+        },
+      ],
     })
     const [row] = await importedRows(importId)
     expect(row).toMatchObject({ programId: null, programLabel: "MS Physio" })
@@ -219,6 +229,27 @@ describe("archive import", () => {
     expect(result).toEqual({
       imported: 2,
       skipped: [{ row: 3, reason: "Names another institute: PIC" }],
+    })
+  })
+
+  it("leaves out a thesis with no CNIC or registration number of any author", async () => {
+    const t = testDeps()
+    const { importId } = await startArchiveImport(t.deps, admin, {
+      instituteId: "ins_ipmr",
+      fileName: "no-numbers.xlsx",
+      rowCount: 2,
+    })
+    const [a, b] = rowsOf(2)
+    const result = await addArchiveBatch(t.deps, admin, {
+      importId,
+      offset: 0,
+      rows: [{ ...a!, studentNames: "Ali; Sara", studentRegNos: [] }, b!],
+    })
+    expect(result).toEqual({
+      imported: 1,
+      skipped: [
+        { row: 2, reason: "No CNIC or registration number for any author" },
+      ],
     })
   })
 
@@ -345,6 +376,7 @@ describe("archive import", () => {
           year: 2018,
           keywords: ["oswestry", "urdu"],
           studentCnics: [],
+          studentRegNos: ["2015/KMU/IPMR/DPT/1"],
           supervisorCnics: [],
         },
       ],
@@ -423,9 +455,45 @@ describe("past theses by CNIC", () => {
     expect(imp).toMatchObject({
       importedCount: 0,
       skipped: [
-        { row: 2, reason: "Already in Research Hub. Its CNICs were updated" },
+        {
+          row: 2,
+          reason:
+            "Already in Research Hub. Its CNICs and registration numbers were updated",
+        },
       ],
     })
     expect(await myPastTheses(deps, farah)).toHaveLength(1)
+  })
+
+  it("shows a thesis to every author by registration number, with all the names, within their institute", async () => {
+    const { deps } = testDeps()
+    const setRegNo = (registrationNo: string) =>
+      testDb()
+        .update(students)
+        .set({ registrationNo })
+        .where(eq(students.userId, "usr_ayesha"))
+    await importRows(
+      [
+        thesis({
+          studentNames:
+            "Ayesha Khan, 2020/KMU/IPMR/P&O/05; Sara\nRegistration: 2020/KMU/IPMR/PO/16",
+        }),
+      ],
+      deps
+    )
+    expect(await myPastTheses(deps, ayesha)).toEqual([])
+    for (const regNo of ["2020/KMU/IPMR/PO/5", "2020/KMU/IPMR/P&O/16"]) {
+      await setRegNo(regNo)
+      const mine = await myPastTheses(deps, ayesha)
+      expect(mine).toMatchObject([
+        { students: "Ayesha Khan; Sara", asStudent: true },
+      ])
+      expect(JSON.stringify(mine)).not.toMatch(/2020\/KMU/)
+    }
+    await testDb()
+      .update(students)
+      .set({ instituteId: "ins_pic", programId: null })
+      .where(eq(students.userId, "usr_ayesha"))
+    expect(await myPastTheses(deps, ayesha)).toEqual([])
   })
 })

@@ -1,0 +1,2 @@
+ALTER TABLE "research" ADD COLUMN "student_reg_nos" text[] DEFAULT '{}'::text[] NOT NULL;--> statement-breakpoint
+CREATE INDEX "research_student_reg_nos_gin" ON "research" USING gin ("student_reg_nos");

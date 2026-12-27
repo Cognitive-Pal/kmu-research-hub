@@ -32,7 +32,7 @@ import {
 } from "./archive.queries"
 import { FilePicker } from "./file-picker"
 import { ImportProgress } from "./import-progress"
-import { savedMapping } from "./saved-mapping"
+import { savedChoices } from "./saved-choices"
 import type { ArchiveImport } from "./archive.queries"
 
 const n = (x: number) => x.toLocaleString("en-US")
@@ -141,16 +141,17 @@ function Resume({ imp }: { imp: ArchiveImport }) {
     setError(null)
     try {
       const sheet = await readSpreadsheet(file)
-      // Same matching and copy choices as when the import started; without them (another tab),
-      // the guessed matching and the first copy of each repeated title.
-      const saved = savedMapping(imp.id)
+      // Same corrections and copy choices as when the import started; without them (another tab),
+      // the file as it is and the first copy of each repeated title.
+      const saved = savedChoices(imp.id)
       const same = saved?.fileName === file.name
-      const mapping = same ? saved.mapping : guessArchiveColumns(sheet.headers)
-      const cells = sheetRows(sheet.rows, mapping)
+      const mapping = guessArchiveColumns(sheet.headers)
+      const cells = sheetRows(sheet, mapping, same ? saved.edits : {})
+      const ready = batchRows(cells).rows
       const dropped = new Set(
-        same ? saved.dropped : droppedCopies(duplicateTitles(cells), {})
+        same ? saved.dropped : droppedCopies(duplicateTitles(ready), {})
       )
-      const rows = batchRows(cells).rows.filter((r) => !dropped.has(r.row))
+      const rows = ready.filter((r) => !dropped.has(r.row))
       if (rows.length !== imp.rowCount)
         return setError(
           `This file has ${n(rows.length)} rows to import, but the import expects ${n(imp.rowCount)}. Choose the same file you started with.`

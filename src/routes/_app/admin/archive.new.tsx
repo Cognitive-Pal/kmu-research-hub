@@ -4,22 +4,23 @@ import {
   ImportWizard,
   ImportWizardView,
 } from "@/features/archive/import-wizard"
-import { programsQuery } from "@/features/institutes/setup.queries"
+import { adminInstituteQuery } from "@/features/supervisors/supervisors.queries"
 
 export const Route = createFileRoute("/_app/admin/archive/new")({
   staticData: { crumbs: ["Archive", "Import theses"] },
   loader: ({ context }) =>
-    context.queryClient.ensureQueryData(programsQuery(context.instituteId)),
+    context.queryClient.ensureQueryData(
+      adminInstituteQuery(context.instituteId)
+    ),
   head: () => ({ meta: [{ title: "Import past theses · Research Hub" }] }),
   component: () => (
     <ImportWizard instituteId={Route.useRouteContext().instituteId} />
   ),
-  // The first step needs no data: the wizard itself, before the programs arrive.
+  // The first step needs no data: the wizard itself, before the institute arrives.
   pendingComponent: () => (
     <PendingPage>
       <ImportWizardView
         instituteId={Route.useRouteContext().instituteId}
-        programs={[]}
         institute={{ code: "", name: "" }}
       />
     </PendingPage>

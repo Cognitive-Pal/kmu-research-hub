@@ -87,18 +87,21 @@ export async function insertArchiveRows(
   if (rows.length) await ex.insert(research).values(rows)
 }
 
-/** Sets the people's CNICs on an archive record the institute already has. False when nothing matched. */
-export async function setArchiveCnics(
+/** Sets the people's CNICs and registration numbers on an archive record the institute already has. False when nothing matched. */
+export async function setArchivePeople(
   ex: Executor,
   instituteId: string,
   titleNorm: string,
-  cnics: Partial<
-    Pick<typeof research.$inferInsert, "studentCnics" | "supervisorCnics">
+  numbers: Partial<
+    Pick<
+      typeof research.$inferInsert,
+      "studentCnics" | "studentRegNos" | "supervisorCnics"
+    >
   >
 ): Promise<boolean> {
   const rows = await ex
     .update(research)
-    .set({ ...cnics, updatedAt: new Date() })
+    .set({ ...numbers, updatedAt: new Date() })
     .where(
       and(
         eq(research.instituteId, instituteId),
@@ -110,9 +113,28 @@ export async function setArchiveCnics(
   return rows.length > 0
 }
 
-/** Archive records that name this CNIC as a student or supervisor, newest first. Hidden ones stay out. */
-export function thesesOfCnic(ex: Executor, cnic: string) {
-  const student = arrayContains(research.studentCnics, [cnic])
+/**
+ * Archive records that name this person, newest first: a student by CNIC or by registration number
+ * (within their own institute), a supervisor by CNIC. Hidden ones stay out.
+ */
+export function thesesOf(
+  ex: Executor,
+  who: {
+    cnic: string | null
+    regNo: { key: string; instituteId: string } | null
+  }
+) {
+  const student = sql`(${
+    or(
+      who.cnic ? arrayContains(research.studentCnics, [who.cnic]) : undefined,
+      who.regNo
+        ? and(
+            eq(research.instituteId, who.regNo.instituteId),
+            arrayContains(research.studentRegNos, [who.regNo.key])
+          )
+        : undefined
+    ) ?? sql`false`
+  })`
   return ex
     .select({
       id: research.id,
@@ -135,7 +157,12 @@ export function thesesOfCnic(ex: Executor, cnic: string) {
       and(
         eq(research.source, "archive"),
         eq(research.hidden, false),
-        or(student, arrayContains(research.supervisorCnics, [cnic]))
+        or(
+          student,
+          who.cnic
+            ? arrayContains(research.supervisorCnics, [who.cnic])
+            : undefined
+        )
       )
     )
     .orderBy(desc(research.year), research.title)

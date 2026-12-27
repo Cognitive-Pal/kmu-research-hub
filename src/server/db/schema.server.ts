@@ -457,6 +457,11 @@ export const research = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
+    /** The students' registration numbers from an import, as `regNoKey` writes them. Also private. */
+    studentRegNos: text("student_reg_nos")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     supervisorCnics: text("supervisor_cnics")
       .array()
       .notNull()
@@ -493,6 +498,7 @@ export const research = pgTable(
       .on(t.importId)
       .where(sql`${t.importId} is not null`),
     index("research_student_cnics_gin").using("gin", t.studentCnics),
+    index("research_student_reg_nos_gin").using("gin", t.studentRegNos),
     index("research_supervisor_cnics_gin").using("gin", t.supervisorCnics),
     index("research_search_gin").using("gin", t.searchTsv),
     index("research_library_idx")

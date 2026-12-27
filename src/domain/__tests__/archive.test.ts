@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest"
 import {
   archiveRow,
-  fileChecks,
   guessArchiveColumn,
   guessArchiveColumns,
+  hasAuthorNumber,
   matchProgram,
+  missingColumns,
   namesOtherInstitute,
-  splitCnics,
+  readYear,
+  regNoKey,
+  splitPeople,
 } from "@/domain/archive"
 
 describe("guessArchiveColumn", () => {
@@ -25,19 +28,15 @@ describe("guessArchiveColumn", () => {
     ["CNIC / B-Form", "studentCnics"],
     ["Supervisor CNIC", "supervisorCnics"],
     ["Author name, CNIC, registration number", "studentNames"],
+    ["Author registration number", "studentRegNos"],
+    ["Institute Name", "institute"],
+    ["Institute status", null],
+    ["Program Level", null],
+    ["Father name", null],
+    ["Session", null],
+    ["Serial no.", null],
   ])("maps %s to %s", (header, field) => {
-    expect(guessArchiveColumn(header)).toEqual({ field })
-  })
-
-  it("leaves Session unmatched with a hint to map it to Year by hand", () => {
-    expect(guessArchiveColumn("Session")).toEqual({
-      field: null,
-      hint: "If this column holds the year, match it to Year by hand.",
-    })
-  })
-
-  it("leaves unknown columns unmatched", () => {
-    expect(guessArchiveColumn("Serial no.")).toEqual({ field: null })
+    expect(guessArchiveColumn(header)).toBe(field)
   })
 })
 
@@ -48,6 +47,43 @@ describe("guessArchiveColumns", () => {
       null,
       "year",
     ])
+  })
+
+  it("matches every column of one heading to the students, and the batch to Year", () => {
+    const author = "Author name, CNIC, registration number"
+    expect(
+      guessArchiveColumns(["Program Level", "Batch", "Title", author, author])
+    ).toEqual([null, "year", "title", "studentNames", "studentNames"])
+    expect(guessArchiveColumns(["Author 1", "Author 2", "Name"])).toEqual([
+      "studentNames",
+      "studentNames",
+      null,
+    ])
+  })
+
+  it("keeps co-author columns with the authors", () => {
+    expect(
+      guessArchiveColumns(["Author", "Co-author 1", "Co-author 2"])
+    ).toEqual(["studentNames", "studentNames", "studentNames"])
+  })
+
+  it("prefers a Year column to the batch", () => {
+    expect(guessArchiveColumns(["Batch", "Year"])).toEqual([null, "year"])
+  })
+})
+
+describe("readYear", () => {
+  it.each([
+    ["2019", 2019],
+    ["2021 - 2025", 2025],
+    ["2020 -2024", 2024],
+    ["2021-25", 2025],
+  ])("reads %s as %i", (cell, year) => {
+    expect(readYear(cell)).toBe(year)
+  })
+  it("reads anything else as no year", () => {
+    expect(readYear("")).toBeNaN()
+    expect(readYear("twenty")).toBeNaN()
   })
 })
 
@@ -80,6 +116,7 @@ describe("archiveRow", () => {
       year: 2019,
       keywords: [],
       studentCnics: [],
+      studentRegNos: [],
       supervisorCnics: [],
     })
   })
@@ -92,18 +129,94 @@ describe("archiveRow", () => {
   })
 })
 
-describe("splitCnics", () => {
+describe("splitPeople", () => {
+  const C = "1730100000011"
   it.each([
-    ["ALI KHAN, 17301-0000001-1", "ALI KHAN", ["1730100000011"]],
+    [
+      "ALI KHAN, 17301-0000001-1, 2020/KMU/IPMR/PO/13",
+      "ALI KHAN",
+      [C],
+      ["2020/KMU/IPMR/PO/13"],
+    ],
+    [
+      "ALI ,17301-0000001-1. 2020/KMU/IPMR/PO/07",
+      "ALI",
+      [C],
+      ["2020/KMU/IPMR/PO/7"],
+    ],
+    [
+      "Ali khan 1730100000011 2022/kmu/ipmr/p&o/01",
+      "Ali khan",
+      [C],
+      ["2022/KMU/IPMR/PO/1"],
+    ],
+    [
+      "Ali ,2022/KMU/IPMR/P&O/05,1730100000011 ",
+      "Ali",
+      [C],
+      ["2022/KMU/IPMR/PO/5"],
+    ],
+    [
+      "2.Ali Khan, /2022/KMU/IPMR/P&O/ 08 CNIC: 17301-0000001-1",
+      "Ali Khan",
+      [C],
+      ["2022/KMU/IPMR/PO/8"],
+    ],
+    [
+      "Ali Khan/ 2022/KMU/IPMR/p&o / 12 CNIC: 17301-0000001-1",
+      "Ali Khan",
+      [C],
+      ["2022/KMU/IPMR/PO/12"],
+    ],
+    [
+      "Ali\nCNIC: 17301-0000001-1\nRegistration: 2022/KMU/IPMR/AUD/08",
+      "Ali",
+      [C],
+      ["2022/KMU/IPMR/AUD/8"],
+    ],
     [
       "Ali 1730100000011; Sara, 14203_0000002-2",
       "Ali; Sara",
-      ["1730100000011", "1420300000022"],
+      [C, "1420300000022"],
+      [],
     ],
-    ["Ali CNIC: 17301-0000001-1", "Ali", ["1730100000011"]],
-    ["Ali, 2021/KMU/IPMR/PO/13", "Ali, 2021/KMU/IPMR/PO/13", []],
-  ])("takes the CNICs out of %s", (cell, text, cnics) => {
-    expect(splitCnics(cell)).toEqual({ text, cnics })
+    ["Dr. Farah, Sara", "Dr. Farah, Sara", [], []],
+    ["not provided", "", [], []],
+  ])("splits %j", (cell, names, cnics, regNos) => {
+    expect(splitPeople(cell)).toEqual({
+      names,
+      cnics,
+      regNos,
+      badCnic: false,
+      badRegNo: false,
+    })
+  })
+
+  it("keeps numbers typed wrong out of the names and reports them", () => {
+    expect(splitPeople("Ali, 17301-000001-1")).toMatchObject({
+      names: "Ali",
+      cnics: [],
+      badCnic: true,
+    })
+    expect(splitPeople("Sana khan. 2020/kmu/IPMR/P&o/")).toMatchObject({
+      names: "Sana khan",
+      regNos: [],
+      badRegNo: true,
+    })
+    expect(
+      splitPeople("Sample 17301-0000001-1 2020/kmu/IPMR/P&O/")
+    ).toMatchObject({ names: "Sample", cnics: [C], badRegNo: true })
+  })
+})
+
+describe("regNoKey", () => {
+  it("ignores case, spaces, separators, P&O and leading zeros", () => {
+    for (const v of [
+      "2020/kmu/IPMR/P&O/05",
+      "2020-KMU-IPMR-PO-5",
+      " 2020 / KMU/IPMR/p & o/ 05",
+    ])
+      expect(regNoKey(v)).toBe("2020/KMU/IPMR/PO/5")
   })
 })
 
@@ -118,6 +231,9 @@ describe("matchProgram", () => {
       "prg_dpt"
     )
     expect(matchProgram("MS Physio", programs)).toBeNull()
+    expect(
+      matchProgram("BS P&O", [{ id: "prg_po", code: "BSPO", name: "P and O" }])
+    ).toBe("prg_po")
   })
 })
 
@@ -129,6 +245,7 @@ describe("namesOtherInstitute", () => {
       "",
       " ",
       "ipmr",
+      "IPM&R",
       "IPMR, Peshawar",
       "institute of physical medicine",
     ])
@@ -143,48 +260,28 @@ describe("namesOtherInstitute", () => {
   })
 })
 
-describe("fileChecks", () => {
-  it("reports missing and bad years, duplicate titles, unknown programs and other institutes by spreadsheet row", () => {
-    const rows = [
-      {
-        title: "Neck pain in bankers",
-        year: "2019",
-        program: "DPT",
-        institute: "IPMR",
-      },
-      { title: "Back pain in drivers", year: "" },
-      { title: "Neck pain in Bankers.", year: "1985" },
-      {
-        title: "Knee pain",
-        year: "twenty",
-        program: "MS Physio",
-        institute: "PIC",
-      },
-      {
-        title: "Hip pain",
-        year: "2020",
-        program: "ms physio",
-        studentCnics: "17301-0000001-1; 1.73E+12",
-      },
-    ]
+describe("missingColumns", () => {
+  it("names what no heading gives; any author column will do", () => {
+    expect(missingColumns(["title", "year", "studentCnics"])).toEqual([])
+    expect(missingColumns([null, "title"])).toEqual([
+      "the year or batch",
+      "the authors",
+    ])
+  })
+})
+
+describe("hasAuthorNumber", () => {
+  const none = { studentCnics: [], studentRegNos: [] }
+  it("needs one full number of any author", () => {
+    expect(hasAuthorNumber({ ...none, studentNames: "Ali; Sara" })).toBe(false)
     expect(
-      fileChecks(rows, {
-        programs: [{ id: "prg_dpt", code: "DPT", name: "DPT" }],
-        institute: { code: "IPMR", name: "IPMR institute" },
-      })
-    ).toEqual({
-      missingYear: [3],
-      badYear: [4, 5],
-      badCnic: [6],
-      duplicateTitles: [
-        {
-          key: "neck pain bankers",
-          title: "Neck pain in bankers",
-          rows: [2, 4],
-        },
-      ],
-      unknownPrograms: ["MS Physio"],
-      otherInstitute: [5],
-    })
+      hasAuthorNumber({ ...none, studentNames: "Ali 2020/KMU/IPMR/PO/" })
+    ).toBe(false)
+    expect(
+      hasAuthorNumber({ ...none, studentNames: "Ali; Sara 2020/KMU/IPMR/PO/3" })
+    ).toBe(true)
+    expect(hasAuthorNumber({ ...none, studentCnics: ["1730100000011"] })).toBe(
+      true
+    )
   })
 })

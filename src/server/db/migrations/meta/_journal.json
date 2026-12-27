@@ -197,6 +197,13 @@
       "when": 1798297984113,
       "tag": "0027_archive_people_cnics",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798355050355,
+      "tag": "0028_archive_student_reg_nos",
+      "breakpoints": true
     }
   ]
 }
